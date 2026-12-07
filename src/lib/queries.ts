@@ -4,7 +4,15 @@ export async function getExamCards() {
   const exams = await prisma.exam.findMany({
     orderBy: { createdAt: "asc" },
     include: {
-      _count: { select: { questions: true, tests: true, notes: true } },
+      // Public counts must match what the exam page actually lists: only
+      // active questions and published tests.
+      _count: {
+        select: {
+          questions: { where: { isActive: true } },
+          tests: { where: { published: true } },
+          notes: true,
+        },
+      },
     },
   });
   return exams;
@@ -26,7 +34,7 @@ export async function getExamBySlug(slug: string) {
         orderBy: { updatedAt: "desc" },
         include: { subject: { select: { name: true } } },
       },
-      _count: { select: { questions: true } },
+      _count: { select: { questions: { where: { isActive: true } } } },
     },
   });
 }

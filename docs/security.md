@@ -38,13 +38,23 @@ The core integrity requirement of a mock-test platform is that a student cannot 
 
 The test suite asserts that neither `correctOption` nor any explanation substring appears in the runner HTML.
 
-## Attempt ownership
+## Attempt ownership and time enforcement
 
 - `getAttemptFull(attemptId, userId)` filters by both id **and** userId, so another user's attempt resolves to `null` → `notFound()`.
 - `saveAnswerAction` verifies `attempt.userId === user.id` and `status === "IN_PROGRESS"` before writing.
-- `submitAttemptAction` redirects to `/dashboard` if the attempt is not the caller's.
+- **The deadline is enforced on the server.** `saveAnswerAction` computes `deadline = startedAt + durationMinutes × 60 000` (plus a 30-second grace for clock skew) and rejects late writes with `{ ok: false, reason: "TIME_UP" }`. The client timer is a convenience only; a tampered clock cannot buy extra time.
+- `saveAnswerAction` also rejects a `questionId` that is not part of the attempt's test (`reason: "INVALID_QUESTION"`), so a crafted request cannot store answers for foreign questions.
+- `submitAttemptAction` grades whatever answers are already stored (late answers were never written), redirects to `/dashboard` if the attempt is not the caller's, and finalises **idempotently**: only an attempt still `IN_PROGRESS` is scored, inside a transaction. A duplicate/concurrent submit updates zero rows and cannot double-score.
 
-Verified by the "cross-user isolation" tests.
+Verified by the "server-side time enforcement", "foreign questionId" and "double submit" tests.
+
+## Login hardening
+
+- **Single generic error**: every failed login returns `"Invalid email or password."`. The previous distinct messages ("No account found…" vs "Incorrect password") leaked whether an email existed.
+- **Constant-time-ish compare**: a bcrypt comparison always runs, even when the email is unknown, by comparing against a fixed dummy hash. Response timing therefore does not reveal account existence.
+- **Throttling**: failed attempts are recorded in the `LoginAttempt` table keyed by `email + ip`; after 5 failures in 15 minutes, further logins return a throttled message and no password check runs. A successful login clears the failure history for that pair.
+
+Verified by the "login error message is identical" tests.
 
 ## Input validation
 
@@ -57,8 +67,7 @@ Verified by the "cross-user isolation" tests.
 
 These are conscious simplifications appropriate for a demo; note them before real-world use.
 
-- **No rate limiting** on login or signup — brute force is possible.
-- **Distinct login errors** ("no account" vs "incorrect password") — better UX, but enables user enumeration.
+- **Basic login throttling** (5 failures / 15 min per email+IP) is in place; it is per-instance and not a substitute for an edge rate limiter on a multi-node deployment.
 - **No CSRF token** — Server Actions are protected by Next.js's own origin/host checks, but there is no explicit CSRF token.
 - **No password reset / email verification.**
 - **SQLite** — single-node; not suitable for multi-instance deployment without a shared database.

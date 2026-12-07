@@ -13,6 +13,9 @@ import { PrismaClient } from "@prisma/client";
 import { createHash, randomBytes } from "crypto";
 import { scoreAttempt } from "../src/lib/scoring";
 import { hashStem } from "../src/lib/import";
+import { SUBMIT_GRACE_MS, checkSaveAnswer } from "../src/lib/attempt-rules";
+import { saveAnswerToAttempt, submitAttempt } from "../src/lib/test-service";
+import { INVALID_CREDENTIALS, authenticate } from "../src/lib/credentials";
 
 const BASE = process.env.VERIFY_BASE_URL ?? "http://localhost:3000";
 const prisma = new PrismaClient();
@@ -50,9 +53,47 @@ function get(path: string, cookie?: string) {
   });
 }
 
+/**
+ * Exercise `saveAnswerAction`'s exact server-side logic. The action itself is a
+ * thin wrapper around `saveAnswerToAttempt` (after `requireUser`), so calling
+ * the service here runs the real ownership, deadline, membership and write code
+ * against the database.
+ */
+async function saveAnswerOnServer(input: {
+  attemptId: string;
+  questionId: string;
+  selectedOption: string | null;
+}) {
+  return saveAnswerToAttempt({
+    attemptId: input.attemptId,
+    userId: studentsUserId,
+    questionId: input.questionId,
+    selectedOption: input.selectedOption,
+    markedForReview: false,
+    timeSpentSec: 0,
+  });
+}
+
+let studentsUserId = "";
+
+/**
+ * Exercise the login decision the server action uses. `authenticate` performs
+ * throttling, the constant-time comparison and the single generic error; the
+ * action only wraps it. Returns the message a user would see.
+ */
+async function attemptLogin(email: string, password: string) {
+  const result = await authenticate(email, password, "127.0.0.1");
+  return {
+    message: result.ok ? "" : result.error,
+    throttled: result.ok ? false : result.throttled,
+    createdSession: false,
+  };
+}
+
 async function main() {
   const student = await cookieFor("student@examprep.in");
   const admin = await cookieFor("admin@examprep.in");
+  studentsUserId = student.user.id;
 
   console.log("\n== A. Public routes return 200 ==");
   for (const r of ["/", "/exams", "/notes", "/login", "/signup"]) {
@@ -440,6 +481,156 @@ async function main() {
       await prisma.testAttempt.delete({ where: { id: imageAttempt.id } });
     }
   }
+
+  // ======================================================================
+  console.log("\n== Q. Server-side time enforcement (answer after deadline) ==");
+  const timedTest = await prisma.test.findFirst({
+    include: { questions: { orderBy: { order: "asc" } } },
+  });
+  if (!timedTest || timedTest.questions.length === 0) throw new Error("no test rows — run npm run db:seed");
+  const timedQuestionId = timedTest.questions[0].questionId;
+  // An attempt whose start time is far in the past: its deadline has long passed.
+  const expiredAttempt = await prisma.testAttempt.create({
+    data: {
+      userId: student.user.id,
+      testId: timedTest.id,
+      status: "IN_PROGRESS",
+      startedAt: new Date(Date.now() - (timedTest.durationMinutes + 30) * 60_000),
+      maxScore: timedTest.questions.length * timedTest.marksPerQuestion,
+    },
+  });
+  const lateSave = await saveAnswerOnServer({
+    attemptId: expiredAttempt.id,
+    questionId: timedQuestionId,
+    selectedOption: "A",
+  });
+  check(
+    "answer saved after deadline is rejected (TIME_UP)",
+    lateSave.ok === false && lateSave.reason === "TIME_UP",
+    `got ${JSON.stringify(lateSave)}`
+  );
+  const lateStored = await prisma.answer.count({ where: { attemptId: expiredAttempt.id } });
+  check("no answer row written after deadline", lateStored === 0, `${lateStored} row(s)`);
+  // The pure rule accepts a save inside the grace window and rejects past it.
+  const baseCtx = {
+    isOwner: true,
+    status: "IN_PROGRESS",
+    startedAt: new Date(0),
+    durationMinutes: 1,
+    testQuestionIds: [timedQuestionId],
+    questionId: timedQuestionId,
+    selectedOption: "B",
+  };
+  check(
+    "grace period accepted just after the deadline",
+    checkSaveAnswer({ ...baseCtx, now: 60_000 + SUBMIT_GRACE_MS - 1 }).ok
+  );
+  check(
+    "rejected once the grace period elapses",
+    checkSaveAnswer({ ...baseCtx, now: 60_000 + SUBMIT_GRACE_MS + 1 }).ok === false
+  );
+
+  console.log("\n== R. saveAnswer rejects a foreign questionId ==");
+  const freshAttempt = await prisma.testAttempt.create({
+    data: {
+      userId: student.user.id,
+      testId: timedTest.id,
+      status: "IN_PROGRESS",
+      maxScore: timedTest.questions.length * timedTest.marksPerQuestion,
+    },
+  });
+  const foreignQuestion = await prisma.question.findFirst({
+    where: { id: { notIn: timedTest.questions.map((q) => q.questionId) } },
+  });
+  if (foreignQuestion) {
+    const foreignSave = await saveAnswerOnServer({
+      attemptId: freshAttempt.id,
+      questionId: foreignQuestion.id,
+      selectedOption: "A",
+    });
+    check(
+      "answer for a foreign questionId is rejected",
+      foreignSave.ok === false && foreignSave.reason === "INVALID_QUESTION",
+      `got ${JSON.stringify(foreignSave)}`
+    );
+    check(
+      "no answer row written for foreign question",
+      (await prisma.answer.count({ where: { attemptId: freshAttempt.id, questionId: foreignQuestion.id } })) === 0
+    );
+  } else {
+    console.log("  SKIP  only one exam's questions exist; cannot pick a foreign question");
+  }
+  // A valid save inside the window still succeeds.
+  const okSave = await saveAnswerOnServer({
+    attemptId: freshAttempt.id,
+    questionId: timedQuestionId,
+    selectedOption: "A",
+  });
+  check("valid in-window save is accepted", okSave.ok === true, JSON.stringify(okSave));
+  await prisma.testAttempt.delete({ where: { id: expiredAttempt.id } });
+  await prisma.testAttempt.delete({ where: { id: freshAttempt.id } });
+
+  console.log("\n== S. Double submit does not double-score ==");
+  const scoreTest = await prisma.test.findFirst({
+    include: {
+      questions: { orderBy: { order: "asc" }, include: { question: true } },
+    },
+  });
+  if (!scoreTest || scoreTest.questions.length === 0) throw new Error("no test rows");
+  const dblAttempt = await prisma.testAttempt.create({
+    data: { userId: student.user.id, testId: scoreTest.id, maxScore: 0 },
+  });
+  const dblAnswers = scoreTest.questions.map((tq) => ({
+    questionId: tq.question.id,
+    selectedOption: tq.question.correctOption,
+  }));
+  for (const a of dblAnswers) {
+    await prisma.answer.create({
+      data: { attemptId: dblAttempt.id, questionId: a.questionId, selectedOption: a.selectedOption },
+    });
+  }
+  const expectedScore = scoreAttempt(
+    scoreTest.questions.map((tq) => ({ id: tq.question.id, correctOption: tq.question.correctOption })),
+    dblAnswers,
+    scoreTest.marksPerQuestion,
+    scoreTest.negativeMarking
+  );
+  // Submit twice through the real service: the second call must not re-score.
+  const firstSubmit = await submitAttempt(dblAttempt.id, student.user.id);
+  const beforeSecond = await prisma.testAttempt.findUniqueOrThrow({ where: { id: dblAttempt.id } });
+  const secondSubmit = await submitAttempt(dblAttempt.id, student.user.id);
+  const afterSecond = await prisma.testAttempt.findUniqueOrThrow({ where: { id: dblAttempt.id } });
+  check("first submit scores the attempt", firstSubmit.transitioned && beforeSecond.score === expectedScore.score);
+  check("second submit is a no-op", secondSubmit.transitioned === false);
+  check(
+    "score unchanged after double submit",
+    afterSecond.score === beforeSecond.score && afterSecond.correct === beforeSecond.correct,
+    `${beforeSecond.score} → ${afterSecond.score}`
+  );
+  await prisma.testAttempt.delete({ where: { id: dblAttempt.id } });
+
+  console.log("\n== T. Login error message is identical for unknown email and wrong password ==");
+  const realUser = await prisma.user.findUnique({ where: { email: "student@examprep.in" } });
+  const wrongCreds = await attemptLogin("student@examprep.in", "definitely-wrong-password");
+  const unknownCreds = await attemptLogin(`nobody-${randomBytes(4).toString("hex")}@example.com`, "whatever-password");
+  check("wrong password shows the generic message", wrongCreds.message === INVALID_CREDENTIALS, wrongCreds.message);
+  check("unknown email shows the generic message", unknownCreds.message === INVALID_CREDENTIALS, unknownCreds.message);
+  check(
+    "both failures render byte-identical text",
+    wrongCreds.message === unknownCreds.message,
+    `${wrongCreds.message} / ${unknownCreds.message}`
+  );
+  check(
+    "no legacy leaky messages are produced",
+    !/No account found|Incorrect password/i.test(wrongCreds.message + unknownCreds.message)
+  );
+  // Five further wrong attempts from the same email+IP must trigger throttling.
+  for (let i = 0; i < 5; i++) await attemptLogin("student@examprep.in", `bad-${i}`);
+  const throttled = await attemptLogin("student@examprep.in", "bad-again");
+  check("throttle kicks in after 5 failed attempts", throttled.throttled, JSON.stringify(throttled));
+  // Clear the failures this test created so the account is usable afterwards.
+  await prisma.loginAttempt.deleteMany({ where: { email: "student@examprep.in" } });
+  if (realUser) await prisma.session.deleteMany({ where: { userId: realUser.id, tokenHash: { not: student.tokenHash } } });
 
   // cleanup
   await prisma.testAttempt.deleteMany({ where: { id: attempt.id } });

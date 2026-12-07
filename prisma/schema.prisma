@@ -82,6 +82,7 @@ model ExamStage {
   negativeMarking  Float  @default(0)
   sectionsJson     String // JSON array of { name, questions }
 
+  @@unique([examId, name])
   @@index([examId])
 }
 
@@ -110,6 +111,7 @@ model Question {
   imageUrl       String?
   sourceRef      String?
   stemHash       String? @unique // sha1 of the normalised English stem (import idempotency)
+  isActive       Boolean @default(true) // soft delete: past attempts keep their question rows
   createdAt      DateTime @default(now())
 
   texts         QuestionText[]
@@ -120,6 +122,17 @@ model Question {
   @@index([examId])
   @@index([subjectId])
   @@index([topicId])
+  @@index([isActive])
+}
+
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  email     String
+  ip        String
+  succeeded Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email, ip, createdAt])
 }
 
 model QuestionText {

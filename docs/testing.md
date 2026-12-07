@@ -7,7 +7,8 @@
 ### Run it
 
 ```bash
-# 1. Ensure the database is seeded
+# 1. Create the schema and seed the database
+npx prisma migrate deploy
 npm run db:seed
 
 # 2. Start the app (production build recommended)
@@ -42,6 +43,14 @@ The suite creates temporary sessions and an attempt, then deletes them at the en
 | J. Bookmarks | Bookmarks appear on the page; duplicates are rejected by the unique constraint |
 | K. Sessions | Expired and invalid session tokens are rejected |
 | L. Data integrity | Every question/test/exam has valid, non-empty content |
+| M. Topics/stages | Railway exams, stage sections, pattern numbers |
+| N. Admin edit | Admin can open the edit page; students cannot |
+| O. Bulk import | Token auth, idempotent insert, all-or-nothing validation |
+| P. Images | Runner renders a question image |
+| Q. Server time enforcement | An answer saved after the deadline is rejected (`TIME_UP`), no row written; grace window boundary |
+| R. Foreign questionId | An answer for a question not in the test is rejected (`INVALID_QUESTION`) |
+| S. Double submit | A second submit is a no-op and does not double-score |
+| T. Login hygiene | Unknown email and wrong password yield byte-identical text; throttling after 5 failures |
 
 Expected output ends with `===== N passed, 0 failed =====`.
 
@@ -57,9 +66,13 @@ The suite is HTTP-level. These flows were additionally verified in a real browse
 - Sign up with a new email → lands on dashboard, session set.
 - Duplicate email → inline error "An account with this email already exists."
 - Log in / log out → correct redirects; header reflects auth state.
+- Wrong password and unknown email both show "Invalid email or password." — identical text.
 - Start a mock → select options → mark for review → submit → result with score and per-question review.
+- **Kill the network mid-test** → each answer shows "Not saved — retrying", the save retries with backoff, and the selection survives; restoring the network saves it. Submitting with a pending save flushes it first.
+- Let the timer run out → the banner reads "Time up — answers after the deadline were not accepted." and options lock.
 - Bookmark a question on the result page → appears under *Bookmarks*.
 - Re-open a submitted attempt URL → redirected to its result.
+- Admin question bank: search by stem, filter by exam/subject/topic/status/difficulty, page through results (50/page); Edit shows a Preview panel; Delete asks for confirmation and deactivates (soft-deletes) a used question.
 - Admin: add a question, build a test from the bank, publish a note → all appear immediately.
 - Mobile viewport (390 px): header collapses to a working menu; cards stack.
 
