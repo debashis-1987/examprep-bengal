@@ -1,6 +1,6 @@
 # Data model
 
-The schema lives in [`prisma/schema.prisma`](../prisma/schema.prisma) and targets SQLite. Eleven models cover users, content, and exam attempts.
+The schema lives in [`prisma/schema.prisma`](../prisma/schema.prisma) and targets SQLite. The models cover users, bilingual content, imports, and exam attempts.
 
 ## Entity relationships
 
@@ -106,19 +106,33 @@ Belongs to one Exam; unique per `[examId, name]`.
 
 ### Question
 
+Taxonomy and answer metadata. Bilingual text lives in **QuestionText**.
+
 | Field | Type | Notes |
 | --- | --- | --- |
 | `examId` | String | FK → Exam (cascade) |
 | `subjectId` | String? | FK → Subject (set null on delete) |
 | `topicId` | String? | FK → Topic (set null on delete) |
-| `body` | String | The question text |
-| `optionA`..`optionD` | String | Four options |
 | `correctOption` | String | `A` \| `B` \| `C` \| `D` |
-| `explanation` | String | Shown only after submission |
 | `difficulty` | String | `EASY` \| `MEDIUM` \| `HARD` |
+| `imageUrl` | String? | Path under `public/questions` or absolute URL |
+| `sourceRef` | String? | Provenance from bulk import |
+| `stemHash` | String? | Unique SHA-1 of the normalised English stem (import idempotency) |
 | `createdAt` | DateTime | |
 
-Indexed on `examId` and `subjectId`.
+Relations: `texts`, `testLinks`, `answers`, `bookmarks`. Indexed on `examId`, `subjectId` and `topicId`.
+
+### QuestionText
+
+One row per language. Unique on `[questionId, lang]`; the runner falls back to English when a Bengali row is absent.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `questionId` | String | FK → Question (cascade) |
+| `lang` | String | `en` \| `bn` |
+| `stem` | String | Question text |
+| `optionA`..`optionD` | String | Four options |
+| `explanation` | String | Shown only after submission |
 
 ### Test
 
@@ -192,6 +206,20 @@ Study material rendered as markdown.
 | `createdAt` | DateTime | |
 
 Unique on `[userId, questionId]`, which makes double-bookmarking a no-op at the database level.
+
+### ImportBatch
+
+Journal row written by a successful bulk import (`POST /api/admin/import`). See [import-api.md](./import-api.md).
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `tokenLabel` | String | `IMPORT_TOKEN_LABEL`, else `default` |
+| `total` | Int | Questions sent |
+| `inserted` | Int | Questions created |
+| `skipped` | Int | Duplicate stems skipped |
+| `createdAt` | DateTime | |
+
+Invalid (all-or-nothing rejected) batches are not journaled.
 
 ## Cascade behaviour
 

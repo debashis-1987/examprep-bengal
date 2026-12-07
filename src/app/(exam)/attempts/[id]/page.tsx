@@ -21,6 +21,7 @@ export default async function AttemptPage({ params }: { params: { id: string } }
     return {
       id: tq.question.id,
       stem: text?.stem ?? "",
+      imageUrl: tq.question.imageUrl,
       options: {
         A: text?.optionA ?? "",
         B: text?.optionB ?? "",

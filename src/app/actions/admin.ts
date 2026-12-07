@@ -30,8 +30,14 @@ const questionSchema = z.object({
   topicId: z.string().optional(),
   correctOption: z.enum(["A", "B", "C", "D"]),
   difficulty: z.enum(["EASY", "MEDIUM", "HARD"]),
+  imageUrl: z.string().trim().optional(),
   en: questionTextSchema,
 });
+
+function imageUrlOrNull(raw: FormDataEntryValue | null) {
+  const value = typeof raw === "string" ? raw.trim() : "";
+  return value.length > 0 ? value : null;
+}
 
 const BN_FIELDS = ["stem", "optionA", "optionB", "optionC", "optionD", "explanation"] as const;
 
@@ -88,6 +94,7 @@ export async function createQuestionAction(
     topicId: (formData.get("topicId") as string) || undefined,
     correctOption: formData.get("correctOption"),
     difficulty: formData.get("difficulty"),
+    imageUrl: (formData.get("imageUrl") as string) || undefined,
     en: {
       stem: formData.get("body"),
       optionA: formData.get("optionA"),
@@ -116,6 +123,7 @@ export async function createQuestionAction(
       topicId: data.topicId || null,
       correctOption: data.correctOption,
       difficulty: data.difficulty,
+      imageUrl: imageUrlOrNull(formData.get("imageUrl")),
       texts: {
         create: [
           { lang: "en", ...data.en },
@@ -147,6 +155,7 @@ export async function updateQuestionAction(
     topicId: (formData.get("topicId") as string) || undefined,
     correctOption: formData.get("correctOption"),
     difficulty: formData.get("difficulty"),
+    imageUrl: (formData.get("imageUrl") as string) || undefined,
     en: {
       stem: formData.get("body"),
       optionA: formData.get("optionA"),
@@ -177,6 +186,7 @@ export async function updateQuestionAction(
       topicId: data.topicId || null,
       correctOption: data.correctOption,
       difficulty: data.difficulty,
+      imageUrl: imageUrlOrNull(formData.get("imageUrl")),
     },
   });
 

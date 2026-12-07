@@ -109,6 +109,7 @@ async function main() {
           topicId,
           correctOption: q.correct,
           difficulty: q.difficulty ?? "MEDIUM",
+          imageUrl: q.imageUrl ?? null,
           texts: {
             create: {
               lang: "en",

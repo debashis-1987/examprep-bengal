@@ -70,6 +70,7 @@ export default async function EditQuestionPage({ params }: { params: { id: strin
             topicId: question.topicId,
             correctOption: question.correctOption as "A" | "B" | "C" | "D",
             difficulty: question.difficulty as "EASY" | "MEDIUM" | "HARD",
+            imageUrl: question.imageUrl,
             en: toBlock(en),
             bn: bn ? toBlock(bn) : null,
           }}

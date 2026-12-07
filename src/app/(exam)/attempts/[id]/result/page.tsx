@@ -143,6 +143,15 @@ export default async function ResultPage({ params }: { params: { id: string } })
                 />
               </div>
 
+              {q.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={q.imageUrl}
+                  alt="Question figure"
+                  className="mt-4 max-h-72 w-auto max-w-full rounded-xl border border-ink-200 bg-white object-contain"
+                />
+              ) : null}
+
               <div className="mt-4 grid gap-2 sm:grid-cols-2">
                 {options.map((o) => {
                   const isAnswer = o.key === q.correctOption;

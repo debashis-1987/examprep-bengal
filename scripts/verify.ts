@@ -12,6 +12,7 @@
 import { PrismaClient } from "@prisma/client";
 import { createHash, randomBytes } from "crypto";
 import { scoreAttempt } from "../src/lib/scoring";
+import { hashStem } from "../src/lib/import";
 
 const BASE = process.env.VERIFY_BASE_URL ?? "http://localhost:3000";
 const prisma = new PrismaClient();
@@ -298,6 +299,146 @@ async function main() {
         !editForStudentHtml.includes("Save changes"),
       `status ${editForStudent.status}`
     );
+  }
+
+  console.log("\n== O. Bulk import API ==");
+  const importToken = process.env.IMPORT_TOKEN ?? "dev-import-token";
+  const suffix = randomBytes(6).toString("hex");
+  const importExam = await prisma.exam.findFirst({
+    include: {
+      subjects: { orderBy: { name: "asc" } },
+      topics: { orderBy: { path: "asc" } },
+    },
+  });
+  if (!importExam) throw new Error("no exam rows — run npm run db:seed");
+  const importSubject = importExam.subjects[0]?.name;
+  const importTopic = importExam.topics[0]?.path;
+  const baseQuestion = {
+    examSlug: importExam.slug,
+    ...(importSubject ? { subjectName: importSubject } : {}),
+    ...(importTopic ? { topicPath: importTopic } : {}),
+    difficulty: "EASY",
+    correct: 1,
+  };
+  const validQuestions = [1, 2].map((n) => ({
+    ...baseQuestion,
+    sourceRef: "verify-suite",
+    en: {
+      stem: `Verification import ${suffix} question ${n}?`,
+      options: [
+        `Verify option one ${suffix} ${n}`,
+        `Verify option two ${suffix} ${n}`,
+        `Verify option three ${suffix} ${n}`,
+        `Verify option four ${suffix} ${n}`,
+      ],
+      explanation: `Explanation for verification question ${n}.`,
+    },
+  }));
+  const postImport = (questions: unknown[]) =>
+    fetch(BASE + "/api/admin/import", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${importToken}`,
+      },
+      body: JSON.stringify({ questions }),
+    });
+
+  const unauth = await fetch(BASE + "/api/admin/import", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ questions: [] }),
+  });
+  check("import rejects missing token", unauth.status === 401, `status ${unauth.status}`);
+
+  const importStartedAt = new Date();
+  const firstRes = await postImport(validQuestions);
+  const firstBody = (await firstRes.json().catch(() => ({}))) as {
+    inserted?: number;
+    error?: string;
+  };
+  if (firstRes.status === 500 && /not configured/i.test(String(firstBody.error ?? ""))) {
+    console.log("  SKIP  import API (IMPORT_TOKEN not configured on the server)");
+  } else {
+    check("first import returns 200", firstRes.status === 200, `status ${firstRes.status}`);
+    check("first import inserts 2", firstBody.inserted === 2, JSON.stringify(firstBody));
+
+    const secondRes = await postImport(validQuestions);
+    const secondBody = (await secondRes.json().catch(() => ({}))) as {
+      inserted?: number;
+      skipped?: { index: number; reason: string }[];
+    };
+    check("second import returns 200", secondRes.status === 200, `status ${secondRes.status}`);
+    check("second import inserts 0", secondBody.inserted === 0, JSON.stringify(secondBody));
+    check(
+      "second import skips 2 duplicates",
+      Array.isArray(secondBody.skipped) && secondBody.skipped.length === 2,
+      JSON.stringify(secondBody)
+    );
+
+    const invalid = [
+      {
+        ...baseQuestion,
+        en: {
+          stem: `Invalid three options ${suffix}`,
+          options: ["a", "b", "c"],
+          explanation: "Rejected.",
+        },
+      },
+      {
+        ...baseQuestion,
+        en: {
+          stem: `Invalid duplicate options ${suffix}`,
+          options: ["same", "same", "other", "fourth"],
+          explanation: "Rejected.",
+        },
+      },
+    ];
+    const invalidRes = await postImport(invalid);
+    const invalidBody = (await invalidRes.json().catch(() => ({}))) as {
+      inserted?: number;
+      errors?: unknown[];
+    };
+    check("invalid batch returns 207", invalidRes.status === 207, `status ${invalidRes.status}`);
+    check(
+      "invalid batch reports both errors",
+      Array.isArray(invalidBody.errors) && invalidBody.errors.length === 2,
+      JSON.stringify(invalidBody)
+    );
+    check("invalid batch inserts nothing", invalidBody.inserted === 0);
+    const invalidHashes = invalid.map((q) => hashStem(q.en.stem));
+    check(
+      "invalid stems absent from database",
+      (await prisma.question.count({ where: { stemHash: { in: invalidHashes } } })) === 0
+    );
+
+    await prisma.question.deleteMany({
+      where: { stemHash: { in: validQuestions.map((q) => hashStem(q.en.stem)) } },
+    });
+    await prisma.importBatch.deleteMany({ where: { createdAt: { gte: importStartedAt } } });
+  }
+
+  console.log("\n== P. Question image rendering ==");
+  const imageQuestion = await prisma.question.findFirst({ where: { imageUrl: { not: null } } });
+  if (!imageQuestion || !imageQuestion.imageUrl) {
+    console.log("  SKIP  no seeded question with an image");
+  } else {
+    const imageTest = await prisma.test.findFirst({
+      where: { questions: { some: { questionId: imageQuestion.id } } },
+    });
+    check("image question belongs to a test", !!imageTest);
+    if (imageTest) {
+      const imageAttempt = await prisma.testAttempt.create({
+        data: { userId: student.user.id, testId: imageTest.id, maxScore: 0 },
+      });
+      const imageHtml = await (await get(`/attempts/${imageAttempt.id}`, student.cookie)).text();
+      check(
+        "runner renders question image",
+        imageHtml.includes(imageQuestion.imageUrl),
+        imageQuestion.imageUrl
+      );
+      await prisma.testAttempt.delete({ where: { id: imageAttempt.id } });
+    }
   }
 
   // cleanup
