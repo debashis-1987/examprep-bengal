@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getExamCards } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/auth";
 import { Badge, SectionHeading } from "@/components/ui";
-import { CATEGORY_LABEL } from "@/lib/utils";
+import { CATEGORY_LABEL, categoryTone } from "@/lib/utils";
 
 export default async function HomePage() {
   const [exams, user] = await Promise.all([getExamCards(), getCurrentUser()]);
@@ -98,7 +98,7 @@ export default async function HomePage() {
             >
               <div className="flex items-start justify-between">
                 <div>
-                  <Badge tone={exam.category === "BANKING" ? "amber" : exam.category === "SSC" ? "emerald" : "brand"}>
+                  <Badge tone={categoryTone(exam.category)}>
                     {CATEGORY_LABEL[exam.category] ?? exam.category}
                   </Badge>
                   <h3 className="mt-4 text-xl font-extrabold tracking-tight text-ink-900">

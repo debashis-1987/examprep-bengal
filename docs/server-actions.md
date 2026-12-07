@@ -62,12 +62,13 @@ Every action begins with `requireAdmin()`, which wraps `requireUser()` and throw
 
 ### Questions
 
-- `createQuestionAction(prev, formData)` — validates the full question (body, four options, correct option, explanation, difficulty) and creates it. Revalidates `/admin/questions`.
+- `createQuestionAction(prev, formData)` — validates the full question (body, four options, correct option, explanation, difficulty, optional topic) and creates it. Revalidates `/admin/questions`.
+- `updateQuestionAction(prev, formData)` — updates an existing question's exam/subject/topic/answer/difficulty and its English text, then upserts a Bengali `QuestionText(questionId, 'bn')` row **only when all six Bengali fields are filled**. A partially filled Bengali form is rejected; a fully empty one leaves any existing translation untouched. Revalidates the list and the edit page.
 - `deleteQuestionAction(formData)` — deletes by id; errors are swallowed (already-deleted is fine).
 
 ### Tests
 
-- `createTestAction(prev, formData)` — validates title/duration/negative marking, requires at least one selected question, creates the test, then bulk-inserts `TestQuestion` rows preserving selection order.
+- `createTestAction(prev, formData)` — validates title/duration/negative marking, requires at least one selected question, creates the test, then bulk-inserts `TestQuestion` rows preserving selection order. When an `ExamStage` is selected it inherits that stage's `durationMinutes`, `negativeMarking` and `marksPerQuestion`, overriding the posted values so the paper keeps the real pattern.
 - `deleteTestAction(formData)` — deletes by id.
 - `toggleTestPublishAction(formData)` — flips `published` and redirects back to the list.
 

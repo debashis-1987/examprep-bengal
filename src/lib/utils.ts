@@ -57,4 +57,14 @@ export const CATEGORY_LABEL: Record<string, string> = {
   PSC: "State PSC",
   SSC: "Staff Selection",
   BANKING: "Banking",
+  RAILWAY: "Railway",
 };
+
+export type CategoryTone = "brand" | "emerald" | "amber" | "sky";
+
+export function categoryTone(category: string): CategoryTone {
+  if (category === "BANKING") return "amber";
+  if (category === "SSC") return "emerald";
+  if (category === "RAILWAY") return "sky";
+  return "brand";
+}

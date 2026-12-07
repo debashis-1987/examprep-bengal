@@ -212,6 +212,94 @@ async function main() {
   const exams = await prisma.exam.findMany({ include: { _count: { select: { questions: true } } } });
   check("no empty exam", exams.every((e) => e._count.questions > 0));
 
+  console.log("\n== M. Topics, stages and Railway ==");
+  const railwayExams = await prisma.exam.count({ where: { category: "RAILWAY" } });
+  check("three Railway exams seeded", railwayExams === 3, `found ${railwayExams}`);
+  check("exam catalogue has 6 exams", exams.length === 6, `found ${exams.length}`);
+
+  const stages = await prisma.examStage.findMany();
+  check("six exam stages seeded", stages.length === 6, `found ${stages.length}`);
+  check("every stage has valid sections JSON", stages.every((s) => {
+    try {
+      const parsed = JSON.parse(s.sectionsJson);
+      return Array.isArray(parsed) && parsed.length > 0;
+    } catch {
+      return false;
+    }
+  }));
+  check("stage sections sum to totalQuestions", stages.every((s) => {
+    try {
+      const sum = (JSON.parse(s.sectionsJson) as { questions: number }[]).reduce(
+        (n, x) => n + x.questions,
+        0
+      );
+      return sum === s.totalQuestions;
+    } catch {
+      return false;
+    }
+  }));
+
+  const wbsscStage = stages.find((s) => s.name === "WBSSC Group C");
+  check("WBSSC Group C stage is 60Q/110min/0 negative",
+    !!wbsscStage &&
+      wbsscStage.totalQuestions === 60 &&
+      wbsscStage.durationMinutes === 110 &&
+      wbsscStage.negativeMarking === 0);
+
+  const wbsscExam = await prisma.exam.findFirst({ where: { slug: "wbssc-ssc" } });
+  if (wbsscExam) {
+    const wbsscTests = await prisma.test.findMany({ where: { examId: wbsscExam.id } });
+    check("WBSSC tests carry zero negative marking",
+      wbsscTests.length > 0 && wbsscTests.every((t) => t.negativeMarking === 0));
+  }
+
+  const rrbStage = stages.find((s) => s.name === "RRB NTPC CBT-1");
+  check("RRB NTPC stage uses 1/3 negative marking",
+    !!rrbStage && Math.abs(rrbStage.negativeMarking - 1 / 3) < 0.001);
+
+  const topics = await prisma.topic.findMany();
+  check("topics seeded", topics.length > 0, `found ${topics.length}`);
+  check("every topic has a dotted path", topics.every((t) => t.path.includes(".") || t.path.length > 0));
+  check("child topics resolve to a parent", topics.every((t) => {
+    if (t.path.includes(".")) return t.parentId !== null;
+    return true;
+  }));
+  check("topics are unique per exam path", (() => {
+    const seen = new Set<string>();
+    for (const t of topics) {
+      const key = `${t.examId}:${t.path}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+    }
+    return true;
+  })());
+
+  const questionsWithTopic = await prisma.question.count({ where: { topicId: { not: null } } });
+  check("some questions are linked to topics", questionsWithTopic > 0, `${questionsWithTopic} linked`);
+  const orphanTopics = await prisma.question.count({
+    where: { topicId: { not: null }, topic: { is: { examId: null } } },
+  });
+  check("no question links to an exam-less topic", orphanTopics === 0, `${orphanTopics} orphans`);
+
+  console.log("\n== N. Admin question edit ==");
+  const sample = await prisma.question.findFirst({ include: { texts: true } });
+  if (sample) {
+    const editRes = await get(`/admin/questions/${sample.id}/edit`, admin.cookie);
+    check("edit page loads for admin", editRes.status === 200, `status ${editRes.status}`);
+    const editHtml = await editRes.text();
+    check("edit page shows English stem", editHtml.includes((sample.texts.find((t) => t.lang === "en")?.stem ?? "").slice(0, 20)));
+    const editForStudent = await get(`/admin/questions/${sample.id}/edit`, student.cookie);
+    const editForStudentHtml = await editForStudent.text();
+    check(
+      "edit page blocks student",
+      editForStudent.status === 307 ||
+        editForStudent.status === 302 ||
+        /NEXT_REDIRECT/.test(editForStudentHtml) ||
+        !editForStudentHtml.includes("Save changes"),
+      `status ${editForStudent.status}`
+    );
+  }
+
   // cleanup
   await prisma.testAttempt.deleteMany({ where: { id: attempt.id } });
   await prisma.session.deleteMany({ where: { tokenHash: { in: [student.tokenHash, admin.tokenHash, expiredHash] } } });

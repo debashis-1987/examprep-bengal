@@ -62,9 +62,38 @@ Indexed on `userId`.
 | `slug` | String | Unique URL segment (e.g. `wbpsc-wbcs`) |
 | `name` | String | Full name |
 | `shortName` | String | e.g. `WBCS` |
-| `category` | String | `PSC`, `SSC`, or `BANKING` |
+| `category` | String | `PSC`, `SSC`, `BANKING`, or `RAILWAY` |
 | `description` | String | |
 | `accent` | String | UI colour hint |
+
+Relations: `subjects`, `questions`, `tests`, `notes`, `topics`, `stages`.
+
+### Topic
+
+Hierarchical topic tree, scoped to an exam. `path` is a dotted key (e.g. `arith.percent`) that a child derives from its parent's path. Both `slug` and `path` are unique per exam.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `examId` | String? | FK → Exam (cascade); null = global topic |
+| `parentId` | String? | FK → Topic, self-relation (set null on delete) |
+| `slug` | String | Unique per `[examId, slug]` |
+| `nameEn` / `nameBn` | String | Bilingual display name |
+| `path` | String | Dotted path, unique per `[examId, path]` |
+| `order` | Int | Display order |
+
+### ExamStage
+
+The real exam pattern for one stage of an exam (e.g. *WBSSC Group C*). Tests created from a stage inherit its duration and negative marking.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `examId` | String | FK → Exam (cascade) |
+| `name` | String | e.g. `WBSSC Group C` |
+| `durationMinutes` | Int | Timer length |
+| `totalQuestions` | Int | Paper size |
+| `marksPerQuestion` | Float | Default 1 |
+| `negativeMarking` | Float | e.g. `0`, `0.25`, `1/3` |
+| `sectionsJson` | String (TEXT) | JSON array of `{ name, questions }` |
 
 ### Subject
 
@@ -81,6 +110,7 @@ Belongs to one Exam; unique per `[examId, name]`.
 | --- | --- | --- |
 | `examId` | String | FK → Exam (cascade) |
 | `subjectId` | String? | FK → Subject (set null on delete) |
+| `topicId` | String? | FK → Topic (set null on delete) |
 | `body` | String | The question text |
 | `optionA`..`optionD` | String | Four options |
 | `correctOption` | String | `A` \| `B` \| `C` \| `D` |
@@ -171,10 +201,11 @@ Deleting an Exam cascades to its Subjects, Questions, Tests, and Notes. Deleting
 
 `prisma/seed.ts` wipes all tables in dependency order, then loads `prisma/seed-data.ts`:
 
-- 3 exams (WBCS, WBSSC, IBPS)
-- 12 questions each (36 total) with explanations and difficulty
-- 3 tests per exam (9 total)
-- 2–3 notes per exam (8 total)
+- 6 exams (WBCS, WBSSC, IBPS + three Railway tracks: NTPC, Group D, ALP)
+- 12 questions each for the original 3, 6 each for the Railway tracks (54 total)
+- Topic trees and 6 exam stages (WBSSC C/D, WBPSC Clerkship, three RRB stages)
+- 3 tests per original exam, 1 per Railway exam
+- 2–3 notes per original exam, 1 per Railway exam
 - 2 users (admin + demo student)
 
 Run with `npm run db:seed`; reset everything with `npm run db:reset`.
