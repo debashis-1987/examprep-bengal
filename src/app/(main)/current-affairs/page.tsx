@@ -1,0 +1,107 @@
+import Link from "next/link";
+import { getCaDigests, getCaMonths } from "@/lib/engagement-queries";
+import { Badge, EmptyState, SectionHeading } from "@/components/ui";
+import { formatDate } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: "Current affairs",
+  description:
+    "Daily current-affairs digests for WBCS, WBSSC and bank exams — headlines, dates and linked quiz questions.",
+  alternates: { types: { "application/rss+xml": "/current-affairs/rss.xml" } },
+};
+
+export default async function CurrentAffairsPage({
+  searchParams,
+}: {
+  searchParams: { month?: string };
+}) {
+  const month = searchParams.month;
+  const [months, digests] = await Promise.all([getCaMonths(), getCaDigests(month)]);
+
+  return (
+    <div className="container-page py-10">
+      <SectionHeading
+        eyebrow="Updated daily"
+        title="Current affairs"
+        description="A digest of what matters this week, with the headlines you should remember and questions to test yourself."
+      />
+
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        <Link
+          href="/current-affairs"
+          className={`chip ${!month ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600 hover:bg-ink-200"}`}
+        >
+          All months
+        </Link>
+        {months.map((m) => (
+          <Link
+            key={m.key}
+            href={`/current-affairs?month=${m.key}`}
+            className={`chip ${month === m.key ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600 hover:bg-ink-200"}`}
+          >
+            {m.label} · {m.count}
+          </Link>
+        ))}
+        <Link
+          href="/current-affairs/rss.xml"
+          className="ml-auto inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-700"
+        >
+          <RssIcon /> RSS feed
+        </Link>
+      </div>
+
+      <div className="mt-8">
+        {digests.length === 0 ? (
+          <EmptyState
+            title="No digests yet"
+            description="Current-affairs digests will appear here as they are published."
+          />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {digests.map((d) => (
+              <Link
+                key={d.id}
+                href={`/current-affairs/${d.slug}`}
+                className="card group flex flex-col p-5 transition hover:-translate-y-0.5 hover:shadow-lift"
+              >
+                <div className="flex items-center justify-between">
+                  <Badge tone="sky">Current affairs</Badge>
+                  <span className="text-[11px] font-medium text-ink-400">
+                    {formatDate(d.publishedAt ?? d.updatedAt)}
+                  </span>
+                </div>
+                <h3 className="mt-3 text-[15px] font-bold leading-snug text-ink-900 group-hover:text-brand-700">
+                  {d.title}
+                </h3>
+                <p className="mt-1.5 line-clamp-3 flex-1 text-sm leading-relaxed text-ink-500">
+                  {d.summary}
+                </p>
+                <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-brand-600">
+                  Read digest
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                    <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function RssIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+      <path
+        d="M5 5a14 14 0 0 1 14 14M5 11a8 8 0 0 1 8 8M5 18h.01"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}

@@ -28,8 +28,9 @@ export default async function AdminNotesPage({
         subjects: { orderBy: { name: "asc" }, select: { id: true, name: true } },
       },
     }),
-    prisma.note.count(),
+    prisma.note.count({ where: { kind: "NOTE" } }),
     prisma.note.findMany({
+      where: { kind: "NOTE" },
       orderBy: { updatedAt: "desc" },
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,

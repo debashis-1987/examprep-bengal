@@ -1,6 +1,7 @@
 import { prisma } from "./prisma";
 import { scoreAttempt, type SubmittedAnswer } from "./scoring";
 import { checkSaveAnswer, finaliseAttempt, type SaveRejection } from "./attempt-rules";
+import { touchStreak } from "./engagement";
 
 export type SaveAnswerInput = {
   attemptId: string;
@@ -122,5 +123,18 @@ export async function submitAttempt(attemptId: string, userId: string): Promise<
   const updated = await prisma.$transaction((tx) =>
     finaliseAttempt(tx, attemptId, userId, result)
   );
+
+  // Streaks count only for the daily quiz and the weekly mock, once per UTC
+  // day. The transition guard means repeat submissions cannot inflate it.
+  if (updated === 1) {
+    const [daily, weekly] = await Promise.all([
+      prisma.dailyQuiz.findUnique({ where: { testId: attempt.testId }, select: { id: true } }),
+      prisma.weeklyMock.findUnique({ where: { testId: attempt.testId }, select: { id: true } }),
+    ]);
+    if (daily || weekly) {
+      await touchStreak(prisma, userId);
+    }
+  }
+
   return { ok: true, transitioned: updated === 1 };
 }

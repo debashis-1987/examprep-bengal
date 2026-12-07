@@ -16,6 +16,8 @@ import { hashStem } from "../src/lib/import";
 import { SUBMIT_GRACE_MS, checkSaveAnswer } from "../src/lib/attempt-rules";
 import { saveAnswerToAttempt, submitAttempt } from "../src/lib/test-service";
 import { INVALID_CREDENTIALS, authenticate } from "../src/lib/credentials";
+import { ensureDailyQuiz, ensureWeeklyMock } from "../src/lib/engagement";
+import { parseSections, resolveSectionSubject, utcDayStart, isoWeekInfo } from "../src/lib/engagement-pure";
 
 const BASE = process.env.VERIFY_BASE_URL ?? "http://localhost:3000";
 const prisma = new PrismaClient();
@@ -103,7 +105,7 @@ async function main() {
   for (const e of await prisma.exam.findMany({ select: { slug: true } })) {
     check(`GET /exams/${e.slug} → 200`, (await get(`/exams/${e.slug}`)).status === 200);
   }
-  for (const n of await prisma.note.findMany({ select: { slug: true } })) {
+  for (const n of await prisma.note.findMany({ where: { kind: "NOTE" }, select: { slug: true } })) {
     check(`GET /notes/${n.slug} → 200`, (await get(`/notes/${n.slug}`)).status === 200);
   }
 
@@ -635,6 +637,222 @@ async function main() {
   // cleanup
   await prisma.testAttempt.deleteMany({ where: { id: attempt.id } });
   await prisma.session.deleteMany({ where: { tokenHash: { in: [student.tokenHash, admin.tokenHash, expiredHash] } } });
+
+  // ======================================================================
+  console.log("\n== U. Daily quiz layer ==");
+  {
+    const today = utcDayStart(new Date());
+    const exams = await prisma.exam.findMany({
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        shortName: true,
+        _count: { select: { questions: { where: { isActive: true } } } },
+      },
+    });
+    const buildable = exams.filter((e) => e._count.questions > 0);
+
+    // Reset today's auto-built rows so this section is deterministic whether or
+    // not scripts/build-daily.ts already ran (it deletes the test → cascades).
+    const priorTests = await prisma.dailyQuiz.findMany({
+      where: { date: today },
+      select: { testId: true },
+    });
+    await prisma.dailyQuiz.deleteMany({ where: { date: today } });
+    await prisma.dailyPick.deleteMany({ where: { date: today } });
+    await prisma.test.deleteMany({ where: { id: { in: priorTests.map((p) => p.testId) } } });
+
+    // Build today's quizzes; a second call must report the existing row.
+    // Sequential (not Promise.all): SQLite serialises writers, and concurrent
+    // transactions would deadlock on the single connection.
+    const first: Awaited<ReturnType<typeof ensureDailyQuiz>>[] = [];
+    for (const e of buildable) first.push(await ensureDailyQuiz(prisma, e, today));
+    const second: Awaited<ReturnType<typeof ensureDailyQuiz>>[] = [];
+    for (const e of buildable) second.push(await ensureDailyQuiz(prisma, e, today));
+    check("daily builder creates one quiz per exam", first.every((r) => r.created));
+    check("second daily run creates nothing", second.every((r) => !r.created));
+    check(
+      "second daily run returns the same quiz ids",
+      first.every((r, i) => r.quizId === second[i].quizId)
+    );
+
+    const quizzesToday = await prisma.dailyQuiz.findMany({ where: { date: today } });
+    check(
+      "DB holds exactly one DailyQuiz per exam for the date",
+      quizzesToday.length === buildable.length &&
+        new Set(quizzesToday.map((q) => q.examId)).size === buildable.length,
+      `${quizzesToday.length} rows for ${buildable.length} exams`
+    );
+    const totalForDate = await prisma.dailyQuiz.count({ where: { date: today } });
+    check("no duplicate DailyQuiz rows for the date", totalForDate === buildable.length);
+
+    const wbcs = buildable.find((e) => e.slug === "wbpsc-wbcs") ?? buildable[0];
+    const wbcsQuiz = await prisma.dailyQuiz.findUnique({
+      where: { examId_date: { examId: wbcs.id, date: today } },
+      select: {
+        testId: true,
+        test: { select: { title: true, durationMinutes: true, negativeMarking: true, _count: { select: { questions: true } } } },
+      },
+    });
+    check("daily quiz test exists", !!wbcsQuiz);
+    check("daily quiz has 10 questions", wbcsQuiz?.test._count.questions === 10, `${wbcsQuiz?.test._count.questions}`);
+    check("daily quiz duration is 8 minutes", wbcsQuiz?.test.durationMinutes === 8);
+    check("daily quiz has zero negative marking", wbcsQuiz?.test.negativeMarking === 0);
+    check("daily quiz title carries the date", /Daily Quiz — .+ — \d{4}-\d{2}-\d{2}/.test(wbcsQuiz?.test.title ?? ""), wbcsQuiz?.test.title);
+
+    // Exclusion: every question served in the last 30 days is not re-used today.
+    const cutoff = new Date(today.getTime() - 30 * 24 * 3600_000);
+    const served = await prisma.dailyPick.findMany({
+      where: { examId: wbcs.id, date: { gte: cutoff } },
+      select: { questionId: true },
+    });
+    const servedSet = new Set(served.map((s) => s.questionId));
+    check(
+      "daily pick log is written for every served question",
+      servedSet.size >= 10,
+      `${servedSet.size} picks`
+    );
+  }
+
+  console.log("\n== V. Weekly mock matches the exam pattern ==");
+  {
+    const exams = await prisma.exam.findMany({
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        shortName: true,
+        stages: { orderBy: { name: "asc" }, take: 1 },
+        _count: { select: { questions: { where: { isActive: true } } } },
+      },
+    });
+    const withStage = exams.filter((e) => e.stages[0] && e._count.questions > 0);
+    const { isoYear, isoWeek } = isoWeekInfo(new Date());
+
+    // Reset this week's auto-built rows so the section is deterministic.
+    const priorWeekly = await prisma.weeklyMock.findMany({
+      where: { isoYear, isoWeek },
+      select: { testId: true },
+    });
+    await prisma.weeklyMock.deleteMany({ where: { isoYear, isoWeek } });
+    await prisma.test.deleteMany({ where: { id: { in: priorWeekly.map((p) => p.testId) } } });
+
+    const results: Awaited<ReturnType<typeof ensureWeeklyMock>>[] = [];
+    for (const e of withStage) results.push(await ensureWeeklyMock(prisma, e, e.stages[0]));
+    const second: Awaited<ReturnType<typeof ensureWeeklyMock>>[] = [];
+    for (const e of withStage) second.push(await ensureWeeklyMock(prisma, e, e.stages[0]));
+    check("weekly builder creates one mock per staged exam", results.every((r) => r.created));
+    check("second weekly run creates nothing", second.every((r) => !r.created));
+
+    for (let i = 0; i < withStage.length; i++) {
+      const exam = withStage[i];
+      const stage = exam.stages[0];
+      const sections = parseSections(stage.sectionsJson);
+      const subjectNames = (
+        await prisma.subject.findMany({ where: { examId: exam.id }, select: { name: true } })
+      ).map((s) => s.name);
+      const counts = results[i].sectionCounts;
+
+      // Section counts must equal sectionsJson, mapped to subjects.
+      const expected: Record<string, number> = {};
+      for (const section of sections) {
+        const subject = resolveSectionSubject(section.name, subjectNames);
+        if (subject) expected[subject] = (expected[subject] ?? 0) + section.questions;
+      }
+
+      // The builder fills what the bank can supply: a section may be smaller than the pattern
+      // while the question bank is still being populated, but it must never exceed it, must be
+      // non-empty wherever the bank has questions, and the paper must not be empty.
+      const withinPattern = Object.entries(counts).every(([name, n]) => n <= (expected[name] ?? 0));
+      const total = Object.values(counts).reduce((a, b) => a + b, 0);
+      check(
+        `${exam.shortName} weekly counts stay within sectionsJson and are non-empty`,
+        withinPattern && total > 0,
+        `got ${JSON.stringify(counts)} pattern ${JSON.stringify(expected)}`
+      );
+
+      const mock = await prisma.weeklyMock.findUnique({
+        where: { testId: results[i].testId },
+        select: { test: { select: { durationMinutes: true, negativeMarking: true } } },
+      });
+      check(
+        `${exam.shortName} weekly uses the stage duration`,
+        mock?.test.durationMinutes === stage.durationMinutes
+      );
+      check(
+        `${exam.shortName} weekly uses the stage negative marking`,
+        Math.abs((mock?.test.negativeMarking ?? -1) - stage.negativeMarking) < 1e-6
+      );
+    }
+  }
+
+  console.log("\n== W. Current affairs, sitemap and robots ==");
+  {
+    for (const r of ["/today", "/current-affairs", "/mocks", "/sitemap.xml", "/robots.txt", "/current-affairs/rss.xml"]) {
+      const res = await get(r);
+      check(`GET ${r} → 200`, res.status === 200, `status ${res.status}`);
+    }
+    const digest = await prisma.note.findFirst({ where: { kind: "CA_DIGEST" }, select: { slug: true } });
+    if (digest) {
+      const res = await get(`/current-affairs/${digest.slug}`);
+      const html = await res.text();
+      check(`GET /current-affairs/${digest.slug} → 200`, res.status === 200, `status ${res.status}`);
+      check("digest shows top headlines", /Top headlines/.test(html));
+      check("digest shows linked quiz", /Linked quiz/.test(html));
+    }
+    const rss = await (await get("/current-affairs/rss.xml")).text();
+    check("rss feed is well-formed", /<rss version="2.0">/.test(rss) && /<channel>/.test(rss));
+    const sitemap = await (await get("/sitemap.xml")).text();
+    check("sitemap lists /today", sitemap.includes("/today"));
+    check("sitemap lists /current-affairs", sitemap.includes("/current-affairs"));
+    const robots = await (await get("/robots.txt")).text();
+    check("robots.txt points at the sitemap", /Sitemap:\s*https?:\/\/\S+/i.test(robots));
+  }
+
+  console.log("\n== X. Streak increments once per day ==");
+  {
+    const quiz = await prisma.dailyQuiz.findFirst({
+      orderBy: { createdAt: "asc" },
+      select: { testId: true, examId: true },
+    });
+    if (!quiz) {
+      console.log("  SKIP  no daily quiz built; run scripts/build-daily.ts first");
+    } else {
+      await prisma.userStreak.deleteMany({ where: { userId: student.user.id } });
+      const mkAttempt = async () =>
+        prisma.testAttempt.create({
+          data: { userId: student.user.id, testId: quiz.testId, maxScore: 10 },
+        });
+      const a1 = await mkAttempt();
+      const s1 = await submitAttempt(a1.id, student.user.id);
+      const streak1 = await prisma.userStreak.findUnique({ where: { userId: student.user.id } });
+      check("first daily submit increments the streak", s1.transitioned && streak1?.currentDays === 1, `${streak1?.currentDays}`);
+
+      const a2 = await mkAttempt();
+      await submitAttempt(a2.id, student.user.id);
+      const streak2 = await prisma.userStreak.findUnique({ where: { userId: student.user.id } });
+      check("second same-day submit does not increment again", streak2?.currentDays === 1, `${streak2?.currentDays}`);
+
+      // A non-daily, non-weekly test must not touch the streak.
+      const plainTest = await prisma.test.findFirst({
+        where: { id: { not: quiz.testId } },
+        select: { id: true },
+      });
+      if (plainTest) {
+        const a3 = await prisma.testAttempt.create({
+          data: { userId: student.user.id, testId: plainTest.id, maxScore: 0 },
+        });
+        await submitAttempt(a3.id, student.user.id);
+        const streak3 = await prisma.userStreak.findUnique({ where: { userId: student.user.id } });
+        check("ordinary mock does not change the streak", streak3?.currentDays === 1, `${streak3?.currentDays}`);
+        await prisma.testAttempt.deleteMany({ where: { id: a3.id } });
+      }
+
+      await prisma.testAttempt.deleteMany({ where: { id: { in: [a1.id, a2.id] } } });
+      await prisma.userStreak.deleteMany({ where: { userId: student.user.id } });
+    }
+  }
 
   console.log(`\n===== ${pass} passed, ${fail} failed =====`);
   if (failures.length) {

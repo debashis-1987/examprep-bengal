@@ -32,7 +32,7 @@ export const getExamCards = unstable_cache(
           select: {
             questions: { where: { isActive: true } },
             tests: { where: { published: true } },
-            notes: true,
+            notes: { where: { kind: "NOTE" } },
           },
         },
       },
@@ -93,6 +93,7 @@ export const getExamBySlug = cache(
             },
           },
           notes: {
+            where: { kind: "NOTE" },
             orderBy: { updatedAt: "desc" },
             take: 60,
             select: {
@@ -120,6 +121,7 @@ const getNotesPageCached = unstable_cache(
     const skip = (page - 1) * NOTES_PAGE_SIZE;
     const [notes, total] = await Promise.all([
       prisma.note.findMany({
+        where: { kind: "NOTE" },
         orderBy: { updatedAt: "desc" },
         skip,
         take: NOTES_PAGE_SIZE,
@@ -133,7 +135,7 @@ const getNotesPageCached = unstable_cache(
           subject: { select: { name: true } },
         },
       }),
-      prisma.note.count(),
+      prisma.note.count({ where: { kind: "NOTE" } }),
     ]);
     const pageCount = Math.max(1, Math.ceil(total / NOTES_PAGE_SIZE));
     return { notes, total, page, pageCount };
@@ -152,8 +154,8 @@ export async function getNotesPage(page = 1) {
 export const getNoteBySlug = cache(
   unstable_cache(
     async (slug: string) => {
-      return prisma.note.findUnique({
-        where: { slug },
+      return prisma.note.findFirst({
+        where: { slug, kind: "NOTE" },
         select: {
           id: true,
           slug: true,

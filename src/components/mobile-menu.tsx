@@ -6,6 +6,9 @@ import { type CurrentUser } from "@/lib/auth";
 import { logoutAction } from "@/app/actions/auth";
 
 const nav = [
+  { href: "/today", label: "Today's quiz" },
+  { href: "/mocks", label: "Weekly mocks" },
+  { href: "/current-affairs", label: "Current affairs" },
   { href: "/exams", label: "Exams" },
   { href: "/notes", label: "Study Notes" },
   { href: "/dashboard", label: "Dashboard" },

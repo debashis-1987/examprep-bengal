@@ -59,8 +59,8 @@ npm run db:migrate && npm run db:seed
 Every schema change ships as a migration under the matching folder and is
 applied with `prisma migrate deploy`:
 
-- SQLite: `prisma/migrations/` (`0_init` … `7_perf_indexes`)
-- Postgres: `prisma/postgres/migrations/` (single `0_init` baseline)
+- SQLite: `prisma/migrations/` (`0_init` … `8_daily_engagement_layer`)
+- Postgres: `prisma/postgres/migrations/` (`0_init`, then `1_daily_engagement_layer`)
 
 `db push` remains for quick local experiments only. The production entrypoint
 runs `migrate deploy` on every boot (idempotent), so a fresh database is always
@@ -152,6 +152,33 @@ half-migrated database or an unhealthy container.
    With a reverse proxy (nginx/Caddy/Traefik) in front, run two app replicas
    and roll them one at a time (`docker compose up -d --scale app=2 --no-recreate`
    then recreate each), failing the rollout if `/api/health` never turns 200.
+
+## Scheduled content (daily quiz, weekly mock, streak nudge)
+
+Three idempotent scripts keep the site changing without a human touching it.
+They run against the same `DATABASE_URL` as the app and are safe to run twice
+(they key on `(examId, date)` / `(examId, isoYear, isoWeek)` and return the
+existing row). Run them from the server's crontab — no external scheduler.
+
+| Script | Purpose | Suggested schedule |
+| --- | --- | --- |
+| `scripts/build-daily.ts` | Builds today's 10-question Daily Quiz per exam | once a day, just after midnight UTC |
+| `scripts/build-weekly-mock.ts` | Builds this ISO week's full-pattern weekly mock | once a week (Mon 00:10 UTC), safe to run daily |
+| `scripts/notify-streak.ts` | Lists users who will lose a streak today (dry run) | once a day, e.g. 18:00 UTC |
+
+```cron
+# crontab -e  (paths: /srv/examprep-bengal, Node 22, .env loaded by the wrapper)
+# Daily quiz — 00:05 UTC every day
+5 0 * * *  cd /srv/examprep-bengal && /usr/bin/npx tsx scripts/build-daily.ts     >> /var/log/examprep-daily.log 2>&1
+# Weekly mock — 00:10 UTC every Monday (idempotent, also safe to run daily)
+10 0 * * 1 cd /srv/examprep-bengal && /usr/bin/npx tsx scripts/build-weekly-mock.ts >> /var/log/examprep-weekly.log 2>&1
+# Streak nudge (dry run, no email sent in this task) — 18:00 UTC daily
+0 18 * * * cd /srv/examprep-bengal && /usr/bin/npx tsx scripts/notify-streak.ts    >> /var/log/examprep-streak.log 2>&1
+```
+
+Both builders are **idempotent**: a second run the same day/week prints
+`exists … — skipped` and never creates a duplicate. The npm aliases
+`daily:build`, `weekly:build` and `streak:notify` map to the same scripts.
 
 ## Build with an empty database
 
