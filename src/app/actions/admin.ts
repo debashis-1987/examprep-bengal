@@ -15,18 +15,49 @@ async function requireAdmin() {
 
 export type AdminState = { error?: string; success?: string };
 
-const questionSchema = z.object({
-  examId: z.string().min(1),
-  subjectId: z.string().optional(),
-  body: z.string().trim().min(5),
+const questionTextSchema = z.object({
+  stem: z.string().trim().min(5),
   optionA: z.string().trim().min(1),
   optionB: z.string().trim().min(1),
   optionC: z.string().trim().min(1),
   optionD: z.string().trim().min(1),
-  correctOption: z.enum(["A", "B", "C", "D"]),
   explanation: z.string().trim().min(3),
-  difficulty: z.enum(["EASY", "MEDIUM", "HARD"]),
 });
+
+const questionSchema = z.object({
+  examId: z.string().min(1),
+  subjectId: z.string().optional(),
+  correctOption: z.enum(["A", "B", "C", "D"]),
+  difficulty: z.enum(["EASY", "MEDIUM", "HARD"]),
+  en: questionTextSchema,
+});
+
+const BN_FIELDS = ["stem", "optionA", "optionB", "optionC", "optionD", "explanation"] as const;
+
+function parseBengali(formData: FormData) {
+  const raw = {
+    stem: String(formData.get("bnStem") ?? "").trim(),
+    optionA: String(formData.get("bnOptionA") ?? "").trim(),
+    optionB: String(formData.get("bnOptionB") ?? "").trim(),
+    optionC: String(formData.get("bnOptionC") ?? "").trim(),
+    optionD: String(formData.get("bnOptionD") ?? "").trim(),
+    explanation: String(formData.get("bnExplanation") ?? "").trim(),
+  };
+  const filled = BN_FIELDS.filter((f) => raw[f].length > 0);
+  if (filled.length === 0) return { ok: true as const, text: null };
+  if (filled.length < BN_FIELDS.length) {
+    return {
+      ok: false as const,
+      error:
+        "Bengali translation is incomplete — fill all six Bengali fields (stem, four options, explanation) or leave them all empty.",
+    };
+  }
+  const parsed = questionTextSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { ok: false as const, error: "Please check the Bengali fields." };
+  }
+  return { ok: true as const, text: parsed.data };
+}
 
 export async function createQuestionAction(
   _prev: AdminState,
@@ -37,33 +68,38 @@ export async function createQuestionAction(
   const parsed = questionSchema.safeParse({
     examId: formData.get("examId"),
     subjectId: (formData.get("subjectId") as string) || undefined,
-    body: formData.get("body"),
-    optionA: formData.get("optionA"),
-    optionB: formData.get("optionB"),
-    optionC: formData.get("optionC"),
-    optionD: formData.get("optionD"),
     correctOption: formData.get("correctOption"),
-    explanation: formData.get("explanation"),
     difficulty: formData.get("difficulty"),
+    en: {
+      stem: formData.get("body"),
+      optionA: formData.get("optionA"),
+      optionB: formData.get("optionB"),
+      optionC: formData.get("optionC"),
+      optionD: formData.get("optionD"),
+      explanation: formData.get("explanation"),
+    },
   });
 
   if (!parsed.success) {
     return { error: parsed.error.errors[0]?.message ?? "Please check all fields." };
   }
 
+  const bn = parseBengali(formData);
+  if (!bn.ok) return { error: bn.error };
+
   const data = parsed.data;
   await prisma.question.create({
     data: {
       examId: data.examId,
       subjectId: data.subjectId || null,
-      body: data.body,
-      optionA: data.optionA,
-      optionB: data.optionB,
-      optionC: data.optionC,
-      optionD: data.optionD,
       correctOption: data.correctOption,
-      explanation: data.explanation,
       difficulty: data.difficulty,
+      texts: {
+        create: [
+          { lang: "en", ...data.en },
+          ...(bn.text ? [{ lang: "bn", ...bn.text }] : []),
+        ],
+      },
     },
   });
 

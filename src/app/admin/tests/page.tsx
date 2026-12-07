@@ -6,6 +6,7 @@ import {
   toggleTestPublishAction,
 } from "@/app/actions/admin";
 import { Badge } from "@/components/ui";
+import { pickText } from "@/lib/i18n";
 
 export const metadata = { title: "Admin · Tests" };
 
@@ -18,6 +19,7 @@ export default async function AdminTestsPage() {
       include: {
         exam: { select: { id: true, shortName: true } },
         subject: { select: { name: true } },
+        texts: true,
       },
     }),
     prisma.test.findMany({
@@ -39,7 +41,7 @@ export default async function AdminTestsPage() {
           exams={exams.map((e) => ({ id: e.id, shortName: e.shortName }))}
           questions={questions.map((q) => ({
             id: q.id,
-            body: q.body,
+            body: pickText(q, "en")?.stem ?? "",
             examId: q.exam.id,
             examName: q.exam.shortName,
             subject: q.subject?.name ?? "General",

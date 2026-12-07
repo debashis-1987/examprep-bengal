@@ -33,7 +33,11 @@ Next.js 14 (App Router) · React 18 · TypeScript · Prisma 5 + SQLite · Tailwi
 ```bash
 npm install
 cp .env.example .env      # Windows: copy .env.example .env
-npx prisma db push        # create the SQLite schema
+npx prisma migrate deploy # create/upgrade the SQLite schema (migrations)
+
+# Existing database created with `prisma db push` (no migrations table)? Baseline it once:
+#   npx prisma migrate resolve --applied 0_init
+#   npx prisma migrate deploy
 npm run db:seed           # load demo exams, questions, tests, notes and users
 npm run dev               # http://localhost:3000
 ```
@@ -88,7 +92,7 @@ src/
 | `npm run dev` | Start the dev server |
 | `npm run build` | Generate the Prisma client and build for production |
 | `npm run start` | Run the production build |
-| `npm run db:push` | Sync the Prisma schema to SQLite |
+| `npm run db:push` | Dev only: sync schema without migrations (never on a database with data) |
 | `npm run db:seed` | Seed demo content and users |
 | `npm run db:reset` | Drop, recreate and reseed the database |
 

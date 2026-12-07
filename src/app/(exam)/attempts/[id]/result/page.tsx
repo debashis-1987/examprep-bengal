@@ -3,6 +3,8 @@ import { redirect, notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getAttemptFull } from "@/lib/queries";
 import { prisma } from "@/lib/prisma";
+import { getLang } from "@/lib/lang";
+import { pickText } from "@/lib/i18n";
 import { percent } from "@/lib/utils";
 import { Badge, ProgressBar } from "@/components/ui";
 import { BookmarkButton } from "@/components/bookmark-button";
@@ -13,6 +15,7 @@ export default async function ResultPage({ params }: { params: { id: string } })
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
+  const lang = getLang();
   const attempt = await getAttemptFull(params.id, user.id);
   if (!attempt) notFound();
   if (attempt.status !== "SUBMITTED") redirect(`/attempts/${params.id}`);
@@ -106,15 +109,16 @@ export default async function ResultPage({ params }: { params: { id: string } })
       <div className="space-y-4">
         {attempt.test.questions.map((tq, i) => {
           const q = tq.question;
+          const text = pickText(q, lang);
           const ans = answerMap.get(q.id);
           const selected = ans?.selectedOption ?? null;
           const isCorrect = selected === q.correctOption;
           const status = !selected ? "skipped" : isCorrect ? "correct" : "wrong";
           const options = [
-            { key: "A", text: q.optionA },
-            { key: "B", text: q.optionB },
-            { key: "C", text: q.optionC },
-            { key: "D", text: q.optionD },
+            { key: "A", text: text?.optionA ?? "" },
+            { key: "B", text: text?.optionB ?? "" },
+            { key: "C", text: text?.optionC ?? "" },
+            { key: "D", text: text?.optionD ?? "" },
           ];
 
           return (
@@ -124,7 +128,9 @@ export default async function ResultPage({ params }: { params: { id: string } })
                   <span className="mr-2 inline-grid h-6 w-6 place-items-center rounded-md bg-ink-100 text-xs font-bold text-ink-500">
                     {i + 1}
                   </span>
-                  {q.body}
+                  <span lang={(text?.lang ?? lang) as "en" | "bn"} className={(text?.lang ?? lang) === "bn" ? "bn" : undefined}>
+                    {text?.stem}
+                  </span>
                 </p>
                 <Badge tone={status === "correct" ? "emerald" : status === "wrong" ? "rose" : "ink"}>
                   {status === "correct" ? "Correct" : status === "wrong" ? "Wrong" : "Skipped"}
@@ -149,7 +155,9 @@ export default async function ResultPage({ params }: { params: { id: string } })
                       <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-current/30 text-xs font-bold">
                         {o.key}
                       </span>
-                      <span className="flex-1">{o.text}</span>
+                      <span lang={(text?.lang ?? lang) as "en" | "bn"} className={(text?.lang ?? lang) === "bn" ? "bn flex-1" : "flex-1"}>
+                        {o.text}
+                      </span>
                       {isAnswer ? <span className="text-[11px] font-bold">✓ correct</span> : null}
                       {isSelected && !isAnswer ? <span className="text-[11px] font-bold">your pick</span> : null}
                     </div>
@@ -159,7 +167,9 @@ export default async function ResultPage({ params }: { params: { id: string } })
 
               <div className="mt-4 rounded-xl bg-ink-50 px-4 py-3 text-sm leading-relaxed text-ink-600">
                 <span className="font-semibold text-ink-800">Explanation: </span>
-                {q.explanation}
+                <span lang={(text?.lang ?? lang) as "en" | "bn"} className={(text?.lang ?? lang) === "bn" ? "bn" : undefined}>
+                  {text?.explanation}
+                </span>
               </div>
             </div>
           );

@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import { saveAnswerAction, submitAttemptAction } from "@/app/actions/tests";
 import { formatDuration } from "@/lib/utils";
 import { OPTION_KEYS, type OptionKey } from "@/lib/scoring";
+import type { Lang } from "@/lib/i18n";
 
 type Question = {
+  textLang: "en" | "bn";
   id: string;
-  body: string;
+  stem: string;
   options: Record<OptionKey, string>;
   subject: string;
 };
@@ -24,6 +26,7 @@ export function TestRunner({
   deadline,
   marksPerQuestion,
   negativeMarking,
+  lang,
 }: {
   attemptId: string;
   title: string;
@@ -33,6 +36,7 @@ export function TestRunner({
   deadline: number;
   marksPerQuestion: number;
   negativeMarking: number;
+  lang: Lang;
 }) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
@@ -172,8 +176,14 @@ export function TestRunner({
               <span className="chip bg-brand-50 text-brand-700">{current.subject}</span>
             </div>
 
-            <p className="mt-4 text-[15px] font-semibold leading-relaxed text-ink-900 sm:text-base">
-              {current.body}
+            <p
+              lang={current.textLang}
+              className={
+                "mt-4 text-[15px] font-semibold leading-relaxed text-ink-900 sm:text-base" +
+                (current.textLang === "bn" ? " bn" : "")
+              }
+            >
+              {current.stem}
             </p>
 
             <div className="mt-5 space-y-2.5">
@@ -201,7 +211,9 @@ export function TestRunner({
                     >
                       {key}
                     </span>
-                    {current.options[key]}
+                    <span lang={current.textLang} className={current.textLang === "bn" ? "bn" : undefined}>
+                      {current.options[key]}
+                    </span>
                   </button>
                 );
               })}

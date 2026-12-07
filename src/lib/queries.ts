@@ -38,7 +38,10 @@ export async function getTestForAttempt(testId: string) {
         orderBy: { order: "asc" },
         include: {
           question: {
-            include: { subject: { select: { name: true } } },
+            include: {
+              subject: { select: { name: true } },
+              texts: true,
+            },
           },
         },
       },
@@ -57,7 +60,12 @@ export async function getAttemptFull(attemptId: string, userId: string) {
           questions: {
             orderBy: { order: "asc" },
             include: {
-              question: { include: { subject: { select: { name: true } } } },
+              question: {
+                include: {
+                  subject: { select: { name: true } },
+                  texts: true,
+                },
+              },
             },
           },
         },
@@ -144,6 +152,7 @@ export async function getBookmarks(userId: string) {
         include: {
           exam: { select: { shortName: true, slug: true } },
           subject: { select: { name: true } },
+          texts: true,
         },
       },
     },

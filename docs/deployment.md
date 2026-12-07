@@ -5,7 +5,7 @@
 | Requirement | Notes |
 | --- | --- |
 | Node.js | 18.17+ (Next.js 14 minimum) |
-| Database | SQLite via Prisma — a single file, created by `prisma db push` |
+| Database | SQLite via Prisma — a single file, created by `prisma migrate deploy` (migrations, not `db push`) |
 | Env vars | `DATABASE_URL` (see `.env.example`) |
 
 ## Local production build
@@ -13,7 +13,9 @@
 ```bash
 npm install
 cp .env.example .env
-npx prisma db push
+npx prisma migrate deploy   # applies 0_init -> 1_add_question_text -> 2_drop_question_text_columns
+# If this database was created earlier with `prisma db push`, baseline it first:
+#   npx prisma migrate resolve --applied 0_init && npx prisma migrate deploy
 npm run db:seed          # optional: demo content
 npm run build
 npm run start            # serves on http://localhost:3000
@@ -62,7 +64,9 @@ COPY . .
 RUN npx prisma generate && npm run build
 ENV NODE_ENV=production
 EXPOSE 3000
-CMD ["sh", "-c", "npx prisma db push && npm run start"]
+CMD ["sh", "-c", "npx prisma migrate deploy   # applies 0_init -> 1_add_question_text -> 2_drop_question_text_columns
+# If this database was created earlier with `prisma db push`, baseline it first:
+#   npx prisma migrate resolve --applied 0_init && npx prisma migrate deploy && npm run start"]
 ```
 
 ```bash

@@ -1,6 +1,8 @@
 import { redirect, notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getAttemptFull } from "@/lib/queries";
+import { getLang } from "@/lib/lang";
+import { pickText } from "@/lib/i18n";
 import { TestRunner } from "@/components/test-runner";
 
 export const metadata = { title: "Mock test" };
@@ -9,21 +11,26 @@ export default async function AttemptPage({ params }: { params: { id: string } }
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
+  const lang = getLang();
   const attempt = await getAttemptFull(params.id, user.id);
   if (!attempt) notFound();
   if (attempt.status === "SUBMITTED") redirect(`/attempts/${params.id}/result`);
 
-  const questions = attempt.test.questions.map((tq) => ({
-    id: tq.question.id,
-    body: tq.question.body,
-    options: {
-      A: tq.question.optionA,
-      B: tq.question.optionB,
-      C: tq.question.optionC,
-      D: tq.question.optionD,
-    },
-    subject: tq.question.subject?.name ?? "General",
-  }));
+  const questions = attempt.test.questions.map((tq) => {
+    const text = pickText(tq.question, lang);
+    return {
+      id: tq.question.id,
+      stem: text?.stem ?? "",
+      options: {
+        A: text?.optionA ?? "",
+        B: text?.optionB ?? "",
+        C: text?.optionC ?? "",
+        D: text?.optionD ?? "",
+      },
+      subject: tq.question.subject?.name ?? "General",
+    textLang: (text?.lang ?? lang) as "en" | "bn",
+    };
+  });
 
   const initialAnswers = Object.fromEntries(
     attempt.answers.map((a) => [
@@ -45,6 +52,7 @@ export default async function AttemptPage({ params }: { params: { id: string } }
       deadline={deadline}
       marksPerQuestion={attempt.test.marksPerQuestion}
       negativeMarking={attempt.test.negativeMarking}
+      lang={lang}
     />
   );
 }
