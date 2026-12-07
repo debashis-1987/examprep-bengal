@@ -1,6 +1,8 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { seedExams, type SeedStage } from "./seed-data";
+import { seedCurrentAffairs } from "./seed-current-affairs";
+import { seedPatternFillers } from "./seed-filler";
 import { slugify } from "../src/lib/utils";
 import { hashStem } from "../src/lib/import";
 
@@ -263,6 +265,22 @@ async function main() {
     console.log(
       `  ✓ ${exam.shortName}: ${exam.questions.length} questions, ${exam.tests.length} tests, ${exam.notes.length} notes, ${(exam.topics ?? []).length} topics, ${(exam.stages ?? []).length} stages`
     );
+  }
+
+  console.log("Top-up questions so each exam can fill its stage pattern...");
+  // Demo-only: templated arithmetic questions so a fresh database can fill a full mock
+  // pattern. Never in production - the real bank comes from the content pipeline.
+  if (process.env.SEED_DEMO === "1") {
+    await seedPatternFillers(prisma);
+  } else {
+    console.log("  (skipping pattern-filler questions; set SEED_DEMO=1 for demo data)");
+  }
+
+  console.log("Seeding current-affairs digests (upsert-only)...");
+  if (process.env.SEED_DEMO === "1") {
+    await seedCurrentAffairs(prisma);
+  } else {
+    console.log("  (skipping sample current-affairs digests; set SEED_DEMO=1 for demo data)");
   }
 
   console.log("Seed complete.");

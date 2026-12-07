@@ -18,6 +18,7 @@ model User {
   sessions  Session[]
   attempts  TestAttempt[]
   bookmarks Bookmark[]
+  streak    UserStreak?
 }
 
 model Session {
@@ -40,12 +41,15 @@ model Exam {
   description String
   accent      String @default("brand")
 
-  subjects  Subject[]
-  questions Question[]
-  tests     Test[]
-  notes     Note[]
-  topics    Topic[]
-  stages    ExamStage[]
+  subjects     Subject[]
+  questions    Question[]
+  tests        Test[]
+  notes        Note[]
+  topics       Topic[]
+  stages       ExamStage[]
+  dailyQuizzes DailyQuiz[]
+  dailyPicks   DailyPick[]
+  weeklyMocks  WeeklyMock[]
 
   createdAt DateTime @default(now())
 }
@@ -62,6 +66,7 @@ model Topic {
   nameBn   String  @default("")
   path     String // dotted path, e.g. "arith.percent"
   order    Int     @default(0)
+  weight   Int     @default(1) // selection weight for auto-built mocks
 
   questions Question[]
 
@@ -112,18 +117,22 @@ model Question {
   sourceRef      String?
   stemHash       String? @unique // sha1 of the normalised English stem (import idempotency)
   isActive       Boolean @default(true) // soft delete: past attempts keep their question rows
+  caDigestId     String? // current-affairs digest this question is linked to
   createdAt      DateTime @default(now())
 
-  texts         QuestionText[]
-  testLinks     TestQuestion[]
-  answers       Answer[]
-  bookmarks     Bookmark[]
+  caDigest   Note?       @relation("CaDigestQuestions", fields: [caDigestId], references: [id], onDelete: SetNull)
+  texts      QuestionText[]
+  testLinks  TestQuestion[]
+  answers    Answer[]
+  bookmarks  Bookmark[]
+  dailyPicks DailyPick[]
 
   // Hot path: listing/filtering a question bank by exam + active state + topic.
   @@index([examId, isActive, topicId])
   @@index([subjectId])
   @@index([topicId])
   @@index([isActive])
+  @@index([caDigestId])
 }
 
 model LoginAttempt {
@@ -161,11 +170,14 @@ model Test {
   durationMinutes  Int
   marksPerQuestion Float   @default(1)
   negativeMarking  Float   @default(0)
+  kind             String  @default("MANUAL") // MANUAL | DAILY | WEEKLY
   published        Boolean @default(true)
   createdAt        DateTime @default(now())
 
-  questions TestQuestion[]
-  attempts  TestAttempt[]
+  questions  TestQuestion[]
+  attempts   TestAttempt[]
+  dailyQuiz  DailyQuiz?
+  weeklyMock WeeklyMock?
 
   @@index([examId])
 }
@@ -230,9 +242,15 @@ model Note {
   summary     String
   content     String
   readMinutes Int      @default(5)
+  kind        String   @default("NOTE") // NOTE | CA_DIGEST | REVISION_CARD
+  headlinesJson String @default("[]") // CA_DIGEST: [{ date, title, summary? }]
+  publishedAt DateTime?
   updatedAt   DateTime @updatedAt
 
+  linkedQuestions Question[] @relation("CaDigestQuestions")
+
   @@index([examId])
+  @@index([kind, publishedAt])
 }
 
 model Bookmark {
@@ -254,4 +272,65 @@ model ImportBatch {
   inserted   Int
   skipped    Int
   createdAt  DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Daily engagement layer
+// ---------------------------------------------------------------------------
+
+/// One auto-built daily quiz per exam per calendar day.
+model DailyQuiz {
+  id        String   @id @default(cuid())
+  examId    String
+  exam      Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  testId    String   @unique
+  test      Test     @relation(fields: [testId], references: [id], onDelete: Cascade)
+  date      DateTime // UTC midnight of the quiz day
+  createdAt DateTime @default(now())
+
+  @@unique([examId, date])
+  @@index([date])
+}
+
+/// Global log of questions served in a daily quiz, so the builder can avoid
+/// repeating a question within a 30-day window even for users with no history.
+model DailyPick {
+  id         String   @id @default(cuid())
+  examId     String
+  exam       Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  date       DateTime // UTC midnight of the quiz day
+  createdAt  DateTime @default(now())
+
+  @@unique([examId, questionId, date])
+  @@index([date])
+  @@index([examId, date])
+}
+
+/// One auto-built weekly mock per exam per ISO week.
+model WeeklyMock {
+  id        String   @id @default(cuid())
+  examId    String
+  exam      Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  testId    String   @unique
+  test      Test     @relation(fields: [testId], references: [id], onDelete: Cascade)
+  isoYear   Int
+  isoWeek   Int
+  stageId   String?
+  createdAt DateTime @default(now())
+
+  @@unique([examId, isoYear, isoWeek])
+  @@index([isoYear, isoWeek])
+}
+
+/// Consecutive-day engagement streak, one row per user.
+model UserStreak {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  currentDays   Int      @default(0)
+  longestDays   Int      @default(0)
+  lastActiveDate DateTime? // UTC midnight of the last day a streak action counted
+  updatedAt     DateTime @updatedAt
 }

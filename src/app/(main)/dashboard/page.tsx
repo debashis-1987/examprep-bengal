@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getDashboardData } from "@/lib/queries";
+import { getStreak } from "@/lib/engagement";
+import { prisma } from "@/lib/prisma";
 import { Badge, EmptyState, ProgressBar, Stat } from "@/components/ui";
 import { formatDateTime, percent } from "@/lib/utils";
 
@@ -11,7 +13,10 @@ export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const { attempts, submitted, stats } = await getDashboardData(user.id);
+  const [{ attempts, submitted, stats }, streak] = await Promise.all([
+    getDashboardData(user.id),
+    getStreak(prisma, user.id),
+  ]);
   const active = attempts.filter((a) => a.status === "IN_PROGRESS");
 
   return (
@@ -32,7 +37,23 @@ export default async function DashboardPage() {
         <Stat label="Tests taken" value={stats.totalTests} hint="Submitted attempts" />
         <Stat label="Average score" value={`${stats.avgScore}%`} hint="Across all mocks" />
         <Stat label="Best score" value={`${stats.bestScore}%`} hint="Personal best" />
-        <Stat label="Bookmarks" value={stats.bookmarkCount} hint="Saved questions" />
+        <Stat
+          label="Streak"
+          value={`${streak?.currentDays ?? 0}d`}
+          hint={`Longest ${streak?.longestDays ?? 0} day${(streak?.longestDays ?? 0) === 1 ? "" : "s"}`}
+        />
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 px-5 py-4">
+        <p className="text-sm font-semibold text-brand-800">
+          {streak && streak.currentDays > 0
+            ? `${streak.currentDays}-day streak — don’t break it`
+            : "Start a streak today — take the daily quiz"}
+        </p>
+        <div className="flex gap-2">
+          <Link href="/today" className="btn-primary !py-2 text-xs">Today’s quiz</Link>
+          <Link href="/mocks" className="btn-secondary !py-2 text-xs">Weekly mock</Link>
+        </div>
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1.6fr_1fr]">

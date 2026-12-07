@@ -51,6 +51,10 @@ The suite creates temporary sessions and an attempt, then deletes them at the en
 | R. Foreign questionId | An answer for a question not in the test is rejected (`INVALID_QUESTION`) |
 | S. Double submit | A second submit is a no-op and does not double-score |
 | T. Login hygiene | Unknown email and wrong password yield byte-identical text; throttling after 5 failures |
+| U. Daily quiz | Builder creates one quiz per exam, second run returns existing (idempotent), 10 questions, 8 min, 0 negative, pick log written |
+| V. Weekly mock | Section counts equal `ExamStage.sectionsJson`, duration + negative marking match the stage, second run is a no-op |
+| W. SEO routes | `/today`, `/current-affairs`, `/mocks`, `/sitemap.xml`, `/robots.txt`, `/current-affairs/rss.xml` return 200; digest renders headlines + linked quiz |
+| X. Streak | First daily submit increments to 1, a second same-day submit does not, ordinary mocks do not count |
 
 Expected output ends with `===== N passed, 0 failed =====`.
 

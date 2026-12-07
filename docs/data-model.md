@@ -80,6 +80,7 @@ Hierarchical topic tree, scoped to an exam. `path` is a dotted key (e.g. `arith.
 | `nameEn` / `nameBn` | String | Bilingual display name |
 | `path` | String | Dotted path, unique per `[examId, path]` |
 | `order` | Int | Display order |
+| `weight` | Int | Selection weight for auto-built mocks (higher = picked first) |
 
 ### ExamStage
 
@@ -119,6 +120,7 @@ Taxonomy and answer metadata. Bilingual text lives in **QuestionText**.
 | `sourceRef` | String? | Provenance from bulk import |
 | `stemHash` | String? | Unique SHA-1 of the normalised English stem (import idempotency) |
 | `isActive` | Boolean | Default `true`. Soft-delete flag: deactivating a question keeps all past `Answer` rows and results intact |
+| `caDigestId` | String? | Optional link to the `CA_DIGEST` note this question belongs to |
 | `createdAt` | DateTime | |
 
 Relations: `texts`, `testLinks`, `answers`, `bookmarks`. Indexed on `examId`, `subjectId`, `topicId` and `isActive`.
@@ -188,7 +190,7 @@ A single response within an attempt. Unique per `[attemptId, questionId]` so sav
 
 ### Note
 
-Study material rendered as markdown.
+Study material rendered as markdown, or a current-affairs digest.
 
 | Field | Type | Notes |
 | --- | --- | --- |
@@ -196,8 +198,30 @@ Study material rendered as markdown.
 | `subjectId` | String? | FK → Subject (set null) |
 | `slug` | String | Unique; generated from exam slug + title |
 | `title` / `summary` / `content` | String | `content` is markdown |
-| `readMinutes` | Int | Estimated reading time |
+| `readMinutes` | Int | Estimated reading time for study notes |
+| `kind` | String | `NOTE` (default), `CA_DIGEST`, `REVISION_CARD` |
+| `headlinesJson` | String | For `CA_DIGEST`: JSON array of `{ date, title, summary? }` |
+| `publishedAt` | DateTime? | Digest publish date (also used for slug + ordering) |
 | `updatedAt` | DateTime | `@updatedAt` |
+
+Only `kind = "NOTE"` rows appear in `/notes`, exam note lists and admin notes.
+`CA_DIGEST` rows render at `/current-affairs` and `/current-affairs/[slug]`;
+their linked questions are the `Question` rows whose `caDigestId` points here.
+
+### DailyQuiz / DailyPick / WeeklyMock (engagement layer)
+
+Built by `scripts/build-daily.ts` and `scripts/build-weekly-mock.ts`.
+
+| Model | Key fields | Uniqueness |
+| --- | --- | --- |
+| `DailyQuiz` | `examId`, `date` (UTC midnight), `testId` | `(examId, date)`; `testId` unique |
+| `DailyPick` | `examId`, `questionId`, `date` | `(examId, questionId, date)` — global 30-day "seen it" log |
+| `WeeklyMock` | `examId`, `isoYear`, `isoWeek`, `testId`, `stageId?` | `(examId, isoYear, isoWeek)`; `testId` unique |
+| `UserStreak` | `userId`, `currentDays`, `longestDays`, `lastActiveDate` | `userId` unique |
+
+`DailyQuiz.testId` / `WeeklyMock.testId` point at an auto-created `Test`; the
+unique constraints make the builders idempotent. `UserStreak` increments at
+most once per UTC day (on submitting a daily quiz or weekly mock).
 
 ### Bookmark
 

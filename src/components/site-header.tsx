@@ -8,9 +8,11 @@ import { LanguageToggle } from "./language-toggle";
 import type { Lang } from "@/lib/i18n";
 
 const nav = [
+  { href: "/today", label: "Today" },
+  { href: "/current-affairs", label: "Current affairs" },
+  { href: "/mocks", label: "Weekly mocks" },
   { href: "/exams", label: "Exams" },
   { href: "/notes", label: "Study Notes" },
-  { href: "/dashboard", label: "Dashboard" },
 ];
 
 export function SiteHeader({ user, lang }: { user: CurrentUser | null; lang: Lang }) {

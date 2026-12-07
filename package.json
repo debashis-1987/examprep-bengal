@@ -13,7 +13,10 @@
     "db:push": "node scripts/prisma.mjs db push",
     "db:seed": "node scripts/prisma.mjs generate && tsx prisma/seed.ts && tsx scripts/migrate-texts.ts",
     "db:reset": "node scripts/prisma.mjs db push --force-reset && node scripts/prisma.mjs generate && tsx prisma/seed.ts && tsx scripts/migrate-texts.ts",
-    "db:migrate-texts": "tsx scripts/migrate-texts.ts"
+    "db:migrate-texts": "tsx scripts/migrate-texts.ts",
+    "daily:build": "tsx scripts/build-daily.ts",
+    "weekly:build": "tsx scripts/build-weekly-mock.ts",
+    "streak:notify": "tsx scripts/notify-streak.ts"
   },
   "prisma": {
     "seed": "node scripts/prisma.mjs generate && tsx prisma/seed.ts && tsx scripts/migrate-texts.ts"

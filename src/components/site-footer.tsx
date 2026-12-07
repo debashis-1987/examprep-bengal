@@ -18,6 +18,9 @@ export function SiteFooter({ signedIn = false }: { signedIn?: boolean }) {
             Prepare
           </p>
           <ul className="mt-4 space-y-2.5 text-sm text-ink-600">
+            <li><Link href="/today" className="hover:text-brand-700">Today’s quiz</Link></li>
+            <li><Link href="/mocks" className="hover:text-brand-700">Weekly mocks</Link></li>
+            <li><Link href="/current-affairs" className="hover:text-brand-700">Current affairs</Link></li>
             <li><Link href="/exams" className="hover:text-brand-700">All exams</Link></li>
             <li><Link href="/notes" className="hover:text-brand-700">Study notes</Link></li>
             <li><Link href="/dashboard" className="hover:text-brand-700">My dashboard</Link></li>

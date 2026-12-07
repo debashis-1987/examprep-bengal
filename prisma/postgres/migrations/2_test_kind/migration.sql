@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Test" ADD COLUMN "kind" TEXT NOT NULL DEFAULT 'MANUAL';
