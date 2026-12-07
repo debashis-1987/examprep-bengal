@@ -64,6 +64,9 @@ body {
   .prose-note h2 {
     @apply mt-6 mb-2 text-lg font-bold text-ink-900;
   }
+  .prose-note h3 {
+    @apply mt-5 mb-2 text-base font-bold text-ink-900;
+  }
   .prose-note p {
     @apply mb-3 leading-relaxed text-ink-600;
   }
@@ -78,6 +81,30 @@ body {
   }
   .prose-note code {
     @apply rounded bg-ink-100 px-1.5 py-0.5 text-[0.85em] text-ink-800;
+  }
+  .prose-note a {
+    @apply font-medium text-brand-600 underline underline-offset-2 hover:text-brand-700;
+  }
+  .prose-note blockquote {
+    @apply mb-3 border-l-4 border-brand-200 bg-ink-50 py-2 pl-4 pr-3 text-ink-600;
+  }
+  .prose-note blockquote p {
+    @apply mb-1;
+  }
+  .prose-note blockquote p:last-child {
+    @apply mb-0;
+  }
+  .prose-note hr {
+    @apply my-6 border-t border-ink-200;
+  }
+  .prose-note table {
+    @apply w-full border-collapse text-sm;
+  }
+  .prose-note th {
+    @apply border border-ink-200 bg-ink-50 px-3 py-2 text-left font-semibold text-ink-900;
+  }
+  .prose-note td {
+    @apply border border-ink-200 px-3 py-2 text-ink-600;
   }
 }
 

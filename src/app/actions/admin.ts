@@ -215,7 +215,33 @@ export async function updateQuestionAction(
 export async function deleteQuestionAction(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
-  if (id) await prisma.question.delete({ where: { id } }).catch(() => undefined);
+  if (!id) {
+    revalidatePath("/admin/questions");
+    return;
+  }
+
+  // A question that has ever been used in a test must be soft-deleted so past
+  // attempts and results keep their rows intact. Only genuinely unused
+  // questions are removed outright.
+  const usedInTest = await prisma.testQuestion.count({ where: { questionId: id } });
+  if (usedInTest > 0) {
+    await prisma.question
+      .update({ where: { id }, data: { isActive: false } })
+      .catch(() => undefined);
+  } else {
+    await prisma.question.delete({ where: { id } }).catch(() => undefined);
+  }
+  revalidatePath("/admin/questions");
+}
+
+export async function restoreQuestionAction(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  if (id) {
+    await prisma.question
+      .update({ where: { id }, data: { isActive: true } })
+      .catch(() => undefined);
+  }
   revalidatePath("/admin/questions");
 }
 

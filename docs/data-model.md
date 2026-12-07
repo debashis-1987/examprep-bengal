@@ -118,9 +118,10 @@ Taxonomy and answer metadata. Bilingual text lives in **QuestionText**.
 | `imageUrl` | String? | Path under `public/questions` or absolute URL |
 | `sourceRef` | String? | Provenance from bulk import |
 | `stemHash` | String? | Unique SHA-1 of the normalised English stem (import idempotency) |
+| `isActive` | Boolean | Default `true`. Soft-delete flag: deactivating a question keeps all past `Answer` rows and results intact |
 | `createdAt` | DateTime | |
 
-Relations: `texts`, `testLinks`, `answers`, `bookmarks`. Indexed on `examId`, `subjectId` and `topicId`.
+Relations: `texts`, `testLinks`, `answers`, `bookmarks`. Indexed on `examId`, `subjectId`, `topicId` and `isActive`.
 
 ### QuestionText
 
@@ -221,13 +222,28 @@ Journal row written by a successful bulk import (`POST /api/admin/import`). See 
 
 Invalid (all-or-nothing rejected) batches are not journaled.
 
+### LoginAttempt
+
+Audit/rate-limit row written on every login attempt (success or failure).
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `email` | String | Lowercased email tried |
+| `ip` | String | `x-forwarded-for` / `x-real-ip`, else `unknown` |
+| `succeeded` | Boolean | Whether the credentials were correct |
+| `createdAt` | DateTime | |
+
+Indexed on `[email, ip, createdAt]`. Used to throttle after 5 failures per email+IP in 15 minutes; cleared on a successful login.
+
 ## Cascade behaviour
 
 Deleting an Exam cascades to its Subjects, Questions, Tests, and Notes. Deleting a Test cascades its TestQuestions and TestAttempts. Deleting a User cascades Sessions, Attempts, and Bookmarks. Deleting a Subject sets `subjectId` to null on Questions and Notes so content is preserved.
 
+Questions are **soft-deleted** (`isActive = false`) when they have been used in a test, so past `Answer` rows and results remain valid; only never-used questions are hard-deleted.
+
 ## Seeding
 
-`prisma/seed.ts` wipes all tables in dependency order, then loads `prisma/seed-data.ts`:
+`prisma/seed.ts` is **upsert-only**: it never deletes users, attempts or answers, and is therefore safe to re-run against a populated database. It refuses to run when `NODE_ENV=production` unless `SEED_FORCE=1` is set. It loads `prisma/seed-data.ts`:
 
 - 6 exams (WBCS, WBSSC, IBPS + three Railway tracks: NTPC, Group D, ALP)
 - 12 questions each for the original 3, 6 each for the Railway tracks (54 total)

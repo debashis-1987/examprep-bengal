@@ -2,32 +2,32 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { seedExams, type SeedStage } from "./seed-data";
 import { slugify } from "../src/lib/utils";
+import { hashStem } from "../src/lib/import";
 
 const prisma = new PrismaClient();
 
+/**
+ * Seeding is upsert-only: it never deletes users, attempts or answers, so it is
+ * safe to run against a populated database. It refuses to touch a production
+ * database unless SEED_FORCE=1 is explicitly set.
+ */
 async function main() {
-  console.log("Seeding database...");
+  if (process.env.NODE_ENV === "production" && process.env.SEED_FORCE !== "1") {
+    console.error(
+      "Refusing to seed: NODE_ENV=production. Re-run with SEED_FORCE=1 if you really mean it."
+    );
+    process.exit(1);
+  }
 
-  await prisma.answer.deleteMany();
-  await prisma.testAttempt.deleteMany();
-  await prisma.testQuestion.deleteMany();
-  await prisma.bookmark.deleteMany();
-  await prisma.test.deleteMany();
-  await prisma.note.deleteMany();
-  await prisma.questionText.deleteMany();
-  await prisma.question.deleteMany();
-  await prisma.subject.deleteMany();
-  await prisma.topic.deleteMany();
-  await prisma.examStage.deleteMany();
-  await prisma.exam.deleteMany();
-  await prisma.session.deleteMany();
-  await prisma.user.deleteMany();
+  console.log("Seeding database (upsert-only)...");
 
   const adminPassword = await bcrypt.hash("admin1234", 10);
   const studentPassword = await bcrypt.hash("student1234", 10);
 
-  await prisma.user.create({
-    data: {
+  await prisma.user.upsert({
+    where: { email: "admin@examprep.in" },
+    update: {},
+    create: {
       email: "admin@examprep.in",
       name: "Admin",
       passwordHash: adminPassword,
@@ -35,8 +35,10 @@ async function main() {
     },
   });
 
-  await prisma.user.create({
-    data: {
+  await prisma.user.upsert({
+    where: { email: "student@examprep.in" },
+    update: {},
+    create: {
       email: "student@examprep.in",
       name: "Demo Student",
       passwordHash: studentPassword,
@@ -45,21 +47,26 @@ async function main() {
   });
 
   for (const exam of seedExams) {
-    const createdExam = await prisma.exam.create({
-      data: {
-        slug: exam.slug,
-        name: exam.name,
-        shortName: exam.shortName,
-        category: exam.category,
-        description: exam.description,
-        accent: exam.accent,
-      },
+    const examData = {
+      slug: exam.slug,
+      name: exam.name,
+      shortName: exam.shortName,
+      category: exam.category,
+      description: exam.description,
+      accent: exam.accent,
+    };
+    const createdExam = await prisma.exam.upsert({
+      where: { slug: exam.slug },
+      update: examData,
+      create: examData,
     });
 
     const subjectMap = new Map<string, string>();
     for (const subjectName of exam.subjects) {
-      const subject = await prisma.subject.create({
-        data: { examId: createdExam.id, name: subjectName },
+      const subject = await prisma.subject.upsert({
+        where: { examId_name: { examId: createdExam.id, name: subjectName } },
+        update: {},
+        create: { examId: createdExam.id, name: subjectName },
       });
       subjectMap.set(subjectName, subject.id);
     }
@@ -68,8 +75,16 @@ async function main() {
     const topicByPath = new Map<string, string>();
     for (const topic of exam.topics ?? []) {
       const parentId = topic.parent ? topicByPath.get(topic.parent) ?? null : null;
-      const createdTopic = await prisma.topic.create({
-        data: {
+      const createdTopic = await prisma.topic.upsert({
+        where: { examId_path: { examId: createdExam.id, path: topic.path } },
+        update: {
+          parentId,
+          slug: topic.slug,
+          nameEn: topic.nameEn,
+          nameBn: topic.nameBn,
+          order: topic.order ?? 0,
+        },
+        create: {
           examId: createdExam.id,
           parentId,
           slug: topic.slug,
@@ -86,8 +101,16 @@ async function main() {
     const stageByName = new Map<string, SeedStage>();
     for (const stage of exam.stages ?? []) {
       stageByName.set(stage.name, stage);
-      await prisma.examStage.create({
-        data: {
+      await prisma.examStage.upsert({
+        where: { examId_name: { examId: createdExam.id, name: stage.name } },
+        update: {
+          durationMinutes: stage.durationMinutes,
+          totalQuestions: stage.totalQuestions,
+          marksPerQuestion: stage.marksPerQuestion ?? 1,
+          negativeMarking: stage.negativeMarking,
+          sectionsJson: JSON.stringify(stage.sections),
+        },
+        create: {
           examId: createdExam.id,
           name: stage.name,
           durationMinutes: stage.durationMinutes,
@@ -102,28 +125,59 @@ async function main() {
     const questionIds: string[] = [];
     for (const q of exam.questions) {
       const topicId = q.topic ? topicByPath.get(q.topic) ?? null : null;
-      const created = await prisma.question.create({
-        data: {
-          examId: createdExam.id,
-          subjectId: subjectMap.get(q.subject) ?? null,
-          topicId,
-          correctOption: q.correct,
-          difficulty: q.difficulty ?? "MEDIUM",
-          imageUrl: q.imageUrl ?? null,
-          texts: {
-            create: {
-              lang: "en",
-              stem: q.body,
-              optionA: q.options[0],
-              optionB: q.options[1],
-              optionC: q.options[2],
-              optionD: q.options[3],
-              explanation: q.explanation,
-            },
-          },
-        },
+      const subjectId = subjectMap.get(q.subject) ?? null;
+      const en = {
+        stem: q.body,
+        optionA: q.options[0],
+        optionB: q.options[1],
+        optionC: q.options[2],
+        optionD: q.options[3],
+        explanation: q.explanation,
+      };
+
+      // Idempotent on the normalised English stem so re-seeding never duplicates
+      // rows. stemHash is what the bulk-import API also dedupes on.
+      const stemHash = hashStem(en.stem);
+      const existing = await prisma.question.findUnique({
+        where: { stemHash },
+        select: { id: true },
       });
-      questionIds.push(created.id);
+
+      let questionId: string;
+      if (existing) {
+        questionId = existing.id;
+        await prisma.question.update({
+          where: { id: questionId },
+          data: {
+            examId: createdExam.id,
+            subjectId,
+            topicId,
+            correctOption: q.correct,
+            difficulty: q.difficulty ?? "MEDIUM",
+            imageUrl: q.imageUrl ?? null,
+            isActive: true,
+          },
+        });
+        await prisma.questionText.update({
+          where: { questionId_lang: { questionId, lang: "en" } },
+          data: en,
+        });
+      } else {
+        const created = await prisma.question.create({
+          data: {
+            examId: createdExam.id,
+            subjectId,
+            topicId,
+            correctOption: q.correct,
+            difficulty: q.difficulty ?? "MEDIUM",
+            imageUrl: q.imageUrl ?? null,
+            stemHash,
+            texts: { create: { lang: "en", ...en } },
+          },
+        });
+        questionId = created.id;
+      }
+      questionIds.push(questionId);
     }
 
     for (const test of exam.tests) {
@@ -134,18 +188,45 @@ async function main() {
         );
       }
 
-      const createdTest = await prisma.test.create({
-        data: {
+      // Inherit the stage's pattern exactly (duration, marks, negative marking);
+      // never hardcode a negative-marking value here. Tests that reference a
+      // stage use it directly; otherwise an exam's first stage is the pattern
+      // default (WBPSC 0.25, WBSSC 0, RRB 1/3), falling back to the test value.
+      const examStageDefault = (exam.stages ?? [])[0];
+      const durationMinutes = stage
+        ? stage.durationMinutes
+        : test.durationMinutes ?? 60;
+      const marksPerQuestion = stage?.marksPerQuestion ?? 1;
+      const negativeMarking = stage
+        ? stage.negativeMarking
+        : examStageDefault
+          ? examStageDefault.negativeMarking
+          : test.negativeMarking ?? 0;
+
+      const createdTest = await prisma.test.upsert({
+        where: { id: `seed-${exam.slug}-${slugify(test.title)}` },
+        update: {
           examId: createdExam.id,
           title: test.title,
           description: test.description,
-          durationMinutes: stage ? stage.durationMinutes : test.durationMinutes ?? 60,
-          marksPerQuestion: stage?.marksPerQuestion ?? 1,
-          negativeMarking: stage ? stage.negativeMarking : test.negativeMarking ?? 0,
+          durationMinutes,
+          marksPerQuestion,
+          negativeMarking,
+          published: true,
+        },
+        create: {
+          id: `seed-${exam.slug}-${slugify(test.title)}`,
+          examId: createdExam.id,
+          title: test.title,
+          description: test.description,
+          durationMinutes,
+          marksPerQuestion,
+          negativeMarking,
           published: true,
         },
       });
 
+      await prisma.testQuestion.deleteMany({ where: { testId: createdTest.id } });
       await prisma.testQuestion.createMany({
         data: test.questionIndexes.map((idx, order) => ({
           testId: createdTest.id,
@@ -156,11 +237,21 @@ async function main() {
     }
 
     for (const note of exam.notes) {
-      await prisma.note.create({
-        data: {
+      const slug = `${exam.slug}-${slugify(note.title)}`;
+      await prisma.note.upsert({
+        where: { slug },
+        update: {
           examId: createdExam.id,
           subjectId: subjectMap.get(note.subject) ?? null,
-          slug: `${exam.slug}-${slugify(note.title)}`,
+          title: note.title,
+          summary: note.summary,
+          content: note.content,
+          readMinutes: note.readMinutes,
+        },
+        create: {
+          examId: createdExam.id,
+          subjectId: subjectMap.get(note.subject) ?? null,
+          slug,
           title: note.title,
           summary: note.summary,
           content: note.content,

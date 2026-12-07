@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useFormState } from "react-dom";
 import { updateQuestionAction, type AdminState } from "@/app/actions/admin";
 import { ImageField } from "@/components/admin/image-field";
@@ -47,12 +47,41 @@ export function QuestionEditForm({
   const [state, formAction] = useFormState(updateQuestionAction, initial);
   const [examId, setExamId] = useState(question.examId);
   const [tab, setTab] = useState<LangTab>("en");
+  const formRef = useRef<HTMLFormElement>(null);
+  const [preview, setPreview] = useState<{
+    stem: string;
+    options: Record<"A" | "B" | "C" | "D", string>;
+    correct: string;
+    explanation: string;
+  } | null>(null);
+
+  const showPreview = () => {
+    const form = formRef.current;
+    if (!form) return;
+    const data = new FormData(form);
+    const value = (enName: string, bnName: string) => {
+      const bnValue = String(data.get(bnName) ?? "");
+      const enValue = String(data.get(enName) ?? "");
+      return tab === "bn" && bnValue ? bnValue : enValue;
+    };
+    setPreview({
+      stem: value("body", "bnStem"),
+      options: {
+        A: value("optionA", "bnOptionA"),
+        B: value("optionB", "bnOptionB"),
+        C: value("optionC", "bnOptionC"),
+        D: value("optionD", "bnOptionD"),
+      },
+      correct: String(data.get("correctOption") ?? ""),
+      explanation: value("explanation", "bnExplanation"),
+    });
+  };
 
   const selectedExam = exams.find((e) => e.id === examId);
   const hasBn = question.bn !== null;
 
   return (
-    <form action={formAction} className="card p-5 sm:p-6">
+    <form ref={formRef} action={formAction} className="card p-5 sm:p-6">
       <input type="hidden" name="id" value={question.id} />
 
       {state?.error ? (
@@ -238,7 +267,53 @@ export function QuestionEditForm({
         </div>
       </div>
 
-      <div className="mt-5 flex justify-end">
+      {preview ? (
+        <div className="mt-6 rounded-xl border border-ink-200 bg-ink-50/60 p-4">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold uppercase tracking-wide text-ink-400">Student preview</p>
+            <button
+              type="button"
+              onClick={() => setPreview(null)}
+              className="text-xs font-semibold text-ink-500 hover:text-ink-800"
+            >
+              Close
+            </button>
+          </div>
+          <p className="mt-3 text-sm font-semibold leading-relaxed text-ink-900">
+            {preview.stem}
+          </p>
+          <div className="mt-3 space-y-2">
+            {(["A", "B", "C", "D"] as const).map((key) => (
+              <div
+                key={key}
+                className={
+                  "flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm " +
+                  (preview.correct === key
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                    : "border-ink-200 bg-white text-ink-700")
+                }
+              >
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-current/30 text-xs font-bold">
+                  {key}
+                </span>
+                <span className="flex-1">{preview.options[key]}</span>
+                {preview.correct === key ? <span className="text-[11px] font-bold">correct</span> : null}
+              </div>
+            ))}
+          </div>
+          {preview.explanation ? (
+            <p className="mt-3 rounded-lg bg-white px-3 py-2 text-xs leading-relaxed text-ink-600">
+              <span className="font-semibold text-ink-800">Explanation: </span>
+              {preview.explanation}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="mt-5 flex justify-end gap-2">
+        <button type="button" onClick={showPreview} className="btn-secondary">
+          Preview
+        </button>
         <button type="submit" className="btn-primary">Save changes</button>
       </div>
     </form>

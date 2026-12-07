@@ -16,13 +16,13 @@ Each track ships with its own subjects, question bank, sectional + full mock tes
 
 ## Features
 
-- **Accounts** — email/password auth, bcrypt-hashed passwords, server-side sessions in httpOnly cookies.
-- **Mock test engine** — countdown timer, question palette, mark-for-review, save-and-next, auto-submit on timeout; answers persist as you go and in-progress tests resume.
-- **Scoring** — per-question marks with configurable negative marking, accuracy, and full per-question review with explanations after submission.
+- **Accounts** — email/password auth, bcrypt-hashed passwords, server-side sessions in httpOnly cookies. Generic login errors, constant-time compare and per-email+IP throttling.
+- **Mock test engine** — countdown timer, question palette, mark-for-review, save-and-next, auto-submit on timeout; answers persist as you go and in-progress tests resume. Saves retry on failure and are flushed before submit; the deadline is enforced server-side.
+- **Scoring** — per-question marks with configurable negative marking, accuracy, and full per-question review with explanations after submission. Submits are transactional and idempotent.
 - **Dashboard** — attempt history, average and best score, correct/wrong breakdown.
 - **Bookmarks** — save tricky questions and revisit them later.
-- **Admin panel** — add questions, assemble mock tests from the bank, publish/delete tests, publish markdown notes. Guarded at page and action level.
-- **Study notes** — markdown content rendered by a dependency-free renderer.
+- **Admin panel** — searchable/filterable, paginated question bank; edit with a student preview; soft-delete that preserves past results; test and note management. Guarded at page and action level.
+- **Study notes** — markdown content rendered by a dependency-free renderer (headings, links, tables, images, blockquotes, rules, lists).
 
 ## Tech stack
 
@@ -38,9 +38,13 @@ npx prisma migrate deploy # create/upgrade the SQLite schema (migrations)
 # Existing database created with `prisma db push` (no migrations table)? Baseline it once:
 #   npx prisma migrate resolve --applied 0_init
 #   npx prisma migrate deploy
-npm run db:seed           # load demo exams, questions, tests, notes and users
+npm run db:seed           # generate the Prisma client, then load demo data (upsert-only)
 npm run dev               # http://localhost:3000
 ```
+
+`db:seed` runs `prisma generate` first, so it is safe on a fresh checkout. Seeding is
+idempotent and never deletes users, attempts or answers; it refuses to run when
+`NODE_ENV=production` unless you set `SEED_FORCE=1`.
 
 Reset and reseed at any time:
 

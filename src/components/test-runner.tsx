@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { saveAnswerAction, submitAttemptAction } from "@/app/actions/tests";
 import { formatDuration } from "@/lib/utils";
 import { OPTION_KEYS, type OptionKey } from "@/lib/scoring";
@@ -17,6 +16,10 @@ type Question = {
 };
 
 type AnswerState = { selected: string | null; marked: boolean };
+type SaveState = "idle" | "saving" | "saved" | "failed";
+
+const MAX_RETRIES = 3;
+const RETRY_BASE_MS = 700;
 
 export function TestRunner({
   attemptId,
@@ -39,7 +42,6 @@ export function TestRunner({
   negativeMarking: number;
   lang: Lang;
 }) {
-  const router = useRouter();
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, AnswerState>>(() => {
     const base: Record<string, AnswerState> = {};
@@ -54,7 +56,20 @@ export function TestRunner({
   const [showPalette, setShowPalette] = useState(false);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [timeUp, setTimeUp] = useState(false);
+  const [saveState, setSaveState] = useState<Record<string, SaveState>>({});
+  const [saveError, setSaveError] = useState<string | null>(null);
   const submittedRef = useRef(false);
+
+  // Monotonic sequence per question: only the latest selection may win.
+  const latestSeq = useRef<Record<string, number>>({});
+  const questionStartRef = useRef<number>(Date.now());
+  // Per-question accumulated time + the latest payload we still owe the server.
+  const timeSpentRef = useRef<Record<string, number>>(
+    Object.fromEntries(questions.map((q) => [q.id, 0]))
+  );
+  const pendingRef = useRef<Record<string, AnswerState>>({});
+  const inflightRef = useRef<Record<string, Promise<void>>>({});
 
   const current = questions[index];
 
@@ -69,24 +84,117 @@ export function TestRunner({
     return { answered, marked, total: questions.length };
   }, [answers, questions]);
 
-  const persist = useCallback(
-    (questionId: string, state: AnswerState) => {
-      void saveAnswerAction({
+  // Accumulate visible time for a question so timeSpentSec reflects reality.
+  const commitVisibleTime = useCallback(
+    (questionId: string) => {
+      const now = Date.now();
+      const elapsed = Math.round((now - questionStartRef.current) / 1000);
+      if (elapsed > 0) {
+        timeSpentRef.current[questionId] =
+          (timeSpentRef.current[questionId] ?? 0) + Math.min(elapsed, 86_400);
+      }
+      questionStartRef.current = now;
+    },
+    []
+  );
+
+  const send = useCallback(
+    async (questionId: string, state: AnswerState, timeSpentSec: number) => {
+      // Sequence guard: capture the sequence at send time.
+      const seq = latestSeq.current[questionId] ?? 0;
+      const res = await saveAnswerAction({
         attemptId,
         questionId,
         selectedOption: state.selected,
         markedForReview: state.marked,
-        timeSpentSec: 0,
+        timeSpentSec,
       });
+
+      // A newer selection landed while this request was in flight — ignore.
+      if ((latestSeq.current[questionId] ?? 0) !== seq) return;
+
+      if (res.ok) {
+        setSaveState((prev) => ({ ...prev, [questionId]: "saved" }));
+        return;
+      }
+      if (res.reason === "TIME_UP") {
+        setTimeUp(true);
+        setSaveState((prev) => ({ ...prev, [questionId]: "failed" }));
+        return;
+      }
+      setSaveState((prev) => ({ ...prev, [questionId]: "failed" }));
+      throw new Error(res.reason);
     },
     [attemptId]
+  );
+
+  const persist = useCallback(
+    (questionId: string, state: AnswerState): Promise<void> => {
+      pendingRef.current[questionId] = state;
+      setSaveState((prev) => ({ ...prev, [questionId]: "saving" }));
+      setSaveError(null);
+
+      // If a save loop is already running for this question, it will pick up the
+      // new pending payload; return the existing promise so callers can await it.
+      const existing = inflightRef.current[questionId];
+      if (existing) return existing;
+
+      const loop = (async () => {
+        try {
+          let retries = 0;
+          while (pendingRef.current[questionId]) {
+            const payload = pendingRef.current[questionId];
+            const timeSpentSec = timeSpentRef.current[questionId] ?? 0;
+            try {
+              await send(questionId, payload, timeSpentSec);
+              // Delivered. Clear the pending payload unless a newer one arrived
+              // while this request was in flight, in which case loop again.
+              if (pendingRef.current[questionId] === payload) {
+                delete pendingRef.current[questionId];
+              }
+              retries = 0;
+            } catch {
+              if (retries >= MAX_RETRIES) {
+                setSaveState((prev) => ({ ...prev, [questionId]: "failed" }));
+                setSaveError("Could not save an answer. Check your connection — we will retry.");
+                break;
+              }
+              await new Promise((r) => setTimeout(r, RETRY_BASE_MS * 2 ** retries));
+              retries += 1;
+            }
+          }
+        } finally {
+          delete inflightRef.current[questionId];
+        }
+      })();
+
+      inflightRef.current[questionId] = loop;
+      return loop;
+    },
+    [send]
   );
 
   const submit = useCallback(() => {
     if (submittedRef.current) return;
     submittedRef.current = true;
-    startTransition(() => void submitAttemptAction(attemptId));
-  }, [attemptId]);
+    startTransition(async () => {
+      // Flush every pending save and wait for it (and any in-flight loop) before
+      // submitting so no answer is silently dropped.
+      const questionIds = new Set([
+        ...Object.keys(pendingRef.current),
+        ...Object.keys(inflightRef.current),
+      ]);
+      await Promise.all(
+        [...questionIds].map((questionId) => {
+          const state = pendingRef.current[questionId];
+          const active = inflightRef.current[questionId];
+          const work = state ? persist(questionId, state) : active;
+          return work?.catch(() => undefined);
+        })
+      );
+      await submitAttemptAction(attemptId);
+    });
+  }, [attemptId, persist]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -94,39 +202,44 @@ export function TestRunner({
       setRemaining(next);
       if (next <= 0) {
         clearInterval(timer);
+        setTimeUp(true);
         submit();
       }
     }, 1000);
     return () => clearInterval(timer);
   }, [deadline, submit]);
 
+  const update = (questionId: string, next: AnswerState) => {
+    latestSeq.current[questionId] = (latestSeq.current[questionId] ?? 0) + 1;
+    setAnswers((prev) => ({ ...prev, [questionId]: next }));
+    commitVisibleTime(questionId);
+    void persist(questionId, next);
+  };
+
   const select = (option: string) => {
-    const next: AnswerState = { ...answers[current.id], selected: option };
-    setAnswers((prev) => ({ ...prev, [current.id]: next }));
-    persist(current.id, next);
+    update(current.id, { ...answers[current.id], selected: option });
   };
 
   const clear = () => {
-    const next: AnswerState = { selected: null, marked: answers[current.id]?.marked ?? false };
-    setAnswers((prev) => ({ ...prev, [current.id]: next }));
-    persist(current.id, next);
+    update(current.id, { selected: null, marked: answers[current.id]?.marked ?? false });
   };
 
   const toggleMark = () => {
-    const next: AnswerState = {
+    update(current.id, {
       selected: answers[current.id]?.selected ?? null,
       marked: !answers[current.id]?.marked,
-    };
-    setAnswers((prev) => ({ ...prev, [current.id]: next }));
-    persist(current.id, next);
+    });
   };
 
   const goTo = (i: number) => {
+    commitVisibleTime(current.id);
     setIndex(Math.max(0, Math.min(questions.length - 1, i)));
     setShowPalette(false);
   };
 
   const lowTime = remaining <= 60;
+
+  const currentSave = timeUp ? "idle" : saveState[current.id] ?? "idle";
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -167,6 +280,19 @@ export function TestRunner({
         </div>
       </header>
 
+      {timeUp ? (
+        <div className="border-b border-amber-200 bg-amber-50">
+          <p className="container-page py-2.5 text-sm font-semibold text-amber-800">
+            Time up — answers after the deadline were not accepted.
+          </p>
+        </div>
+      ) : null}
+      {saveError ? (
+        <div className="border-b border-rose-200 bg-rose-50">
+          <p className="container-page py-2.5 text-sm font-semibold text-rose-700">{saveError}</p>
+        </div>
+      ) : null}
+
       <div className="container-page flex-1 py-6">
         <div className="grid gap-6 lg:grid-cols-[1fr_17rem]">
           <div className="card flex flex-col p-6 sm:p-8">
@@ -174,7 +300,10 @@ export function TestRunner({
               <span className="text-sm font-semibold text-ink-400">
                 Question {index + 1} of {questions.length}
               </span>
-              <span className="chip bg-brand-50 text-brand-700">{current.subject}</span>
+              <div className="flex items-center gap-2">
+                <SaveIndicator state={currentSave} />
+                <span className="chip bg-brand-50 text-brand-700">{current.subject}</span>
+              </div>
             </div>
 
             <p
@@ -203,9 +332,10 @@ export function TestRunner({
                   <button
                     key={key}
                     type="button"
+                    disabled={timeUp}
                     onClick={() => select(key)}
                     className={
-                      "flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition " +
+                      "flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition disabled:opacity-60 " +
                       (selected
                         ? "border-brand-400 bg-brand-50/70 text-ink-900 ring-2 ring-brand-100"
                         : "border-ink-200 text-ink-700 hover:border-ink-300 hover:bg-ink-50")
@@ -246,14 +376,15 @@ export function TestRunner({
               >
                 Save &amp; Next
               </button>
-              <button type="button" onClick={clear} className="btn-ghost">
+              <button type="button" onClick={clear} disabled={timeUp} className="btn-ghost disabled:opacity-40">
                 Clear
               </button>
               <button
                 type="button"
                 onClick={toggleMark}
+                disabled={timeUp}
                 className={
-                  "btn ml-auto " +
+                  "btn ml-auto disabled:opacity-40 " +
                   (answers[current.id]?.marked
                     ? "bg-amber-100 text-amber-800 hover:bg-amber-200"
                     : "border border-ink-200 bg-white text-ink-600 hover:bg-ink-50")
@@ -354,7 +485,7 @@ export function TestRunner({
                 disabled={pending}
                 className="btn-primary"
               >
-                {pending ? "Submitting…" : "Submit now"}
+                {pending ? "Saving & submitting…" : "Submit now"}
               </button>
             </div>
           </div>
@@ -362,6 +493,19 @@ export function TestRunner({
       ) : null}
     </div>
   );
+}
+
+function SaveIndicator({ state }: { state: SaveState }) {
+  if (state === "saving") {
+    return <span className="text-xs font-semibold text-ink-400">Saving…</span>;
+  }
+  if (state === "saved") {
+    return <span className="text-xs font-semibold text-emerald-600">Saved</span>;
+  }
+  if (state === "failed") {
+    return <span className="text-xs font-semibold text-rose-600">Not saved — retrying</span>;
+  }
+  return null;
 }
 
 function LegendRow({ color, label }: { color: string; label: string }) {

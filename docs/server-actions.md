@@ -39,17 +39,19 @@ This "resume" behaviour is what makes the dashboard's *Resume test* link work an
 
 ### `saveAnswerAction({ attemptId, questionId, selectedOption, markedForReview, timeSpentSec })`
 
-- Verifies the attempt belongs to the caller and is still `IN_PROGRESS`; otherwise returns `{ ok: false }`.
-- Upserts the `Answer` row (unique on `[attemptId, questionId]`), so repeated saves are idempotent.
-- Returns `{ ok: true }`.
+- Verifies the attempt belongs to the caller and is still `IN_PROGRESS`; otherwise returns `{ ok: false, reason: "NOT_FOUND" }`.
+- **Server-side deadline**: rejects when `now > startedAt + durationMinutes × 60 000 + 30s grace` with `{ ok: false, reason: "TIME_UP" }`. The client timer is cosmetic; the server is authoritative.
+- **Question membership**: rejects a `questionId` not in the attempt's test with `reason: "INVALID_QUESTION"`, and an out-of-range option with `reason: "BAD_INPUT"`.
+- Upserts the `Answer` row (unique on `[attemptId, questionId]`), so repeated saves are idempotent. `timeSpentSec` is clamped to `0..86 400`.
+- Returns `{ ok: true }` on success.
 
-Called from the runner on every option select, clear, and mark-for-review toggle.
+The decision logic lives in `src/lib/attempt-rules.ts` (`checkSaveAnswer`) and the DB write in `src/lib/test-service.ts` (`saveAnswerToAttempt`), so it is unit-testable and shared with the verification suite. The runner keeps a per-question save state (`saving | saved | failed`), retries failures with exponential backoff (max 3), flushes pending saves before submitting, and ignores out-of-order responses so only the latest selection wins.
 
 ### `submitAttemptAction(attemptId)`
 
 - Loads the attempt with its answers and the test's questions.
-- Redirects to `/dashboard` if the attempt is not the caller's; redirects to the result page if already submitted (idempotent).
-- Scores with `scoreAttempt()` (see [scoring](#scoring)), writes `status = SUBMITTED`, `submittedAt`, score and counts.
+- Redirects to `/dashboard` if the attempt is not the caller's; redirects to the result page if already submitted.
+- Scores with `scoreAttempt()` (see [scoring](#scoring)) and finalises **idempotently in a transaction**: only an attempt still `IN_PROGRESS` is updated (`updateMany … where status = IN_PROGRESS`), so a duplicate/concurrent submit cannot double-score. Grades whatever answers are stored — it never extends the deadline.
 - Redirects to `/attempts/{id}/result`.
 
 ### `toggleBookmarkAction(questionId)`
@@ -64,7 +66,7 @@ Every action begins with `requireAdmin()`, which wraps `requireUser()` and throw
 
 - `createQuestionAction(prev, formData)` — validates the full question (body, four options, correct option, explanation, difficulty, optional topic) and creates it. Revalidates `/admin/questions`.
 - `updateQuestionAction(prev, formData)` — updates an existing question's exam/subject/topic/answer/difficulty and its English text, then upserts a Bengali `QuestionText(questionId, 'bn')` row **only when all six Bengali fields are filled**. A partially filled Bengali form is rejected; a fully empty one leaves any existing translation untouched. Revalidates the list and the edit page.
-- `deleteQuestionAction(formData)` — deletes by id; errors are swallowed (already-deleted is fine).
+- `deleteQuestionAction(formData)` — soft-deletes when the question has been used in any test (`isActive = false`, preserving past answers/results); hard-deletes only questions that were never used. `restoreQuestionAction(formData)` flips `isActive` back.
 
 ### Tests
 

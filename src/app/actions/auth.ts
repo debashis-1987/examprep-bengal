@@ -2,14 +2,16 @@
 
 import { z } from "zod";
 import bcrypt from "bcryptjs";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { createSession, destroySession } from "@/lib/auth";
 import { LANG_COOKIE, isLang } from "@/lib/i18n";
+import { authenticate } from "@/lib/credentials";
 
-export type AuthState = { error?: string };
+export type AuthState = { error?: string; throttled?: boolean };
 
 const signupSchema = z.object({
   name: z.string().trim().min(2, "Please enter your name").max(60),
@@ -21,6 +23,13 @@ const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address"),
   password: z.string().min(1, "Enter your password"),
 });
+
+function clientIp() {
+  const h = headers();
+  const forwarded = h.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0]!.trim();
+  return h.get("x-real-ip")?.trim() || "unknown";
+}
 
 export async function signupAction(
   _prev: AuthState,
@@ -66,17 +75,13 @@ export async function loginAction(
   }
 
   const { email, password } = parsed.data;
-  const user = await prisma.user.findUnique({ where: { email } });
-  if (!user) {
-    return { error: "No account found with that email." };
+  const result = await authenticate(email, password, clientIp());
+
+  if (!result.ok) {
+    return { error: result.error, throttled: result.throttled };
   }
 
-  const ok = await bcrypt.compare(password, user.passwordHash);
-  if (!ok) {
-    return { error: "Incorrect password. Please try again." };
-  }
-
-  await createSession(user.id);
+  await createSession(result.userId);
   redirect("/dashboard");
 }
 
