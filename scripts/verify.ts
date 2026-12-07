@@ -1,0 +1,197 @@
+/**
+ * End-to-end verification suite.
+ *
+ * Requires a running server (dev or production) and a seeded database:
+ *   npm run build && npm start      # or: npm run dev
+ *   npx tsx scripts/verify.ts
+ *
+ * Checks public routes, 404s, auth/role protection, answer confidentiality,
+ * cross-user isolation, scoring correctness, bookmarks and data integrity.
+ * Creates temporary users/attempts and removes them afterwards.
+ */
+import { PrismaClient } from "@prisma/client";
+import { createHash, randomBytes } from "crypto";
+import { scoreAttempt } from "../src/lib/scoring";
+
+const BASE = process.env.VERIFY_BASE_URL ?? "http://localhost:3000";
+const prisma = new PrismaClient();
+
+let pass = 0;
+let fail = 0;
+const failures: string[] = [];
+
+function check(name: string, cond: boolean, detail = "") {
+  if (cond) {
+    pass++;
+    console.log(`  PASS  ${name}`);
+  } else {
+    fail++;
+    failures.push(name + (detail ? " — " + detail : ""));
+    console.log(`  FAIL  ${name}${detail ? " — " + detail : ""}`);
+  }
+}
+
+async function cookieFor(email: string) {
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) throw new Error("missing user " + email + " — run npm run db:seed first");
+  const token = randomBytes(32).toString("base64url");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  await prisma.session.create({
+    data: { tokenHash, userId: user.id, expiresAt: new Date(Date.now() + 3600_000) },
+  });
+  return { user, cookie: `ep_session=${token}`, tokenHash };
+}
+
+function get(path: string, cookie?: string) {
+  return fetch(BASE + path, {
+    headers: cookie ? { cookie } : {},
+    redirect: "manual",
+  });
+}
+
+async function main() {
+  const student = await cookieFor("student@examprep.in");
+  const admin = await cookieFor("admin@examprep.in");
+
+  console.log("\n== A. Public routes return 200 ==");
+  for (const r of ["/", "/exams", "/notes", "/login", "/signup"]) {
+    const res = await get(r);
+    check(`GET ${r} → 200`, res.status === 200, `status ${res.status}`);
+  }
+  for (const e of await prisma.exam.findMany({ select: { slug: true } })) {
+    check(`GET /exams/${e.slug} → 200`, (await get(`/exams/${e.slug}`)).status === 200);
+  }
+  for (const n of await prisma.note.findMany({ select: { slug: true } })) {
+    check(`GET /notes/${n.slug} → 200`, (await get(`/notes/${n.slug}`)).status === 200);
+  }
+
+  console.log("\n== B. 404 handling ==");
+  check("/exams/bad shows not-found", /Page not found|404/.test(await (await get("/exams/bad-slug")).text()));
+  check("/notes/bad shows not-found", /Page not found|404/.test(await (await get("/notes/bad-slug")).text()));
+
+  console.log("\n== C. Anonymous protection ==");
+  for (const p of ["/dashboard", "/bookmarks", "/admin", "/admin/questions", "/admin/tests", "/admin/notes", "/attempts/x"]) {
+    const s = (await get(p)).status;
+    check(`${p} blocks anon`, s === 307 || s === 302 || s === 404, `status ${s}`);
+  }
+
+  console.log("\n== D. Authenticated pages ==");
+  for (const p of ["/dashboard", "/bookmarks"]) {
+    check(`${p} loads for student`, (await get(p, student.cookie)).status === 200);
+  }
+  for (const p of ["/admin", "/admin/questions", "/admin/tests", "/admin/notes"]) {
+    check(`${p} loads for admin`, (await get(p, admin.cookie)).status === 200);
+  }
+
+  console.log("\n== E. Student cannot see admin content ==");
+  for (const p of ["/admin", "/admin/questions", "/admin/tests", "/admin/notes"]) {
+    const html = await (await get(p, student.cookie)).text();
+    check(`student blocked from ${p}`, !/Admin overview|Add a question|Create a mock test|Publish a note|Question bank/.test(html));
+  }
+
+  console.log("\n== F. Answer leak in runner ==");
+  const test = await prisma.test.findFirst({
+    include: { questions: { orderBy: { order: "asc" }, include: { question: true } } },
+  });
+  if (!test) throw new Error("no test rows — run npm run db:seed");
+  const attempt = await prisma.testAttempt.create({
+    data: { userId: student.user.id, testId: test.id, maxScore: test.questions.length },
+  });
+  const runnerHtml = await (await get(`/attempts/${attempt.id}`, student.cookie)).text();
+  check("no explanation leaked",
+    test.questions.every((tq) => tq.question.explanation.length < 20 || !runnerHtml.includes(tq.question.explanation.slice(0, 40))));
+  check("no correctOption key", !/correctOption/.test(runnerHtml));
+  check("runner shows question text", test.questions.some((tq) => runnerHtml.includes(tq.question.body.slice(0, 20))));
+
+  console.log("\n== G. Cross-user isolation ==");
+  const crossHtml = await (await get(`/attempts/${attempt.id}`, admin.cookie)).text();
+  check("other user gets no question data", !test.questions.some((tq) => crossHtml.includes(tq.question.body.slice(0, 20))));
+  check("other user gets no runner UI", !/Question palette/.test(crossHtml));
+
+  console.log("\n== H. Scoring correctness ==");
+  const wrongOf = (c: string) => (c === "A" ? "B" : c === "B" ? "C" : c === "C" ? "D" : "A");
+  const answersData = test.questions.map((tq, i) => ({
+    questionId: tq.question.id,
+    selectedOption: i % 2 === 0 ? tq.question.correctOption : wrongOf(tq.question.correctOption),
+  }));
+  const scored = scoreAttempt(
+    test.questions.map((tq) => ({ id: tq.question.id, correctOption: tq.question.correctOption })),
+    answersData,
+    test.marksPerQuestion,
+    test.negativeMarking
+  );
+  const correctCount = answersData.filter((a, i) => a.selectedOption === test.questions[i].question.correctOption).length;
+  const wrongCount = answersData.length - correctCount;
+  check("mixed score exact", Math.abs(scored.score - (correctCount * test.marksPerQuestion - wrongCount * test.negativeMarking)) < 0.001);
+  check("correct count exact", scored.correct === correctCount);
+  check("wrong count exact", scored.wrong === wrongCount);
+
+  for (const a of answersData) {
+    await prisma.answer.create({ data: { attemptId: attempt.id, questionId: a.questionId, selectedOption: a.selectedOption } });
+  }
+  await prisma.testAttempt.update({
+    where: { id: attempt.id },
+    data: {
+      status: "SUBMITTED", submittedAt: new Date(),
+      score: scored.score, maxScore: scored.maxScore,
+      correct: scored.correct, wrong: scored.wrong, unattempted: scored.unattempted,
+    },
+  });
+  const resultHtml = await (await get(`/attempts/${attempt.id}/result`, student.cookie)).text();
+  check("result page renders", /Answer review/.test(resultHtml));
+  check("result shows explanation", test.questions.some((tq) => resultHtml.includes(tq.question.explanation.slice(0, 30))));
+
+  console.log("\n== I. Submitted attempt cannot re-open runner ==");
+  const reopenRes = await get(`/attempts/${attempt.id}`, student.cookie);
+  const reopenHtml = await reopenRes.text();
+  check("redirects to result (or signals redirect)",
+    reopenRes.status === 307 || reopenRes.status === 302 || reopenHtml.includes("/result") || /NEXT_REDIRECT/.test(reopenHtml));
+  check("does not show runner UI", !/Question palette/.test(reopenHtml));
+
+  console.log("\n== J. Bookmarks ==");
+  const qid = test.questions[0].question.id;
+  await prisma.bookmark.deleteMany({ where: { userId: student.user.id } });
+  await prisma.bookmark.create({ data: { userId: student.user.id, questionId: qid } });
+  check("bookmark appears on page", (await (await get("/bookmarks", student.cookie)).text()).includes(test.questions[0].question.body.slice(0, 20)));
+  let dup = false;
+  try { await prisma.bookmark.create({ data: { userId: student.user.id, questionId: qid } }); } catch { dup = true; }
+  check("duplicate bookmark blocked", dup);
+  await prisma.bookmark.deleteMany({ where: { userId: student.user.id } });
+
+  console.log("\n== K. Session handling ==");
+  const expired = randomBytes(32).toString("base64url");
+  const expiredHash = createHash("sha256").update(expired).digest("hex");
+  await prisma.session.create({ data: { tokenHash: expiredHash, userId: student.user.id, expiresAt: new Date(Date.now() - 1000) } });
+  const expiredRes = await get("/dashboard", `ep_session=${expired}`);
+  check("expired session rejected", expiredRes.status === 307 || expiredRes.status === 302 || /Page not found/.test(await expiredRes.text()));
+  const invalidRes = await get("/dashboard", "ep_session=notarealtoken");
+  check("invalid token rejected", invalidRes.status === 307 || invalidRes.status === 302 || /Page not found/.test(await invalidRes.text()));
+
+  console.log("\n== L. Data integrity ==");
+  const allQ = await prisma.question.findMany();
+  check("questions have valid correctOption", allQ.every((q) => ["A", "B", "C", "D"].includes(q.correctOption)));
+  check("questions have 4 options", allQ.every((q) => [q.optionA, q.optionB, q.optionC, q.optionD].every((o) => o.trim().length > 0)));
+  check("questions have explanation", allQ.every((q) => q.explanation.trim().length > 3));
+  const tests = await prisma.test.findMany({ include: { _count: { select: { questions: true } } } });
+  check("no empty test", tests.every((t) => t._count.questions > 0));
+  const exams = await prisma.exam.findMany({ include: { _count: { select: { questions: true } } } });
+  check("no empty exam", exams.every((e) => e._count.questions > 0));
+
+  // cleanup
+  await prisma.testAttempt.deleteMany({ where: { id: attempt.id } });
+  await prisma.session.deleteMany({ where: { tokenHash: { in: [student.tokenHash, admin.tokenHash, expiredHash] } } });
+
+  console.log(`\n===== ${pass} passed, ${fail} failed =====`);
+  if (failures.length) {
+    console.log("\nFAILURES:");
+    failures.forEach((f) => console.log("  - " + f));
+  }
+  process.exit(fail > 0 ? 1 : 0);
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());
