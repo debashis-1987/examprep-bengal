@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -134,6 +134,7 @@ export async function createQuestionAction(
   });
 
   revalidatePath("/admin/questions");
+  revalidateTag("exams");
   return { success: "Question added." };
 }
 
@@ -209,6 +210,7 @@ export async function updateQuestionAction(
 
   revalidatePath("/admin/questions");
   revalidatePath(`/admin/questions/${id}/edit`);
+  revalidateTag("exams");
   return { success: "Question updated." };
 }
 
@@ -232,6 +234,7 @@ export async function deleteQuestionAction(formData: FormData) {
     await prisma.question.delete({ where: { id } }).catch(() => undefined);
   }
   revalidatePath("/admin/questions");
+  revalidateTag("exams");
 }
 
 export async function restoreQuestionAction(formData: FormData) {
@@ -243,6 +246,7 @@ export async function restoreQuestionAction(formData: FormData) {
       .catch(() => undefined);
   }
   revalidatePath("/admin/questions");
+  revalidateTag("exams");
 }
 
 const noteSchema = z.object({
@@ -298,6 +302,8 @@ export async function createNoteAction(
 
   revalidatePath("/admin/notes");
   revalidatePath("/notes");
+  revalidateTag("notes");
+  revalidateTag("exams");
   return { success: "Note published." };
 }
 
@@ -307,6 +313,8 @@ export async function deleteNoteAction(formData: FormData) {
   if (id) await prisma.note.delete({ where: { id } }).catch(() => undefined);
   revalidatePath("/admin/notes");
   revalidatePath("/notes");
+  revalidateTag("notes");
+  revalidateTag("exams");
 }
 
 const testSchema = z.object({
@@ -379,6 +387,7 @@ export async function createTestAction(
   });
 
   revalidatePath("/admin/tests");
+  revalidateTag("exams");
   return { success: `Test created with ${questionIds.length} questions.` };
 }
 
@@ -387,6 +396,7 @@ export async function deleteTestAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (id) await prisma.test.delete({ where: { id } }).catch(() => undefined);
   revalidatePath("/admin/tests");
+  revalidateTag("exams");
 }
 
 export async function toggleTestPublishAction(formData: FormData) {
@@ -397,5 +407,6 @@ export async function toggleTestPublishAction(formData: FormData) {
     await prisma.test.update({ where: { id }, data: { published: !test.published } });
   }
   revalidatePath("/admin/tests");
+  revalidateTag("exams");
   redirect("/admin/tests");
 }

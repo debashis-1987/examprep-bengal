@@ -12,26 +12,50 @@ export const metadata = { title: "Admin · Tests" };
 
 export default async function AdminTestsPage() {
   await requireAdminPage();
-  const [exams, questions, tests] = await Promise.all([
+  const [exams, questions, tests, testTotal] = await Promise.all([
     prisma.exam.findMany({
       orderBy: { createdAt: "asc" },
-      include: { stages: { orderBy: { name: "asc" } } },
+      take: 100,
+      select: {
+        id: true,
+        shortName: true,
+        stages: {
+          orderBy: { name: "asc" },
+          select: {
+            id: true,
+            name: true,
+            durationMinutes: true,
+            negativeMarking: true,
+            totalQuestions: true,
+          },
+        },
+      },
     }),
+    // Cap the picker so the page never loads an unbounded question bank.
     prisma.question.findMany({
+      where: { isActive: true },
       orderBy: { createdAt: "desc" },
-      include: {
+      take: 500,
+      select: {
+        id: true,
         exam: { select: { id: true, shortName: true } },
         subject: { select: { name: true } },
-        texts: true,
+        texts: { select: { lang: true, stem: true, optionA: true, optionB: true, optionC: true, optionD: true, explanation: true } },
       },
     }),
     prisma.test.findMany({
       orderBy: { createdAt: "desc" },
-      include: {
+      take: 200,
+      select: {
+        id: true,
+        title: true,
+        published: true,
+        durationMinutes: true,
         exam: { select: { shortName: true, slug: true } },
         _count: { select: { questions: true } },
       },
     }),
+    prisma.test.count(),
   ]);
 
   return (
@@ -63,7 +87,7 @@ export default async function AdminTestsPage() {
       </div>
 
       <h2 className="mb-3 mt-9 text-sm font-bold uppercase tracking-wide text-ink-400">
-        Existing tests
+        Existing tests ({testTotal})
       </h2>
       <div className="card divide-y divide-ink-100 overflow-hidden">
         {tests.map((t) => (

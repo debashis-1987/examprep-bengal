@@ -2,7 +2,7 @@
 
 An exam-preparation portal for West Bengal civil-service, staff-selection and bank-exam aspirants. Students browse exam tracks, read study notes, take timed mock tests scored with negative marking, and track their progress. Admins manage the question bank, mock tests and notes.
 
-A full-stack [Next.js 14](https://nextjs.org) application with server-rendered pages, Server Actions and a Prisma + SQLite database.
+A full-stack [Next.js 14](https://nextjs.org) application with server-rendered pages, Server Actions and a Prisma database — SQLite for local development, PostgreSQL 16 in production.
 
 ## Exam tracks
 
@@ -26,18 +26,17 @@ Each track ships with its own subjects, question bank, sectional + full mock tes
 
 ## Tech stack
 
-Next.js 14 (App Router) · React 18 · TypeScript · Prisma 5 + SQLite · Tailwind CSS · Zod · bcryptjs
+Next.js 14 (App Router) · React 18 · TypeScript · Prisma 5 · PostgreSQL 16 (prod) / SQLite (dev) · Tailwind CSS · Zod · bcryptjs
 
 ## Getting started
 
+Local development uses SQLite (zero setup):
+
 ```bash
 npm install
-cp .env.example .env      # Windows: copy .env.example .env
-npx prisma migrate deploy # create/upgrade the SQLite schema (migrations)
+cp .env.example .env      # Windows: copy .env.example .env  (DATABASE_PROVIDER=sqlite)
+npx prisma migrate deploy # apply every migration from an empty database
 
-# Existing database created with `prisma db push` (no migrations table)? Baseline it once:
-#   npx prisma migrate resolve --applied 0_init
-#   npx prisma migrate deploy
 npm run db:seed           # generate the Prisma client, then load demo data (upsert-only)
 npm run dev               # http://localhost:3000
 ```
@@ -51,6 +50,32 @@ Reset and reseed at any time:
 ```bash
 npm run db:reset
 ```
+
+### Using PostgreSQL locally
+
+Prisma cannot switch `provider` from an env var, so the repo ships two schemas
+selected by `DATABASE_PROVIDER` (default `sqlite`): `sqlite` → `prisma/`,
+`postgresql` → `prisma/postgres/`. The `db:*` scripts route through
+`scripts/prisma.mjs` accordingly.
+
+```bash
+docker compose up -d db                    # postgres:16 on localhost:5432
+export DATABASE_PROVIDER=postgresql
+export DATABASE_URL="postgresql://examprep:examprep@localhost:5432/examprep?schema=public"
+npm run db:migrate && npm run db:seed && npm run dev
+```
+
+### Docker (production stack)
+
+```bash
+cp .env.production.example .env            # fill in secrets
+GIT_SHA=$(git rev-parse --short HEAD) \
+  docker compose -f docker-compose.prod.yml up -d --build
+```
+
+Multi-stage `Dockerfile` (node:22-slim, non-root), Postgres + volumes, health
+endpoint at `GET /api/health`, and a zero-downtime migrate → build → restart
+flow. See [docs/deployment.md](./docs/deployment.md).
 
 ## Demo accounts
 
@@ -74,9 +99,15 @@ This runs an end-to-end suite over HTTP (public routes, 404s, auth/role protecti
 ## Project layout
 
 ```
-prisma/            schema, seed script, demo content
-scripts/verify.ts  end-to-end verification suite
-docs/              architecture, data model, actions, security, testing, deployment
+prisma/
+  schema.prisma           SQLite schema (dev default)
+  migrations/             SQLite migrations
+  postgres/
+    schema.prisma         PostgreSQL schema (prod)
+    migrations/           PostgreSQL migrations
+scripts/verify.ts         end-to-end verification suite
+scripts/prisma.mjs        DATABASE_PROVIDER-aware Prisma CLI wrapper
+docs/                     architecture, data model, actions, security, testing, deployment
 src/
   app/
     (main)/        public + student pages (home, exams, notes, dashboard, bookmarks)
@@ -84,6 +115,7 @@ src/
     (exam)/        test runner and result
     admin/         admin panel
     actions/       server actions (auth, tests, admin)
+    api/health/    health probe (db + build sha)
   components/      UI, test runner, forms
   lib/             prisma client, auth, scoring, queries, utils
   middleware.ts    cookie-presence guard for protected routes
@@ -96,9 +128,22 @@ src/
 | `npm run dev` | Start the dev server |
 | `npm run build` | Generate the Prisma client and build for production |
 | `npm run start` | Run the production build |
+| `npm run db:generate` | Generate the Prisma client for the active provider |
+| `npm run db:migrate` | Apply all migrations (`migrate deploy`) for the active provider |
+| `npm run db:migrate:dev` | Create + apply a migration locally (`migrate dev`) |
 | `npm run db:push` | Dev only: sync schema without migrations (never on a database with data) |
 | `npm run db:seed` | Seed demo content and users |
 | `npm run db:reset` | Drop, recreate and reseed the database |
+| `npm run verify` | Run the end-to-end verification suite against a running server |
+
+## Production
+
+- `Dockerfile` — multi-stage, `node:22-slim`, non-root user.
+- `docker-compose.yml` — local full stack (app + Postgres 16).
+- `docker-compose.prod.yml` — production stack (app + Postgres 16 + volumes).
+- `GET /api/health` — database connectivity + build SHA (used by healthchecks).
+- CI (`.github/workflows/ci.yml`) — install → `prisma generate` → `migrate deploy`
+  → seed → build → start → `scripts/verify.ts`, plus an empty-database build guard.
 
 ## Documentation
 
@@ -108,7 +153,7 @@ src/
 - [Bulk import API](./docs/import-api.md) — token-authenticated question import and images
 - [Security](./docs/security.md) — sessions, role guards, answer confidentiality, trade-offs
 - [Testing](./docs/testing.md) — the verification suite and manual checklist
-- [Deployment](./docs/deployment.md) — production build, SQLite limits, Docker, Postgres migration
+- [Deployment](./docs/deployment.md) — SQLite/Postgres paths, migrations, Docker, health, zero-downtime deploy
 
 ## Notes
 

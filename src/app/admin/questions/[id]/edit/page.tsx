@@ -13,9 +13,12 @@ export default async function EditQuestionPage({ params }: { params: { id: strin
   const [exams, question] = await Promise.all([
     prisma.exam.findMany({
       orderBy: { createdAt: "asc" },
-      include: {
-        subjects: { orderBy: { name: "asc" } },
-        topics: { orderBy: { path: "asc" } },
+      take: 100,
+      select: {
+        id: true,
+        shortName: true,
+        subjects: { orderBy: { name: "asc" }, select: { id: true, name: true } },
+        topics: { orderBy: { path: "asc" }, take: 300, select: { id: true, nameEn: true, path: true } },
       },
     }),
     prisma.question.findUnique({

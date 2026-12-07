@@ -1,0 +1,53 @@
+# Local full-stack run against PostgreSQL 16.
+#
+#   docker compose up -d db            # just the database
+#   docker compose up --build          # database + app
+#
+# Then in another shell (or use the app service directly):
+#   DATABASE_PROVIDER=postgresql \
+#   DATABASE_URL="postgresql://examprep:examprep@localhost:5432/examprep?schema=public" \
+#   npm run db:migrate && npm run db:seed
+#
+# The SQLite path (npm run dev against prisma/dev.db) remains the default for
+# local development and needs none of this. See README.md → Getting started.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: examprep
+      POSTGRES_PASSWORD: examprep
+      POSTGRES_DB: examprep
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U examprep -d examprep"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      args:
+        GIT_SHA: ${GIT_SHA:-local}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_PROVIDER: postgresql
+      DATABASE_URL: postgresql://examprep:examprep@db:5432/examprep?schema=public
+      IMPORT_TOKEN: ${IMPORT_TOKEN:-dev-import-token}
+      IMPORT_TOKEN_LABEL: ${IMPORT_TOKEN_LABEL:-docker-local}
+      # Local stack: load demo data once so verify.ts and the UI have content.
+      # Never set this in production (see docker-compose.prod.yml).
+      SEED_ON_BOOT: "1"
+      GIT_SHA: ${GIT_SHA:-local}
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:

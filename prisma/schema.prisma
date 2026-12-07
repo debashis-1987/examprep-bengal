@@ -119,7 +119,8 @@ model Question {
   answers       Answer[]
   bookmarks     Bookmark[]
 
-  @@index([examId])
+  // Hot path: listing/filtering a question bank by exam + active state + topic.
+  @@index([examId, isActive, topicId])
   @@index([subjectId])
   @@index([topicId])
   @@index([isActive])
@@ -198,8 +199,9 @@ model TestAttempt {
 
   answers Answer[]
 
-  @@index([userId])
-  @@index([testId])
+  // Dashboard/history: user's attempts newest-first; admin filters by test+status.
+  @@index([userId, startedAt])
+  @@index([testId, status])
 }
 
 model Answer {
@@ -214,6 +216,7 @@ model Answer {
 
   @@unique([attemptId, questionId])
   @@index([attemptId])
+  @@index([questionId])
 }
 
 model Note {

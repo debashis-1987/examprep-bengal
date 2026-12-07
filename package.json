@@ -4,15 +4,19 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "node scripts/prisma.mjs generate && next build",
     "start": "next start",
-    "db:push": "prisma db push",
-    "db:seed": "prisma generate && tsx prisma/seed.ts && tsx scripts/migrate-texts.ts",
-    "db:reset": "prisma db push --force-reset && prisma generate && tsx prisma/seed.ts && tsx scripts/migrate-texts.ts",
+    "verify": "tsx scripts/verify.ts",
+    "db:generate": "node scripts/prisma.mjs generate",
+    "db:migrate": "node scripts/prisma.mjs migrate deploy",
+    "db:migrate:dev": "node scripts/prisma.mjs migrate dev",
+    "db:push": "node scripts/prisma.mjs db push",
+    "db:seed": "node scripts/prisma.mjs generate && tsx prisma/seed.ts && tsx scripts/migrate-texts.ts",
+    "db:reset": "node scripts/prisma.mjs db push --force-reset && node scripts/prisma.mjs generate && tsx prisma/seed.ts && tsx scripts/migrate-texts.ts",
     "db:migrate-texts": "tsx scripts/migrate-texts.ts"
   },
   "prisma": {
-    "seed": "prisma generate && tsx prisma/seed.ts && tsx scripts/migrate-texts.ts"
+    "seed": "node scripts/prisma.mjs generate && tsx prisma/seed.ts && tsx scripts/migrate-texts.ts"
   },
   "dependencies": {
     "@prisma/client": "5.19.1",

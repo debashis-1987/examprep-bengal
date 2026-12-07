@@ -10,6 +10,16 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Visible keyboard focus on every interactive element (WCAG 2.4.7).
+   Mouse users don't see it because it is scoped to :focus-visible. */
+@layer base {
+  :where(a, button, [role="button"], [role="radio"], input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid theme(colors.brand.500);
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+}
+
 body {
   @apply bg-ink-50 text-ink-900 antialiased;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
