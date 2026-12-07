@@ -37,11 +37,22 @@ export async function migrateQuestionTexts(
   log = false
 ): Promise<{ migrated: number; alreadyPresent: number }> {
   if (!(await legacyColumnsExist(prisma))) {
-    if (log) {
-      console.log(
-        "Question legacy text columns already dropped — nothing to migrate."
+    // The legacy columns are gone. That is only safe if EVERY question already has an
+    // English text row - otherwise text was dropped without being copied (e.g. someone ran
+    // `prisma db push --accept-data-loss`). Never report success in that case.
+    const missing = await prisma.$queryRawUnsafe<Array<{ c: bigint | number }>>(
+      `SELECT COUNT(*) AS c FROM Question q
+        WHERE NOT EXISTS (SELECT 1 FROM QuestionText t WHERE t.questionId = q.id AND t.lang = 'en')`
+    );
+    const count = Number(missing?.[0]?.c ?? 0);
+    if (count > 0) {
+      throw new Error(
+        `DATA LOSS: ${count} question(s) have no English QuestionText row and the legacy columns ` +
+          `are already dropped, so they cannot be recovered from this database. Restore from a ` +
+          `backup (or re-seed) before continuing.`
       );
     }
+    if (log) console.log("Legacy columns already dropped; every question has an en text. Nothing to migrate.");
     return { migrated: 0, alreadyPresent: 0 };
   }
 

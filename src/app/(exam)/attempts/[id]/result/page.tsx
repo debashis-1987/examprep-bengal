@@ -128,7 +128,7 @@ export default async function ResultPage({ params }: { params: { id: string } })
                   <span className="mr-2 inline-grid h-6 w-6 place-items-center rounded-md bg-ink-100 text-xs font-bold text-ink-500">
                     {i + 1}
                   </span>
-                  <span lang={lang} className={lang === "bn" ? "bn" : undefined}>
+                  <span lang={(text?.lang ?? lang) as "en" | "bn"} className={(text?.lang ?? lang) === "bn" ? "bn" : undefined}>
                     {text?.stem}
                   </span>
                 </p>
@@ -155,7 +155,7 @@ export default async function ResultPage({ params }: { params: { id: string } })
                       <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-current/30 text-xs font-bold">
                         {o.key}
                       </span>
-                      <span lang={lang} className={lang === "bn" ? "bn flex-1" : "flex-1"}>
+                      <span lang={(text?.lang ?? lang) as "en" | "bn"} className={(text?.lang ?? lang) === "bn" ? "bn flex-1" : "flex-1"}>
                         {o.text}
                       </span>
                       {isAnswer ? <span className="text-[11px] font-bold">✓ correct</span> : null}
@@ -167,7 +167,7 @@ export default async function ResultPage({ params }: { params: { id: string } })
 
               <div className="mt-4 rounded-xl bg-ink-50 px-4 py-3 text-sm leading-relaxed text-ink-600">
                 <span className="font-semibold text-ink-800">Explanation: </span>
-                <span lang={lang} className={lang === "bn" ? "bn" : undefined}>
+                <span lang={(text?.lang ?? lang) as "en" | "bn"} className={(text?.lang ?? lang) === "bn" ? "bn" : undefined}>
                   {text?.explanation}
                 </span>
               </div>

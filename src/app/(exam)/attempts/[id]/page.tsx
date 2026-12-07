@@ -28,6 +28,7 @@ export default async function AttemptPage({ params }: { params: { id: string } }
         D: text?.optionD ?? "",
       },
       subject: tq.question.subject?.name ?? "General",
+    textLang: (text?.lang ?? lang) as "en" | "bn",
     };
   });
 

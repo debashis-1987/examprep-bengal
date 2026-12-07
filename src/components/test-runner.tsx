@@ -8,6 +8,7 @@ import { OPTION_KEYS, type OptionKey } from "@/lib/scoring";
 import type { Lang } from "@/lib/i18n";
 
 type Question = {
+  textLang: "en" | "bn";
   id: string;
   stem: string;
   options: Record<OptionKey, string>;
@@ -176,10 +177,10 @@ export function TestRunner({
             </div>
 
             <p
-              lang={lang}
+              lang={current.textLang}
               className={
                 "mt-4 text-[15px] font-semibold leading-relaxed text-ink-900 sm:text-base" +
-                (lang === "bn" ? " bn" : "")
+                (current.textLang === "bn" ? " bn" : "")
               }
             >
               {current.stem}
@@ -210,7 +211,7 @@ export function TestRunner({
                     >
                       {key}
                     </span>
-                    <span lang={lang} className={lang === "bn" ? "bn" : undefined}>
+                    <span lang={current.textLang} className={current.textLang === "bn" ? "bn" : undefined}>
                       {current.options[key]}
                     </span>
                   </button>

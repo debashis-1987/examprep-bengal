@@ -48,7 +48,7 @@ export default async function BookmarksPage() {
                     </Badge>
                   </div>
                   <p className="mt-3 text-sm font-semibold leading-relaxed text-ink-900">
-                    <span lang={lang} className={lang === "bn" ? "bn" : undefined}>
+                    <span lang={(text?.lang ?? lang) as "en" | "bn"} className={(text?.lang ?? lang) === "bn" ? "bn" : undefined}>
                       {text?.stem}
                     </span>
                   </p>
@@ -71,7 +71,7 @@ export default async function BookmarksPage() {
                         <span className="grid h-5 w-5 place-items-center rounded-full border border-current/30 text-[11px] font-bold">
                           {o.key}
                         </span>
-                        <span lang={lang} className={lang === "bn" ? "bn" : undefined}>
+                        <span lang={(text?.lang ?? lang) as "en" | "bn"} className={(text?.lang ?? lang) === "bn" ? "bn" : undefined}>
                           {o.text}
                         </span>
                       </div>
