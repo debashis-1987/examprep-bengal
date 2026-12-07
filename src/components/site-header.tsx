@@ -4,6 +4,8 @@ import { logoutAction } from "@/app/actions/auth";
 import { type CurrentUser } from "@/lib/auth";
 import { initials } from "@/lib/utils";
 import { MobileMenu } from "./mobile-menu";
+import { LanguageToggle } from "./language-toggle";
+import type { Lang } from "@/lib/i18n";
 
 const nav = [
   { href: "/exams", label: "Exams" },
@@ -11,7 +13,7 @@ const nav = [
   { href: "/dashboard", label: "Dashboard" },
 ];
 
-export function SiteHeader({ user }: { user: CurrentUser | null }) {
+export function SiteHeader({ user, lang }: { user: CurrentUser | null; lang: Lang }) {
   return (
     <header className="sticky top-0 z-40 border-b border-ink-200/70 bg-white/80 backdrop-blur-md">
       <div className="container-page flex h-16 items-center justify-between gap-4">
@@ -30,6 +32,7 @@ export function SiteHeader({ user }: { user: CurrentUser | null }) {
         </nav>
 
         <div className="flex items-center gap-2">
+          <LanguageToggle lang={lang} />
           {user ? (
             <>
               <Link

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useFormState } from "react-dom";
 import { createQuestionAction, type AdminState } from "@/app/actions/admin";
+import { cn } from "@/lib/utils";
 
 type Exam = {
   id: string;
@@ -12,13 +13,19 @@ type Exam = {
 
 const initial: AdminState = {};
 
+type LangTab = "en" | "bn";
+
 export function QuestionForm({ exams }: { exams: Exam[] }) {
   const [state, formAction] = useFormState(createQuestionAction, initial);
   const formRef = useRef<HTMLFormElement>(null);
   const [examId, setExamId] = useState(exams[0]?.id ?? "");
+  const [tab, setTab] = useState<LangTab>("en");
 
   useEffect(() => {
-    if (state.success) formRef.current?.reset();
+    if (state.success) {
+      formRef.current?.reset();
+      setTab("en");
+    }
   }, [state.success]);
 
   const selectedExam = exams.find((e) => e.id === examId);
@@ -63,20 +70,6 @@ export function QuestionForm({ exams }: { exams: Exam[] }) {
         </div>
       </div>
 
-      <div className="mt-4">
-        <label className="label">Question</label>
-        <textarea name="body" required rows={2} className="input resize-y" placeholder="Enter the question text…" />
-      </div>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        {(["A", "B", "C", "D"] as const).map((key) => (
-          <div key={key}>
-            <label className="label">Option {key}</label>
-            <input name={`option${key}`} required className="input" placeholder={`Option ${key}`} />
-          </div>
-        ))}
-      </div>
-
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label">Correct option</label>
@@ -96,9 +89,81 @@ export function QuestionForm({ exams }: { exams: Exam[] }) {
         </div>
       </div>
 
-      <div className="mt-4">
-        <label className="label">Explanation</label>
-        <textarea name="explanation" required rows={2} className="input resize-y" placeholder="Why is this the answer?" />
+      <div className="mt-4 flex items-center gap-1 border-b border-ink-200" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "en"}
+          onClick={() => setTab("en")}
+          className={cn(
+            "-mb-px border-b-2 px-3 py-2 text-sm font-semibold transition",
+            tab === "en"
+              ? "border-brand-600 text-brand-700"
+              : "border-transparent text-ink-500 hover:text-ink-800"
+          )}
+        >
+          English
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "bn"}
+          onClick={() => setTab("bn")}
+          lang="bn"
+          className={cn(
+            "-mb-px border-b-2 px-3 py-2 text-sm font-semibold transition bn",
+            tab === "bn"
+              ? "border-brand-600 text-brand-700"
+              : "border-transparent text-ink-500 hover:text-ink-800"
+          )}
+        >
+          বাংলা <span className="font-normal text-ink-400">(optional)</span>
+        </button>
+      </div>
+
+      <div className={tab === "en" ? "block" : "hidden"}>
+        <div className="mt-4">
+          <label className="label">Question (English)</label>
+          <textarea name="body" rows={2} className="input resize-y" placeholder="Enter the question text…" />
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {(["A", "B", "C", "D"] as const).map((key) => (
+            <div key={key}>
+              <label className="label">Option {key}</label>
+              <input name={`option${key}`} className="input" placeholder={`Option ${key}`} />
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-4">
+          <label className="label">Explanation</label>
+          <textarea name="explanation" rows={2} className="input resize-y" placeholder="Why is this the answer?" />
+        </div>
+      </div>
+
+      <div className={tab === "bn" ? "block" : "hidden"}>
+        <p className="mt-3 text-xs text-ink-400">
+          Optional. If you fill any Bengali field, fill all six (stem, four options, explanation).
+        </p>
+        <div className="mt-4">
+          <label className="label">প্রশ্ন (Bengali stem)</label>
+          <textarea name="bnStem" rows={2} className="input resize-y bn" lang="bn" placeholder="বাংলায় প্রশ্ন লিখুন…" />
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {(["A", "B", "C", "D"] as const).map((key) => (
+            <div key={key}>
+              <label className="label">Option {key} (বাংলা)</label>
+              <input name={`bnOption${key}`} className="input bn" lang="bn" placeholder={`বিকল্প ${key}`} />
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-4">
+          <label className="label">ব্যাখ্যা (Bengali explanation)</label>
+          <textarea name="bnExplanation" rows={2} className="input resize-y bn" lang="bn" placeholder="উত্তরের ব্যাখ্যা লিখুন…" />
+        </div>
       </div>
 
       <div className="mt-5 flex justify-end">

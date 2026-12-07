@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getBookmarks } from "@/lib/queries";
+import { getLang } from "@/lib/lang";
+import { pickText } from "@/lib/i18n";
 import { Badge, EmptyState } from "@/components/ui";
 
 export const metadata = { title: "Bookmarked questions" };
@@ -10,6 +12,7 @@ export default async function BookmarksPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
+  const lang = getLang();
   const bookmarks = await getBookmarks(user.id);
 
   return (
@@ -34,6 +37,7 @@ export default async function BookmarksPage() {
           <div className="space-y-4">
             {bookmarks.map((b) => {
               const q = b.question;
+              const text = pickText(q, lang);
               return (
                 <div key={b.id} className="card p-5 sm:p-6">
                   <div className="flex flex-wrap items-center gap-2">
@@ -44,14 +48,16 @@ export default async function BookmarksPage() {
                     </Badge>
                   </div>
                   <p className="mt-3 text-sm font-semibold leading-relaxed text-ink-900">
-                    {q.body}
+                    <span lang={lang} className={lang === "bn" ? "bn" : undefined}>
+                      {text?.stem}
+                    </span>
                   </p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     {[
-                      { key: "A", text: q.optionA },
-                      { key: "B", text: q.optionB },
-                      { key: "C", text: q.optionC },
-                      { key: "D", text: q.optionD },
+                      { key: "A", text: text?.optionA ?? "" },
+                      { key: "B", text: text?.optionB ?? "" },
+                      { key: "C", text: text?.optionC ?? "" },
+                      { key: "D", text: text?.optionD ?? "" },
                     ].map((o) => (
                       <div
                         key={o.key}
@@ -65,7 +71,9 @@ export default async function BookmarksPage() {
                         <span className="grid h-5 w-5 place-items-center rounded-full border border-current/30 text-[11px] font-bold">
                           {o.key}
                         </span>
-                        {o.text}
+                        <span lang={lang} className={lang === "bn" ? "bn" : undefined}>
+                          {o.text}
+                        </span>
                       </div>
                     ))}
                   </div>

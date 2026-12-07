@@ -3,6 +3,7 @@ import { requireAdminPage } from "@/lib/auth";
 import { QuestionForm } from "@/components/admin/question-form";
 import { deleteQuestionAction } from "@/app/actions/admin";
 import { Badge } from "@/components/ui";
+import { pickText } from "@/lib/i18n";
 
 export const metadata = { title: "Admin · Questions" };
 
@@ -19,6 +20,7 @@ export default async function AdminQuestionsPage() {
       include: {
         exam: { select: { shortName: true } },
         subject: { select: { name: true } },
+        texts: true,
       },
     }),
   ]);
@@ -36,10 +38,12 @@ export default async function AdminQuestionsPage() {
         Latest {questions.length} questions
       </h2>
       <div className="space-y-3">
-        {questions.map((q) => (
+        {questions.map((q) => {
+          const en = pickText(q, "en");
+          return (
           <div key={q.id} className="card p-4">
             <div className="flex items-start justify-between gap-3">
-              <p className="text-sm font-semibold leading-relaxed text-ink-900">{q.body}</p>
+              <p className="text-sm font-semibold leading-relaxed text-ink-900">{en?.stem}</p>
               <div className="flex shrink-0 items-center gap-2">
                 <Badge tone="brand">{q.exam.shortName}</Badge>
                 <form action={deleteQuestionAction}>
@@ -55,9 +59,11 @@ export default async function AdminQuestionsPage() {
             </div>
             <p className="mt-1 text-xs text-ink-400">
               {q.subject?.name ?? "General"} · Answer {q.correctOption} · {q.difficulty}
+              {q.texts.some((t) => t.lang === "bn") ? " · +বাংলা" : ""}
             </p>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

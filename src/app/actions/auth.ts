@@ -3,8 +3,11 @@
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { createSession, destroySession } from "@/lib/auth";
+import { LANG_COOKIE, isLang } from "@/lib/i18n";
 
 export type AuthState = { error?: string };
 
@@ -80,4 +83,17 @@ export async function loginAction(
 export async function logoutAction() {
   await destroySession();
   redirect("/");
+}
+
+export async function setLangAction(formData: FormData) {
+  const next = formData.get("lang");
+  if (!isLang(next)) return;
+
+  cookies().set(LANG_COOKIE, next, {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+  });
+
+  revalidatePath("/", "layout");
 }

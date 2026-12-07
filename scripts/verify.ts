@@ -91,21 +91,46 @@ async function main() {
 
   console.log("\n== F. Answer leak in runner ==");
   const test = await prisma.test.findFirst({
-    include: { questions: { orderBy: { order: "asc" }, include: { question: true } } },
+    include: {
+      questions: {
+        orderBy: { order: "asc" },
+        include: { question: { include: { texts: true } } },
+      },
+    },
   });
   if (!test) throw new Error("no test rows — run npm run db:seed");
+  const enText = (q: {
+    texts: {
+      lang: string;
+      stem: string;
+      optionA: string;
+      optionB: string;
+      optionC: string;
+      optionD: string;
+      explanation: string;
+    }[];
+  }) => q.texts.find((t) => t.lang === "en") ?? q.texts[0];
   const attempt = await prisma.testAttempt.create({
     data: { userId: student.user.id, testId: test.id, maxScore: test.questions.length },
   });
   const runnerHtml = await (await get(`/attempts/${attempt.id}`, student.cookie)).text();
   check("no explanation leaked",
-    test.questions.every((tq) => tq.question.explanation.length < 20 || !runnerHtml.includes(tq.question.explanation.slice(0, 40))));
+    test.questions.every((tq) => {
+      const t = enText(tq.question);
+      return !t || t.explanation.length < 20 || !runnerHtml.includes(t.explanation.slice(0, 40));
+    }));
   check("no correctOption key", !/correctOption/.test(runnerHtml));
-  check("runner shows question text", test.questions.some((tq) => runnerHtml.includes(tq.question.body.slice(0, 20))));
+  check("runner shows question text", test.questions.some((tq) => {
+    const t = enText(tq.question);
+    return t ? runnerHtml.includes(t.stem.slice(0, 20)) : false;
+  }));
 
   console.log("\n== G. Cross-user isolation ==");
   const crossHtml = await (await get(`/attempts/${attempt.id}`, admin.cookie)).text();
-  check("other user gets no question data", !test.questions.some((tq) => crossHtml.includes(tq.question.body.slice(0, 20))));
+  check("other user gets no question data", !test.questions.some((tq) => {
+    const t = enText(tq.question);
+    return t ? crossHtml.includes(t.stem.slice(0, 20)) : false;
+  }));
   check("other user gets no runner UI", !/Question palette/.test(crossHtml));
 
   console.log("\n== H. Scoring correctness ==");
@@ -139,7 +164,10 @@ async function main() {
   });
   const resultHtml = await (await get(`/attempts/${attempt.id}/result`, student.cookie)).text();
   check("result page renders", /Answer review/.test(resultHtml));
-  check("result shows explanation", test.questions.some((tq) => resultHtml.includes(tq.question.explanation.slice(0, 30))));
+  check("result shows explanation", test.questions.some((tq) => {
+    const t = enText(tq.question);
+    return t ? resultHtml.includes(t.explanation.slice(0, 30)) : false;
+  }));
 
   console.log("\n== I. Submitted attempt cannot re-open runner ==");
   const reopenRes = await get(`/attempts/${attempt.id}`, student.cookie);
@@ -152,7 +180,7 @@ async function main() {
   const qid = test.questions[0].question.id;
   await prisma.bookmark.deleteMany({ where: { userId: student.user.id } });
   await prisma.bookmark.create({ data: { userId: student.user.id, questionId: qid } });
-  check("bookmark appears on page", (await (await get("/bookmarks", student.cookie)).text()).includes(test.questions[0].question.body.slice(0, 20)));
+  check("bookmark appears on page", (await (await get("/bookmarks", student.cookie)).text()).includes((enText(test.questions[0].question)?.stem ?? "").slice(0, 20)));
   let dup = false;
   try { await prisma.bookmark.create({ data: { userId: student.user.id, questionId: qid } }); } catch { dup = true; }
   check("duplicate bookmark blocked", dup);
@@ -168,10 +196,17 @@ async function main() {
   check("invalid token rejected", invalidRes.status === 307 || invalidRes.status === 302 || /Page not found/.test(await invalidRes.text()));
 
   console.log("\n== L. Data integrity ==");
-  const allQ = await prisma.question.findMany();
+  const allQ = await prisma.question.findMany({ include: { texts: true } });
   check("questions have valid correctOption", allQ.every((q) => ["A", "B", "C", "D"].includes(q.correctOption)));
-  check("questions have 4 options", allQ.every((q) => [q.optionA, q.optionB, q.optionC, q.optionD].every((o) => o.trim().length > 0)));
-  check("questions have explanation", allQ.every((q) => q.explanation.trim().length > 3));
+  check("every question has an en text", allQ.every((q) => q.texts.some((t) => t.lang === "en")));
+  check("questions have 4 options", allQ.every((q) => {
+    const t = enText(q);
+    return !!t && [t.optionA, t.optionB, t.optionC, t.optionD].every((o) => o.trim().length > 0);
+  }));
+  check("questions have explanation", allQ.every((q) => {
+    const t = enText(q);
+    return !!t && t.explanation.trim().length > 3;
+  }));
   const tests = await prisma.test.findMany({ include: { _count: { select: { questions: true } } } });
   check("no empty test", tests.every((t) => t._count.questions > 0));
   const exams = await prisma.exam.findMany({ include: { _count: { select: { questions: true } } } });

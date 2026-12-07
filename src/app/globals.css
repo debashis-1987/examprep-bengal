@@ -19,6 +19,11 @@ body {
   background: rgba(99, 85, 241, 0.18);
 }
 
+/* Bengali text uses Noto Sans Bengali (loaded via next/font, display: swap). */
+.bn {
+  font-family: var(--font-noto-bengali), ui-sans-serif, system-ui, sans-serif;
+}
+
 @layer components {
   .container-page {
     @apply mx-auto w-full max-w-6xl px-5 sm:px-8;

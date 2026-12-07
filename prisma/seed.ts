@@ -14,6 +14,7 @@ async function main() {
   await prisma.bookmark.deleteMany();
   await prisma.test.deleteMany();
   await prisma.note.deleteMany();
+  await prisma.questionText.deleteMany();
   await prisma.question.deleteMany();
   await prisma.subject.deleteMany();
   await prisma.exam.deleteMany();
@@ -67,14 +68,19 @@ async function main() {
         data: {
           examId: createdExam.id,
           subjectId: subjectMap.get(q.subject) ?? null,
-          body: q.body,
-          optionA: q.options[0],
-          optionB: q.options[1],
-          optionC: q.options[2],
-          optionD: q.options[3],
           correctOption: q.correct,
-          explanation: q.explanation,
           difficulty: q.difficulty ?? "MEDIUM",
+          texts: {
+            create: {
+              lang: "en",
+              stem: q.body,
+              optionA: q.options[0],
+              optionB: q.options[1],
+              optionC: q.options[2],
+              optionD: q.options[3],
+              explanation: q.explanation,
+            },
+          },
         },
       });
       questionIds.push(created.id);

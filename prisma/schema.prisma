@@ -66,22 +66,33 @@ model Question {
   exam           Exam    @relation(fields: [examId], references: [id], onDelete: Cascade)
   subjectId      String?
   subject        Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
-  body           String
-  optionA        String
-  optionB        String
-  optionC        String
-  optionD        String
   correctOption  String // A | B | C | D
-  explanation    String
   difficulty     String  @default("MEDIUM") // EASY | MEDIUM | HARD
   createdAt      DateTime @default(now())
 
+  texts         QuestionText[]
   testLinks     TestQuestion[]
   answers       Answer[]
   bookmarks     Bookmark[]
 
   @@index([examId])
   @@index([subjectId])
+}
+
+model QuestionText {
+  id          String   @id @default(cuid())
+  questionId  String
+  question    Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  lang        String // "en" | "bn"
+  stem        String
+  optionA     String
+  optionB     String
+  optionC     String
+  optionD     String
+  explanation String
+
+  @@unique([questionId, lang])
+  @@index([questionId])
 }
 
 model Test {
