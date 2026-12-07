@@ -1,0 +1,178 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         String    @default("STUDENT") // STUDENT | ADMIN
+  createdAt    DateTime  @default(now())
+
+  sessions  Session[]
+  attempts  TestAttempt[]
+  bookmarks Bookmark[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Exam {
+  id          String @id @default(cuid())
+  slug        String @unique
+  name        String
+  shortName   String
+  category    String // PSC | SSC | BANKING
+  description String
+  accent      String @default("brand")
+
+  subjects  Subject[]
+  questions Question[]
+  tests     Test[]
+  notes     Note[]
+
+  createdAt DateTime @default(now())
+}
+
+model Subject {
+  id     String @id @default(cuid())
+  examId String
+  exam   Exam   @relation(fields: [examId], references: [id], onDelete: Cascade)
+  name   String
+
+  questions Question[]
+  notes     Note[]
+
+  @@unique([examId, name])
+}
+
+model Question {
+  id             String  @id @default(cuid())
+  examId         String
+  exam           Exam    @relation(fields: [examId], references: [id], onDelete: Cascade)
+  subjectId      String?
+  subject        Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  body           String
+  optionA        String
+  optionB        String
+  optionC        String
+  optionD        String
+  correctOption  String // A | B | C | D
+  explanation    String
+  difficulty     String  @default("MEDIUM") // EASY | MEDIUM | HARD
+  createdAt      DateTime @default(now())
+
+  testLinks     TestQuestion[]
+  answers       Answer[]
+  bookmarks     Bookmark[]
+
+  @@index([examId])
+  @@index([subjectId])
+}
+
+model Test {
+  id               String  @id @default(cuid())
+  examId           String
+  exam             Exam    @relation(fields: [examId], references: [id], onDelete: Cascade)
+  title            String
+  description      String  @default("")
+  durationMinutes  Int
+  marksPerQuestion Float   @default(1)
+  negativeMarking  Float   @default(0.25)
+  published        Boolean @default(true)
+  createdAt        DateTime @default(now())
+
+  questions TestQuestion[]
+  attempts  TestAttempt[]
+
+  @@index([examId])
+}
+
+model TestQuestion {
+  id         String   @id @default(cuid())
+  testId     String
+  test       Test     @relation(fields: [testId], references: [id], onDelete: Cascade)
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  order      Int      @default(0)
+
+  @@unique([testId, questionId])
+  @@index([testId])
+}
+
+model TestAttempt {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  testId      String
+  test        Test     @relation(fields: [testId], references: [id], onDelete: Cascade)
+  status      String   @default("IN_PROGRESS") // IN_PROGRESS | SUBMITTED
+  startedAt   DateTime @default(now())
+  submittedAt DateTime?
+  score       Float    @default(0)
+  maxScore    Float    @default(0)
+  correct     Int      @default(0)
+  wrong       Int      @default(0)
+  unattempted Int      @default(0)
+
+  answers Answer[]
+
+  @@index([userId])
+  @@index([testId])
+}
+
+model Answer {
+  id              String     @id @default(cuid())
+  attemptId       String
+  attempt         TestAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId      String
+  question        Question   @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  selectedOption  String?
+  markedForReview Boolean    @default(false)
+  timeSpentSec    Int        @default(0)
+
+  @@unique([attemptId, questionId])
+  @@index([attemptId])
+}
+
+model Note {
+  id          String   @id @default(cuid())
+  examId      String
+  exam        Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  subjectId   String?
+  subject     Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  slug        String   @unique
+  title       String
+  summary     String
+  content     String
+  readMinutes Int      @default(5)
+  updatedAt   DateTime @updatedAt
+
+  @@index([examId])
+}
+
+model Bookmark {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, questionId])
+  @@index([userId])
+}
