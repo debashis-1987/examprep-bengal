@@ -1,10 +1,10 @@
 import { prisma } from "./prisma";
 import {
   addDays,
-  dayKey,
+  appDayKey,
   isoWeekInfo,
   parseSections,
-  utcDayStart,
+  appDayStart,
 } from "./engagement-pure";
 
 /** A user's attempt summary on one test. */
@@ -32,7 +32,7 @@ export type TodayQuiz = {
  * (returns an empty list).
  */
 export async function getTodayQuizzes(userId: string | null): Promise<TodayQuiz[]> {
-  const today = utcDayStart(new Date());
+  const today = appDayStart(new Date());
   const yesterday = addDays(today, -1);
 
   const quizzes = await prisma.dailyQuiz.findMany({
@@ -109,7 +109,7 @@ export async function getTodayQuizzes(userId: string | null): Promise<TodayQuiz[
         durationMinutes: q.test.durationMinutes,
         questionCount: q.test._count.questions,
       },
-      date: dayKey(q.date),
+      date: appDayKey(q.date),
       attempt: attemptByTest.get(q.test.id) ?? null,
       yesterdayRank: rank?.rank ?? null,
       yesterdayAttempts: rank?.total ?? 0,
@@ -272,7 +272,7 @@ export type CaMonth = { key: string; label: string; count: number };
 /** Current-affairs digests grouped by month, newest first. */
 export async function getCaMonths(): Promise<CaMonth[]> {
   const digests = await prisma.note.findMany({
-    where: { kind: "CA_DIGEST" },
+    where: { kind: "CA_DIGEST", publishedAt: { not: null, lte: new Date() } },
     orderBy: [{ publishedAt: "desc" }, { updatedAt: "desc" }],
     take: 200,
     select: { publishedAt: true, updatedAt: true },
@@ -306,7 +306,8 @@ export async function getCaDigests(month?: string) {
   }
 
   return prisma.note.findMany({
-    where: { kind: "CA_DIGEST", ...(publishedAt ? { publishedAt } : {}) },
+    // publishedAt, when supplied, is already a bounded range; otherwise only live digests.
+    where: { kind: "CA_DIGEST", publishedAt: publishedAt ?? { not: null, lte: new Date() } },
     orderBy: [{ publishedAt: "desc" }, { updatedAt: "desc" }],
     take: 60,
     select: {
@@ -324,7 +325,7 @@ export async function getCaDigests(month?: string) {
 /** One digest with its 10 headlines and 5 linked questions. */
 export async function getCaDigestBySlug(slug: string) {
   const digest = await prisma.note.findFirst({
-    where: { slug, kind: "CA_DIGEST" },
+    where: { slug, kind: "CA_DIGEST", publishedAt: { not: null, lte: new Date() } },
     select: {
       id: true,
       slug: true,
@@ -357,7 +358,7 @@ export async function getCaDigestBySlug(slug: string) {
 /** Minimal digest list for the RSS feed. */
 export async function getCaFeedRows() {
   return prisma.note.findMany({
-    where: { kind: "CA_DIGEST" },
+    where: { kind: "CA_DIGEST", publishedAt: { not: null, lte: new Date() } },
     orderBy: [{ publishedAt: "desc" }, { updatedAt: "desc" }],
     take: 50,
     select: { slug: true, title: true, summary: true, publishedAt: true, updatedAt: true },

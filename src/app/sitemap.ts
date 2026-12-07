@@ -16,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       take: 500,
     }),
     prisma.note.findMany({
-      where: { kind: "CA_DIGEST" },
+      where: { kind: "CA_DIGEST", publishedAt: { not: null, lte: new Date() } },
       select: { slug: true, publishedAt: true },
       take: 200,
     }),

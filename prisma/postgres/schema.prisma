@@ -170,6 +170,7 @@ model Test {
   durationMinutes  Int
   marksPerQuestion Float   @default(1)
   negativeMarking  Float   @default(0)
+  kind             String  @default("MANUAL") // MANUAL | DAILY | WEEKLY
   published        Boolean @default(true)
   createdAt        DateTime @default(now())
 

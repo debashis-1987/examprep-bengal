@@ -10,13 +10,13 @@
  * follow-up.
  */
 import { PrismaClient } from "@prisma/client";
-import { addDays, utcDayStart } from "../src/lib/engagement-pure";
+import { addDays, appDayStart } from "../src/lib/engagement-pure";
 
 const prisma = new PrismaClient();
 
 async function main() {
   const dryRun = !process.argv.includes("--send");
-  const today = utcDayStart(new Date());
+  const today = appDayStart(new Date());
   const yesterday = addDays(today, -1);
 
   const atRisk = await prisma.userStreak.findMany({

@@ -11,6 +11,28 @@ export const DAILY_QUESTION_COUNT = 10;
 export const DAILY_QUIZ_MINUTES = 8;
 
 /** UTC midnight of the given instant. All daily/weekly keys are UTC-based. */
+/**
+ * The app serves West Bengal: "today" must roll over at midnight IST (UTC+5:30), not at 05:30 IST
+ * when UTC midnight arrives. India has no DST, so a fixed offset is correct and stable.
+ */
+export const APP_TZ_OFFSET_MIN = 330;
+
+/** YYYY-MM-DD of the IST calendar day that `date` falls in. */
+export function appDayKey(date: Date = new Date()): string {
+  return new Date(date.getTime() + APP_TZ_OFFSET_MIN * 60_000).toISOString().slice(0, 10);
+}
+
+/** The UTC instant of IST midnight for the day `date` falls in. */
+export function appDayStart(date: Date = new Date()): Date {
+  const shifted = new Date(date.getTime() + APP_TZ_OFFSET_MIN * 60_000);
+  const midnight = Date.UTC(
+    shifted.getUTCFullYear(),
+    shifted.getUTCMonth(),
+    shifted.getUTCDate()
+  );
+  return new Date(midnight - APP_TZ_OFFSET_MIN * 60_000);
+}
+
 export function utcDayStart(date: Date = new Date()): Date {
   return new Date(
     Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
@@ -87,11 +109,11 @@ export function parseSections(json: string): StageSection[] {
 }
 
 const SECTION_ALIASES: { keys: RegExp; subjects: RegExp[] }[] = [
-  { keys: /english/i, subjects: [/english/i] },
-  { keys: /reason/i, subjects: [/reason/i] },
+  { keys: /\benglish\b/i, subjects: [/english/i] },
+  { keys: /\breason/i, subjects: [/reason/i] },
   { keys: /sci(ence)?/i, subjects: [/science/i] },
-  { keys: /math|arith|quant/i, subjects: [/math/i, /aptitude/i, /quant/i] },
-  { keys: /gk|ga|gs|general/i, subjects: [/awareness/i, /knowledge/i, /general studies/i, /polity/i, /general/i] },
+  { keys: /\b(math|maths|arith|quant)/i, subjects: [/math/i, /aptitude/i, /quant/i] },
+  { keys: /\b(gk|ga|gs|general)\b/i, subjects: [/awareness/i, /knowledge/i, /general studies/i, /polity/i, /\bgeneral\b/i] },
 ];
 
 /**
@@ -112,7 +134,9 @@ export function resolveSectionSubject(
       if (match) return match;
     }
   }
-  return fallback ?? subjectNames[0];
+  // No blind fallback: returning subjectNames[0] used to put Indian Polity questions in a
+  // section the pattern never named. An unresolved section simply contributes nothing.
+  return fallback && subjectNames.includes(fallback) ? fallback : undefined;
 }
 
 /**

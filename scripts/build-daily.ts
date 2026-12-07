@@ -9,7 +9,7 @@
  */
 import { PrismaClient } from "@prisma/client";
 import { ensureDailyQuiz } from "../src/lib/engagement";
-import { dayKey, utcDayStart } from "../src/lib/engagement-pure";
+import { appDayKey, appDayStart } from "../src/lib/engagement-pure";
 
 const prisma = new PrismaClient();
 
@@ -26,8 +26,8 @@ function parseDateArg(): Date {
 }
 
 async function main() {
-  const day = utcDayStart(parseDateArg());
-  console.log(`Building daily quizzes for ${dayKey(day)} …`);
+  const day = appDayStart(parseDateArg());
+  console.log(`Building daily quizzes for ${appDayKey(day)} …`);
 
   const exams = await prisma.exam.findMany({
     orderBy: { createdAt: "asc" },
@@ -71,7 +71,7 @@ async function main() {
   }
 
   console.log(
-    `Done: ${created} created, ${existing} already existed for ${dayKey(day)}.`
+    `Done: ${created} created, ${existing} already existed for ${appDayKey(day)}.`
   );
 }
 

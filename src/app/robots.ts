@@ -10,6 +10,6 @@ export default function robots(): MetadataRoute.Robots {
       disallow: ["/admin", "/dashboard", "/bookmarks", "/attempts", "/api"],
     },
     sitemap: `${BASE}/sitemap.xml`,
-    host: BASE,
+    host: BASE.replace(/^https?:\/\//, ""),
   };
 }

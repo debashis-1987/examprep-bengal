@@ -3,7 +3,7 @@ import {
   DAILY_QUIZ_MINUTES,
   DAILY_QUESTION_COUNT,
   addDays,
-  dayKey,
+  appDayKey,
   difficultyPlan,
   hashString,
   isoWeekInfo,
@@ -11,7 +11,7 @@ import {
   parseSections,
   rankDailyCandidates,
   resolveSectionSubject,
-  utcDayStart,
+  appDayStart,
   weightedSample,
   type CandidateQuestion,
 } from "./engagement-pure";
@@ -35,19 +35,28 @@ export async function touchStreak(
   userId: string,
   now: Date = new Date()
 ): Promise<{ currentDays: number; longestDays: number; incremented: boolean }> {
-  const today = utcDayStart(now);
+  const today = appDayStart(now);
   const yesterday = addDays(today, -1);
 
-  const existing = await db.userStreak.findUnique({ where: { userId } });
+  let existing = await db.userStreak.findUnique({ where: { userId } });
   if (!existing) {
-    const created = await db.userStreak.create({
-      data: { userId, currentDays: 1, longestDays: 1, lastActiveDate: today },
-    });
-    return { currentDays: created.currentDays, longestDays: created.longestDays, incremented: true };
+    // Two first-ever submissions can race here; upsert + re-read instead of a create that throws P2002.
+    await db.userStreak
+      .upsert({
+        where: { userId },
+        create: { userId, currentDays: 1, longestDays: 1, lastActiveDate: today },
+        update: {},
+      })
+      .catch(() => undefined);
+    existing = await db.userStreak.findUnique({ where: { userId } });
+    if (!existing) return { currentDays: 0, longestDays: 0, incremented: false };
+    if (existing.lastActiveDate && existing.lastActiveDate.getTime() === today.getTime()) {
+      return { currentDays: existing.currentDays, longestDays: existing.longestDays, incremented: true };
+    }
   }
 
   if (existing.lastActiveDate) {
-    const last = utcDayStart(existing.lastActiveDate);
+    const last = appDayStart(existing.lastActiveDate);
     if (last.getTime() === today.getTime()) {
       return { currentDays: existing.currentDays, longestDays: existing.longestDays, incremented: false };
     }
@@ -139,7 +148,7 @@ async function pickDailyQuestionIds(
     })
   );
 
-  const random = mulberry32(hashString(`${examId}:${dayKey(day)}:daily`));
+  const random = mulberry32(hashString(`${examId}:${appDayKey(day)}:daily`));
   const ranked = rankDailyCandidates(pool, random).slice(0, DAILY_QUESTION_COUNT);
   return ranked.map((q) => q.id);
 }
@@ -153,7 +162,7 @@ export async function ensureDailyQuiz(
   exam: ExamWithTopics,
   day: Date = new Date()
 ): Promise<{ created: boolean; quizId: string; testId: string; questionCount: number }> {
-  const date = utcDayStart(day);
+  const date = appDayStart(day);
 
   const readExisting = async () => {
     const existing = await db.dailyQuiz.findUnique({
@@ -177,14 +186,15 @@ export async function ensureDailyQuiz(
     throw new Error(`No published questions for exam ${exam.slug}; cannot build a daily quiz.`);
   }
 
-  const title = `Daily Quiz — ${exam.shortName} — ${dayKey(date)}`;
+  const title = `Daily Quiz — ${exam.shortName} — ${appDayKey(date)}`;
   try {
     return await db.$transaction(async (tx) => {
       const test = await tx.test.create({
         data: {
           examId: exam.id,
+          kind: "DAILY",
           title,
-          description: `10 questions picked for ${exam.shortName} on ${dayKey(date)}. Fresh set every day.`,
+          description: `10 questions picked for ${exam.shortName} on ${appDayKey(date)}. Fresh set every day.`,
           durationMinutes: DAILY_QUIZ_MINUTES,
           marksPerQuestion: 1,
           negativeMarking: 0,
@@ -307,8 +317,24 @@ async function pickWeeklyQuestionIds(
       .filter((n): n is string => !!n)
   );
   if (chosen.length < stage.totalQuestions) {
+    // Per-subject ceiling: padding must not push one subject past its sectionsJson quota.
+    const quota = new Map<string, number>();
+    for (const section of sections) {
+      const name = resolveSectionSubject(section.name, subjectNames);
+      if (name) quota.set(name, (quota.get(name) ?? 0) + section.questions);
+    }
+    const already = new Map<string, number>();
+    for (const id of chosen) {
+      const q = all.find((x) => x.id === id);
+      const name = q?.subject?.name ?? "";
+      already.set(name, (already.get(name) ?? 0) + 1);
+    }
     const remaining = all
       .filter((q) => !used.has(q.id) && patternSubjects.has(q.subject?.name ?? ""))
+      .filter((q) => {
+        const name = q.subject?.name ?? "";
+        return (already.get(name) ?? 0) < (quota.get(name) ?? 0);
+      })
       .map((q) => ({ id: q.id, topicWeight: q.topic?.weight ?? 1 }));
     for (const q of weightedSample(remaining, stage.totalQuestions - chosen.length, random)) {
       if (!used.has(q.id)) {
@@ -432,6 +458,7 @@ export async function ensureWeeklyMock(
       const test = await tx.test.create({
         data: {
           examId: exam.id,
+          kind: "WEEKLY",
           title: `Weekly Mock — ${exam.shortName} — W${isoWeek}`,
           description: stage
             ? `Auto-built to the ${stage.name} pattern. Weekly mock for ISO week ${isoWeek} of ${isoYear}.`

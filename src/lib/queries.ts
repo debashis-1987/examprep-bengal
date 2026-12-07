@@ -31,7 +31,7 @@ export const getExamCards = unstable_cache(
         _count: {
           select: {
             questions: { where: { isActive: true } },
-            tests: { where: { published: true } },
+            tests: { where: { published: true, kind: "MANUAL" } },
             notes: { where: { kind: "NOTE" } },
           },
         },
@@ -79,7 +79,7 @@ export const getExamBySlug = cache(
             },
           },
           tests: {
-            where: { published: true },
+            where: { published: true, kind: "MANUAL" },
             orderBy: { createdAt: "asc" },
             take: 100,
             select: {

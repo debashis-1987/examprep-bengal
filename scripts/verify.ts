@@ -17,7 +17,7 @@ import { SUBMIT_GRACE_MS, checkSaveAnswer } from "../src/lib/attempt-rules";
 import { saveAnswerToAttempt, submitAttempt } from "../src/lib/test-service";
 import { INVALID_CREDENTIALS, authenticate } from "../src/lib/credentials";
 import { ensureDailyQuiz, ensureWeeklyMock } from "../src/lib/engagement";
-import { parseSections, resolveSectionSubject, utcDayStart, isoWeekInfo } from "../src/lib/engagement-pure";
+import { parseSections, resolveSectionSubject, appDayStart, isoWeekInfo } from "../src/lib/engagement-pure";
 
 const BASE = process.env.VERIFY_BASE_URL ?? "http://localhost:3000";
 const prisma = new PrismaClient();
@@ -641,7 +641,7 @@ async function main() {
   // ======================================================================
   console.log("\n== U. Daily quiz layer ==");
   {
-    const today = utcDayStart(new Date());
+    const today = appDayStart(new Date());
     const exams = await prisma.exam.findMany({
       select: {
         id: true,
