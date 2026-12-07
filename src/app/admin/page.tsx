@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireAdminPage } from "@/lib/auth";
+import { formatDateTime } from "@/lib/utils";
 import { Stat } from "@/components/ui";
 
 export const metadata = { title: "Admin" };
 
 export default async function AdminOverviewPage() {
   await requireAdminPage();
-  const [examCount, questionCount, testCount, noteCount, userCount, attemptCount] =
+  const [examCount, questionCount, testCount, noteCount, userCount, attemptCount, importBatches] =
     await Promise.all([
       prisma.exam.count(),
       prisma.question.count(),
@@ -15,6 +16,7 @@ export default async function AdminOverviewPage() {
       prisma.note.count(),
       prisma.user.count(),
       prisma.testAttempt.count(),
+      prisma.importBatch.findMany({ orderBy: { createdAt: "desc" }, take: 8 }),
     ]);
 
   const exams = await prisma.exam.findMany({
@@ -57,6 +59,35 @@ export default async function AdminOverviewPage() {
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      <div className="mt-8">
+        <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-ink-400">
+          Import journal
+        </h2>
+        <div className="card divide-y divide-ink-100 overflow-hidden">
+          {importBatches.length === 0 ? (
+            <p className="px-5 py-8 text-center text-sm text-ink-400">
+              No imports yet. Questions sent to <code>POST /api/admin/import</code> appear here.
+            </p>
+          ) : (
+            importBatches.map((batch) => (
+              <div key={batch.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <div>
+                  <p className="text-sm font-bold text-ink-900">
+                    {batch.inserted} inserted · {batch.skipped} skipped
+                  </p>
+                  <p className="text-xs text-ink-400">
+                    {batch.total} sent · token “{batch.tokenLabel}”
+                  </p>
+                </div>
+                <span className="text-xs font-medium text-ink-500">
+                  {formatDateTime(batch.createdAt)}
+                </span>
+              </div>
+            ))
+          )}
         </div>
       </div>
 

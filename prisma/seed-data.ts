@@ -7,6 +7,8 @@ export type SeedQuestion = {
   difficulty?: "EASY" | "MEDIUM" | "HARD";
   /** Optional topic path (must exist in the exam's `topics`). */
   topic?: string;
+  /** Optional image shown above the options (path under /public or absolute URL). */
+  imageUrl?: string;
 };
 
 export type SeedTest = {
@@ -155,6 +157,7 @@ export const seedExams: SeedExam[] = [
         explanation:
           "Speed = 150/15 = 10 m/s. Converting: 10 × 18/5 = 36 km/h.",
         difficulty: "MEDIUM",
+        imageUrl: "/questions/train-speed.svg",
       },
       {
         subject: "Aptitude",

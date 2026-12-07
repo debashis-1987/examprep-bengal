@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useFormState } from "react-dom";
 import { updateQuestionAction, type AdminState } from "@/app/actions/admin";
+import { ImageField } from "@/components/admin/image-field";
 import { cn } from "@/lib/utils";
 
 type Exam = {
@@ -28,6 +29,7 @@ type QuestionData = {
   topicId: string | null;
   correctOption: "A" | "B" | "C" | "D";
   difficulty: "EASY" | "MEDIUM" | "HARD";
+  imageUrl: string | null;
   en: TextBlock;
   bn: TextBlock | null;
 };
@@ -115,6 +117,10 @@ export function QuestionEditForm({
             <option value="HARD">Hard</option>
           </select>
         </div>
+      </div>
+
+      <div className="mt-4">
+        <ImageField defaultValue={question.imageUrl ?? ""} />
       </div>
 
       <div className="mt-4 flex items-center gap-1 border-b border-ink-200" role="tablist">

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="220" viewBox="0 0 640 220" role="img" aria-label="A 150 metre long train passing a pole in 15 seconds">
+  <rect width="640" height="220" fill="#f8fafc"/>
+  <line x1="40" y1="170" x2="600" y2="170" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+  <rect x="90" y="70" width="300" height="86" rx="16" fill="#2563eb"/>
+  <rect x="110" y="88" width="70" height="40" rx="8" fill="#dbeafe"/>
+  <rect x="196" y="88" width="70" height="40" rx="8" fill="#dbeafe"/>
+  <rect x="282" y="88" width="70" height="40" rx="8" fill="#dbeafe"/>
+  <circle cx="140" cy="166" r="16" fill="#1e293b"/>
+  <circle cx="340" cy="166" r="16" fill="#1e293b"/>
+  <line x1="390" y1="60" x2="390" y2="170" stroke="#dc2626" stroke-width="6" stroke-linecap="round"/>
+  <g stroke="#475569" stroke-width="2">
+    <line x1="90" y1="196" x2="390" y2="196"/>
+    <line x1="90" y1="190" x2="90" y2="202"/>
+    <line x1="390" y1="190" x2="390" y2="202"/>
+  </g>
+  <text x="240" y="216" font-family="system-ui, sans-serif" font-size="16" fill="#334155" text-anchor="middle">150 m</text>
+  <text x="430" y="150" font-family="system-ui, sans-serif" font-size="16" fill="#dc2626">pole</text>
+  <text x="470" y="80" font-family="system-ui, sans-serif" font-size="16" fill="#334155">time = 15 s</text>
+</svg>

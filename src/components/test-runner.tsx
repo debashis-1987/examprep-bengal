@@ -11,6 +11,7 @@ type Question = {
   textLang: "en" | "bn";
   id: string;
   stem: string;
+  imageUrl: string | null;
   options: Record<OptionKey, string>;
   subject: string;
 };
@@ -185,6 +186,15 @@ export function TestRunner({
             >
               {current.stem}
             </p>
+
+            {current.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={current.imageUrl}
+                alt="Question figure"
+                className="mt-4 max-h-72 w-auto max-w-full rounded-xl border border-ink-200 bg-white object-contain"
+              />
+            ) : null}
 
             <div className="mt-5 space-y-2.5">
               {OPTION_KEYS.map((key) => {

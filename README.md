@@ -101,6 +101,7 @@ src/
 - [Architecture](./docs/architecture.md) — request flow, route groups, server/client boundary
 - [Data model](./docs/data-model.md) — all 11 Prisma models and their relationships
 - [Server actions](./docs/server-actions.md) — every mutation, its inputs and guards
+- [Bulk import API](./docs/import-api.md) — token-authenticated question import and images
 - [Security](./docs/security.md) — sessions, role guards, answer confidentiality, trade-offs
 - [Testing](./docs/testing.md) — the verification suite and manual checklist
 - [Deployment](./docs/deployment.md) — production build, SQLite limits, Docker, Postgres migration

@@ -107,6 +107,9 @@ model Question {
   topic          Topic? @relation(fields: [topicId], references: [id], onDelete: SetNull)
   correctOption  String // A | B | C | D
   difficulty     String  @default("MEDIUM") // EASY | MEDIUM | HARD
+  imageUrl       String?
+  sourceRef      String?
+  stemHash       String? @unique // sha1 of the normalised English stem (import idempotency)
   createdAt      DateTime @default(now())
 
   texts         QuestionText[]
@@ -226,4 +229,13 @@ model Bookmark {
 
   @@unique([userId, questionId])
   @@index([userId])
+}
+
+model ImportBatch {
+  id         String   @id @default(cuid())
+  tokenLabel String
+  total      Int
+  inserted   Int
+  skipped    Int
+  createdAt  DateTime @default(now())
 }

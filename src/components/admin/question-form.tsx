@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useFormState } from "react-dom";
 import { createQuestionAction, type AdminState } from "@/app/actions/admin";
+import { ImageField } from "@/components/admin/image-field";
 import { cn } from "@/lib/utils";
 
 type Exam = {
@@ -21,11 +22,13 @@ export function QuestionForm({ exams }: { exams: Exam[] }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [examId, setExamId] = useState(exams[0]?.id ?? "");
   const [tab, setTab] = useState<LangTab>("en");
+  const [imageKey, setImageKey] = useState(0);
 
   useEffect(() => {
     if (state.success) {
       formRef.current?.reset();
       setTab("en");
+      setImageKey((k) => k + 1);
     }
   }, [state.success]);
 
@@ -97,6 +100,10 @@ export function QuestionForm({ exams }: { exams: Exam[] }) {
             <option value="HARD">Hard</option>
           </select>
         </div>
+      </div>
+
+      <div className="mt-4">
+        <ImageField key={imageKey} />
       </div>
 
       <div className="mt-4 flex items-center gap-1 border-b border-ink-200" role="tablist">
