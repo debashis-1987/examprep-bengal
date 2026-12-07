@@ -5,13 +5,44 @@ export type SeedQuestion = {
   correct: "A" | "B" | "C" | "D";
   explanation: string;
   difficulty?: "EASY" | "MEDIUM" | "HARD";
+  /** Optional topic path (must exist in the exam's `topics`). */
+  topic?: string;
 };
 
 export type SeedTest = {
   title: string;
   description: string;
-  durationMinutes: number;
+  /** Used only when the test is not created from a stage. */
+  durationMinutes?: number;
+  /** Used only when the test is not created from a stage. */
+  negativeMarking?: number;
+  /** Stage name this test is created from; inherits duration + negative marking. */
+  stage?: string;
   questionIndexes: number[];
+};
+
+export type SeedStageSection = {
+  name: string;
+  questions: number;
+};
+
+export type SeedStage = {
+  name: string;
+  durationMinutes: number;
+  totalQuestions: number;
+  marksPerQuestion?: number;
+  negativeMarking: number;
+  sections: SeedStageSection[];
+};
+
+export type SeedTopic = {
+  slug: string;
+  nameEn: string;
+  nameBn: string;
+  path: string;
+  /** Parent topic path, if this is a child topic. */
+  parent?: string;
+  order?: number;
 };
 
 export type SeedNote = {
@@ -26,10 +57,12 @@ export type SeedExam = {
   slug: string;
   name: string;
   shortName: string;
-  category: "PSC" | "SSC" | "BANKING";
+  category: "PSC" | "SSC" | "BANKING" | "RAILWAY";
   description: string;
   accent: string;
   subjects: string[];
+  topics?: SeedTopic[];
+  stages?: SeedStage[];
   questions: SeedQuestion[];
   tests: SeedTest[];
   notes: SeedNote[];
@@ -45,6 +78,29 @@ export const seedExams: SeedExam[] = [
       "West Bengal Public Service Commission's flagship examination. Prepare for Prelims GS, aptitude, reasoning and English with exam-pattern mocks.",
     accent: "brand",
     subjects: ["General Studies", "Indian Polity", "Aptitude", "Reasoning", "English"],
+    topics: [
+      { slug: "general-studies", nameEn: "General Studies", nameBn: "সাধারণ জ্ঞান", path: "gs" },
+      { slug: "polity", nameEn: "Polity", nameBn: "রাষ্ট্রবিজ্ঞান", path: "gs.polity", parent: "gs" },
+      { slug: "geography", nameEn: "Geography", nameBn: "ভূগোল", path: "gs.geography", parent: "gs" },
+      { slug: "arithmetic", nameEn: "Arithmetic", nameBn: "পাটিগণিত", path: "arith" },
+      { slug: "percentage", nameEn: "Percentage", nameBn: "শতকরা", path: "arith.percent", parent: "arith" },
+      { slug: "reasoning", nameEn: "Reasoning", nameBn: "যুক্তি", path: "reason" },
+      { slug: "english", nameEn: "English", nameBn: "ইংরেজি", path: "english" },
+    ],
+    stages: [
+      {
+        name: "WBPSC Clerkship",
+        durationMinutes: 90,
+        totalQuestions: 100,
+        marksPerQuestion: 1,
+        negativeMarking: 0.25,
+        sections: [
+          { name: "English", questions: 30 },
+          { name: "Arithmetic", questions: 30 },
+          { name: "GS", questions: 40 },
+        ],
+      },
+    ],
     questions: [
       {
         subject: "General Studies",
@@ -160,18 +216,21 @@ export const seedExams: SeedExam[] = [
         title: "WBCS Prelims – Full Mock 1",
         description: "Full-length practice set covering GS, polity, aptitude, reasoning and English.",
         durationMinutes: 12,
+        negativeMarking: 0.3333,
         questionIndexes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
       },
       {
         title: "WBCS – General Studies Sectional",
         description: "Focused sectional test on General Studies and Indian Polity.",
         durationMinutes: 6,
+        negativeMarking: 0.3333,
         questionIndexes: [0, 1, 2, 3, 4],
       },
       {
         title: "WBCS – Aptitude & Reasoning Sprint",
         description: "Quick sprint on quantitative aptitude and reasoning.",
         durationMinutes: 6,
+        negativeMarking: 0.3333,
         questionIndexes: [5, 6, 7, 8, 9],
       },
     ],
@@ -257,6 +316,40 @@ For average speed over equal distances, use the **harmonic mean**: 2xy/(x+y), ne
       "West Bengal Staff Selection Commission recruitment preparation — general knowledge, mathematics, reasoning and English with SSC-style mocks.",
     accent: "emerald",
     subjects: ["General Knowledge", "Mathematics", "Reasoning", "English"],
+    topics: [
+      { slug: "general-knowledge", nameEn: "General Knowledge", nameBn: "সাধারণ জ্ঞান", path: "gk" },
+      { slug: "mathematics", nameEn: "Mathematics", nameBn: "গণিত", path: "math" },
+      { slug: "arithmetic", nameEn: "Arithmetic", nameBn: "পাটিগণিত", path: "math.arith", parent: "math" },
+      { slug: "reasoning", nameEn: "Reasoning", nameBn: "যুক্তি", path: "reason" },
+      { slug: "english", nameEn: "English", nameBn: "ইংরেজি", path: "english" },
+    ],
+    stages: [
+      {
+        name: "WBSSC Group C",
+        durationMinutes: 110,
+        totalQuestions: 60,
+        marksPerQuestion: 1,
+        negativeMarking: 0,
+        sections: [
+          { name: "GA", questions: 20 },
+          { name: "Reasoning", questions: 10 },
+          { name: "English", questions: 10 },
+          { name: "Arithmetic", questions: 20 },
+        ],
+      },
+      {
+        name: "WBSSC Group D",
+        durationMinutes: 80,
+        totalQuestions: 40,
+        marksPerQuestion: 1,
+        negativeMarking: 0,
+        sections: [
+          { name: "GA", questions: 20 },
+          { name: "Reasoning", questions: 10 },
+          { name: "Arithmetic", questions: 10 },
+        ],
+      },
+    ],
     questions: [
       {
         subject: "General Knowledge",
@@ -371,7 +464,7 @@ For average speed over equal distances, use the **harmonic mean**: 2xy/(x+y), ne
       {
         title: "WBSSC Group C – Full Mock 1",
         description: "Complete practice set across GK, mathematics, reasoning and English.",
-        durationMinutes: 12,
+        stage: "WBSSC Group C",
         questionIndexes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
       },
       {
@@ -454,6 +547,13 @@ If CP : SP = 4 : 5, profit% = (5 − 4)/4 × 100 = 25%.`,
       "English Language",
       "General Awareness",
       "Computer Awareness",
+    ],
+    topics: [
+      { slug: "quant", nameEn: "Quantitative Aptitude", nameBn: "পরিমাণগত যোগ্যতা", path: "quant" },
+      { slug: "reasoning", nameEn: "Reasoning Ability", nameBn: "যুক্তি দক্ষতা", path: "reason" },
+      { slug: "english", nameEn: "English Language", nameBn: "ইংরেজি ভাষা", path: "english" },
+      { slug: "general-awareness", nameEn: "General Awareness", nameBn: "সাধারণ সচেতনতা", path: "ga" },
+      { slug: "computer", nameEn: "Computer Awareness", nameBn: "কম্পিউটার সচেতনতা", path: "computer" },
     ],
     questions: [
       {
@@ -585,18 +685,21 @@ If CP : SP = 4 : 5, profit% = (5 − 4)/4 × 100 = 25%.`,
         title: "IBPS PO Prelims – Full Mock 1",
         description: "Full preliminary practice set: quant, reasoning, English, GA and computers.",
         durationMinutes: 12,
+        negativeMarking: 0.25,
         questionIndexes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
       },
       {
         title: "IBPS – Quantitative Aptitude Sectional",
         description: "Time-bound sectional on SI, CI, time & work and ages.",
         durationMinutes: 6,
+        negativeMarking: 0.25,
         questionIndexes: [0, 1, 2, 3],
       },
       {
         title: "IBPS – Reasoning Sectional",
         description: "Coding-decoding, syllogism and pattern-based reasoning.",
         durationMinutes: 5,
+        negativeMarking: 0.25,
         questionIndexes: [4, 5, 6],
       },
     ],
@@ -679,6 +782,353 @@ Public sector, private sector, regional rural banks, cooperative banks, small fi
 - Ctrl+C copy, Ctrl+V paste, Ctrl+Z undo, Ctrl+S save, Alt+F4 close window.
 - F5 refresh, F2 rename, Ctrl+Shift+Esc opens Task Manager.`,
         readMinutes: 5,
+      },
+    ],
+  },
+  {
+    slug: "rrb-ntpc",
+    name: "RRB NTPC (CBT-1)",
+    shortName: "NTPC",
+    category: "RAILWAY",
+    description:
+      "Railway Recruitment Board Non-Technical Popular Categories, Computer Based Test 1 — mathematics, general intelligence and reasoning with a general-awareness section.",
+    accent: "sky",
+    subjects: ["Mathematics", "Reasoning", "General Awareness"],
+    topics: [
+      { slug: "maths", nameEn: "Mathematics", nameBn: "গণিত", path: "maths" },
+      { slug: "reasoning", nameEn: "Reasoning", nameBn: "যুক্তি", path: "reasoning" },
+      { slug: "general-awareness", nameEn: "General Awareness", nameBn: "সাধারণ সচেতনতা", path: "ga" },
+    ],
+    stages: [
+      {
+        name: "RRB NTPC CBT-1",
+        durationMinutes: 90,
+        totalQuestions: 100,
+        marksPerQuestion: 1,
+        negativeMarking: 0.3333,
+        sections: [
+          { name: "Maths", questions: 30 },
+          { name: "Reasoning", questions: 30 },
+          { name: "GA", questions: 40 },
+        ],
+      },
+    ],
+    questions: [
+      {
+        subject: "Mathematics",
+        body: "A train travels 120 km in 2 hours. What is its average speed?",
+        options: ["50 km/h", "60 km/h", "70 km/h", "80 km/h"],
+        correct: "B",
+        explanation: "Speed = distance / time = 120 / 2 = 60 km/h.",
+        difficulty: "EASY",
+        topic: "maths",
+      },
+      {
+        subject: "Mathematics",
+        body: "What is 15% of 200?",
+        options: ["20", "25", "30", "35"],
+        correct: "C",
+        explanation: "15% of 200 = (15/100) × 200 = 30.",
+        difficulty: "EASY",
+        topic: "maths",
+      },
+      {
+        subject: "Reasoning",
+        body: "Find the next number in the series: 3, 6, 11, 18, ?",
+        options: ["25", "26", "27", "28"],
+        correct: "C",
+        explanation:
+          "Differences are 3, 5, 7, 9 — increasing by 2. So 18 + 9 = 27.",
+        difficulty: "MEDIUM",
+        topic: "reasoning",
+      },
+      {
+        subject: "Reasoning",
+        body: "If 'CAT' is coded as 'DBU', how is 'DOG' coded?",
+        options: ["EPH", "EPG", "DPH", "FQI"],
+        correct: "A",
+        explanation: "Each letter shifts forward by one: D→E, O→P, G→H = EPH.",
+        difficulty: "EASY",
+        topic: "reasoning",
+      },
+      {
+        subject: "General Awareness",
+        body: "The headquarters of the Indian Railways is located in:",
+        options: ["New Delhi", "Mumbai", "Kolkata", "Chennai"],
+        correct: "A",
+        explanation:
+          "The Railway Board, the apex body of Indian Railways, is headquartered in New Delhi.",
+        difficulty: "EASY",
+        topic: "ga",
+      },
+      {
+        subject: "General Awareness",
+        body: "Who is known as the 'Missile Man of India'?",
+        options: ["A. P. J. Abdul Kalam", "Homi Bhabha", "Vikram Sarabhai", "C. V. Raman"],
+        correct: "A",
+        explanation:
+          "Dr. A. P. J. Abdul Kalam led India's missile development programme and is called the Missile Man.",
+        difficulty: "EASY",
+        topic: "ga",
+      },
+    ],
+    tests: [
+      {
+        title: "RRB NTPC CBT-1 – Full Mock 1",
+        description: "Full-length practice set across maths, reasoning and general awareness.",
+        stage: "RRB NTPC CBT-1",
+        questionIndexes: [0, 1, 2, 3, 4, 5],
+      },
+    ],
+    notes: [
+      {
+        subject: "General Awareness",
+        title: "Indian Railways — Key Facts",
+        summary: "High-yield facts about Indian Railways for the NTPC general-awareness section.",
+        content: `## Indian Railways
+- The **Railway Board** is headquartered in **New Delhi**.
+- Indian Railways is one of the largest rail networks in the world.
+- The first train in India ran in **1853** from Bombay (Bori Bunder) to Thane.
+
+## Zones
+- Indian Railways is divided into **zones**, each headed by a General Manager.
+- **Kolkata** is home to the Eastern Railway and South Eastern Railway headquarters.
+
+## Exam Tip
+Questions on the Railway Board, first train, and zones are frequent in NTPC GA.`,
+        readMinutes: 4,
+      },
+    ],
+  },
+  {
+    slug: "rrb-group-d",
+    name: "RRB Group D",
+    shortName: "Group D",
+    category: "RAILWAY",
+    description:
+      "Railway Recruitment Board Group D recruitment — general science, mathematics, general intelligence & reasoning and general awareness across a single CBT.",
+    accent: "sky",
+    subjects: ["General Science", "Mathematics", "Reasoning", "General Awareness"],
+    topics: [
+      { slug: "general-science", nameEn: "General Science", nameBn: "সাধারণ বিজ্ঞান", path: "science" },
+      { slug: "maths", nameEn: "Mathematics", nameBn: "গণিত", path: "maths" },
+      { slug: "reasoning", nameEn: "Reasoning", nameBn: "যুক্তি", path: "reasoning" },
+      { slug: "general-awareness", nameEn: "General Awareness", nameBn: "সাধারণ সচেতনতা", path: "ga" },
+    ],
+    stages: [
+      {
+        name: "RRB Group D",
+        durationMinutes: 90,
+        totalQuestions: 100,
+        marksPerQuestion: 1,
+        negativeMarking: 0.3333,
+        sections: [
+          { name: "GenSci", questions: 25 },
+          { name: "Maths", questions: 25 },
+          { name: "Reasoning", questions: 30 },
+          { name: "GA", questions: 20 },
+        ],
+      },
+    ],
+    questions: [
+      {
+        subject: "General Science",
+        body: "Which gas do plants absorb from the atmosphere during photosynthesis?",
+        options: ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"],
+        correct: "C",
+        explanation:
+          "Plants take in carbon dioxide and release oxygen during photosynthesis.",
+        difficulty: "EASY",
+        topic: "science",
+      },
+      {
+        subject: "General Science",
+        body: "The SI unit of force is:",
+        options: ["Joule", "Newton", "Watt", "Pascal"],
+        correct: "B",
+        explanation: "Force is measured in newtons (N) in the SI system.",
+        difficulty: "EASY",
+        topic: "science",
+      },
+      {
+        subject: "Mathematics",
+        body: "The LCM of 8 and 12 is:",
+        options: ["16", "24", "36", "48"],
+        correct: "B",
+        explanation: "8 = 2³, 12 = 2²×3, so LCM = 2³×3 = 24.",
+        difficulty: "EASY",
+        topic: "maths",
+      },
+      {
+        subject: "Mathematics",
+        body: "A shopkeeper buys an item for ₹80 and sells it for ₹100. What is the profit percentage?",
+        options: ["20%", "25%", "30%", "40%"],
+        correct: "B",
+        explanation: "Profit = 100 − 80 = 20. Profit% = (20/80) × 100 = 25%.",
+        difficulty: "MEDIUM",
+        topic: "maths",
+      },
+      {
+        subject: "Reasoning",
+        body: "Find the odd one out: 2, 4, 9, 10",
+        options: ["2", "4", "9", "10"],
+        correct: "C",
+        explanation: "9 is the only odd number in the list; the others are even.",
+        difficulty: "EASY",
+        topic: "reasoning",
+      },
+      {
+        subject: "General Awareness",
+        body: "Which is the longest river in India?",
+        options: ["Yamuna", "Ganga", "Godavari", "Brahmaputra"],
+        correct: "B",
+        explanation:
+          "The Ganga is the longest river flowing entirely within India.",
+        difficulty: "EASY",
+        topic: "ga",
+      },
+    ],
+    tests: [
+      {
+        title: "RRB Group D – Full Mock 1",
+        description: "Full-length practice set across science, maths, reasoning and general awareness.",
+        stage: "RRB Group D",
+        questionIndexes: [0, 1, 2, 3, 4, 5],
+      },
+    ],
+    notes: [
+      {
+        subject: "General Science",
+        title: "General Science Basics",
+        summary: "Core physics and biology facts frequently asked in RRB Group D.",
+        content: `## Physics
+- SI unit of force — **newton (N)**.
+- SI unit of work/energy — **joule (J)**.
+- SI unit of power — **watt (W)**.
+
+## Biology
+- Photosynthesis: plants absorb **carbon dioxide** and release **oxygen**.
+- Chlorophyll is the green pigment that captures sunlight.
+
+## Chemistry
+- Water is H₂O.
+- The most abundant gas in the atmosphere is **nitrogen**.`,
+        readMinutes: 4,
+      },
+    ],
+  },
+  {
+    slug: "rrb-alp",
+    name: "RRB Assistant Loco Pilot (CBT-1)",
+    shortName: "ALP",
+    category: "RAILWAY",
+    description:
+      "Railway Recruitment Board Assistant Loco Pilot, Computer Based Test 1 — mathematics, general intelligence & reasoning and general science.",
+    accent: "sky",
+    subjects: ["Mathematics", "Reasoning", "General Science"],
+    topics: [
+      { slug: "maths", nameEn: "Mathematics", nameBn: "গণিত", path: "maths" },
+      { slug: "reasoning", nameEn: "Reasoning", nameBn: "যুক্তি", path: "reasoning" },
+      { slug: "general-science", nameEn: "General Science", nameBn: "সাধারণ বিজ্ঞান", path: "science" },
+    ],
+    stages: [
+      {
+        name: "RRB ALP CBT-1",
+        durationMinutes: 60,
+        totalQuestions: 75,
+        marksPerQuestion: 1,
+        negativeMarking: 0.3333,
+        sections: [
+          { name: "Maths", questions: 20 },
+          { name: "Reasoning", questions: 25 },
+          { name: "GenSci", questions: 30 },
+        ],
+      },
+    ],
+    questions: [
+      {
+        subject: "Mathematics",
+        body: "If 2x + 3 = 11, what is the value of x?",
+        options: ["3", "4", "5", "6"],
+        correct: "B",
+        explanation: "2x = 11 − 3 = 8, so x = 4.",
+        difficulty: "EASY",
+        topic: "maths",
+      },
+      {
+        subject: "Mathematics",
+        body: "The area of a square with side 6 cm is:",
+        options: ["24 cm²", "30 cm²", "36 cm²", "42 cm²"],
+        correct: "C",
+        explanation: "Area of a square = side² = 6 × 6 = 36 cm².",
+        difficulty: "EASY",
+        topic: "maths",
+      },
+      {
+        subject: "Reasoning",
+        body: "If A = 1, B = 2, C = 3, … what is the value of C + A + T?",
+        options: ["22", "23", "24", "25"],
+        correct: "C",
+        explanation: "C = 3, A = 1, T = 20. Sum = 3 + 1 + 20 = 24.",
+        difficulty: "MEDIUM",
+        topic: "reasoning",
+      },
+      {
+        subject: "Reasoning",
+        body: "Complete the series: 1, 4, 9, 16, ?",
+        options: ["20", "24", "25", "36"],
+        correct: "C",
+        explanation: "These are perfect squares: 1², 2², 3², 4². Next is 5² = 25.",
+        difficulty: "EASY",
+        topic: "reasoning",
+      },
+      {
+        subject: "General Science",
+        body: "The SI unit of electric current is:",
+        options: ["Volt", "Ampere", "Ohm", "Watt"],
+        correct: "B",
+        explanation: "Electric current is measured in amperes (A).",
+        difficulty: "EASY",
+        topic: "science",
+      },
+      {
+        subject: "General Science",
+        body: "Which planet is known as the 'Red Planet'?",
+        options: ["Venus", "Mars", "Jupiter", "Saturn"],
+        correct: "B",
+        explanation:
+          "Mars appears red due to iron-oxide dust on its surface, earning the name Red Planet.",
+        difficulty: "EASY",
+        topic: "science",
+      },
+    ],
+    tests: [
+      {
+        title: "RRB ALP CBT-1 – Full Mock 1",
+        description: "Full-length practice set across maths, reasoning and general science.",
+        stage: "RRB ALP CBT-1",
+        questionIndexes: [0, 1, 2, 3, 4, 5],
+      },
+    ],
+    notes: [
+      {
+        subject: "General Science",
+        title: "Units & Measurements for ALP",
+        summary: "Common SI units and quick science facts for the ALP CBT-1.",
+        content: `## Common SI Units
+- Current — **ampere (A)**
+- Voltage — **volt (V)**
+- Resistance — **ohm (Ω)**
+- Force — **newton (N)**
+- Power — **watt (W)**
+
+## Space
+- **Mars** is the Red Planet.
+- **Venus** is the hottest planet.
+
+## Exam Tip
+Unit-conversion and basic astronomy questions appear regularly in ALP CBT-1.`,
+        readMinutes: 3,
       },
     ],
   },

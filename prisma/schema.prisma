@@ -36,7 +36,7 @@ model Exam {
   slug        String @unique
   name        String
   shortName   String
-  category    String // PSC | SSC | BANKING
+  category    String // PSC | SSC | BANKING | RAILWAY
   description String
   accent      String @default("brand")
 
@@ -44,8 +44,45 @@ model Exam {
   questions Question[]
   tests     Test[]
   notes     Note[]
+  topics    Topic[]
+  stages    ExamStage[]
 
   createdAt DateTime @default(now())
+}
+
+model Topic {
+  id       String  @id @default(cuid())
+  examId   String?
+  exam     Exam?   @relation(fields: [examId], references: [id], onDelete: Cascade)
+  parentId String?
+  parent   Topic?  @relation("TopicChildren", fields: [parentId], references: [id], onDelete: SetNull)
+  children Topic[] @relation("TopicChildren")
+  slug     String
+  nameEn   String
+  nameBn   String  @default("")
+  path     String // dotted path, e.g. "arith.percent"
+  order    Int     @default(0)
+
+  questions Question[]
+
+  @@unique([examId, slug])
+  @@unique([examId, path])
+  @@index([examId])
+  @@index([parentId])
+}
+
+model ExamStage {
+  id               String @id @default(cuid())
+  examId           String
+  exam             Exam   @relation(fields: [examId], references: [id], onDelete: Cascade)
+  name             String
+  durationMinutes  Int
+  totalQuestions   Int
+  marksPerQuestion Float  @default(1)
+  negativeMarking  Float  @default(0)
+  sectionsJson     String // JSON array of { name, questions }
+
+  @@index([examId])
 }
 
 model Subject {
@@ -66,6 +103,8 @@ model Question {
   exam           Exam    @relation(fields: [examId], references: [id], onDelete: Cascade)
   subjectId      String?
   subject        Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  topicId        String?
+  topic          Topic? @relation(fields: [topicId], references: [id], onDelete: SetNull)
   correctOption  String // A | B | C | D
   difficulty     String  @default("MEDIUM") // EASY | MEDIUM | HARD
   createdAt      DateTime @default(now())
@@ -77,6 +116,7 @@ model Question {
 
   @@index([examId])
   @@index([subjectId])
+  @@index([topicId])
 }
 
 model QuestionText {
@@ -103,7 +143,7 @@ model Test {
   description      String  @default("")
   durationMinutes  Int
   marksPerQuestion Float   @default(1)
-  negativeMarking  Float   @default(0.25)
+  negativeMarking  Float   @default(0)
   published        Boolean @default(true)
   createdAt        DateTime @default(now())
 

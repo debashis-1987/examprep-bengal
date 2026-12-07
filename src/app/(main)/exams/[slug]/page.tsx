@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getExamBySlug } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/auth";
 import { Badge } from "@/components/ui";
-import { CATEGORY_LABEL, formatDate } from "@/lib/utils";
+import { CATEGORY_LABEL, categoryTone, formatDate } from "@/lib/utils";
 import { StartTestButton } from "@/components/start-test-button";
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
@@ -15,8 +15,7 @@ export default async function ExamDetailPage({ params }: { params: { slug: strin
   const [exam, user] = await Promise.all([getExamBySlug(params.slug), getCurrentUser()]);
   if (!exam) notFound();
 
-  const tone =
-    exam.category === "BANKING" ? "amber" : exam.category === "SSC" ? "emerald" : "brand";
+  const tone = categoryTone(exam.category);
 
   return (
     <div className="container-page py-10">
@@ -57,6 +56,66 @@ export default async function ExamDetailPage({ params }: { params: { slug: strin
           ))}
         </div>
       </div>
+
+      {exam.stages.length > 0 ? (
+        <div className="mt-8">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-xl font-extrabold tracking-tight text-ink-900">Exam stages</h2>
+            <span className="text-sm text-ink-400">{exam.stages.length} stage{exam.stages.length > 1 ? "s" : ""}</span>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {exam.stages.map((stage) => {
+              const sections = parseSections(stage.sectionsJson);
+              return (
+                <div key={stage.id} className="card p-5">
+                  <h3 className="text-base font-bold text-ink-900">{stage.name}</h3>
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                    <span className="text-ink-500">Duration</span>
+                    <span className="text-right font-semibold text-ink-900">{stage.durationMinutes} min</span>
+                    <span className="text-ink-500">Questions</span>
+                    <span className="text-right font-semibold text-ink-900">{stage.totalQuestions}</span>
+                    <span className="text-ink-500">Marks/question</span>
+                    <span className="text-right font-semibold text-ink-900">{stage.marksPerQuestion}</span>
+                    <span className="text-ink-500">Negative marking</span>
+                    <span className="text-right font-semibold text-rose-600">
+                      {stage.negativeMarking > 0 ? `−${roundMarks(stage.negativeMarking)}` : "None"}
+                    </span>
+                  </div>
+                  {sections.length > 0 ? (
+                    <ul className="mt-3 flex flex-wrap gap-1.5 border-t border-ink-100 pt-3">
+                      {sections.map((s) => (
+                        <li key={s.name} className="chip bg-ink-50 text-ink-600">
+                          {s.name} · {s.questions}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {exam.topics.length > 0 ? (
+        <div className="mt-8">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-xl font-extrabold tracking-tight text-ink-900">Topics</h2>
+            <span className="text-sm text-ink-400">{exam.topics.length} topics</span>
+          </div>
+          <div className="card flex flex-wrap gap-2 p-5">
+            {exam.topics.map((topic) => (
+              <span
+                key={topic.id}
+                className="chip bg-white text-ink-700 ring-1 ring-ink-200"
+                title={topic.path}
+              >
+                {topic.nameEn}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
         <section>
@@ -176,4 +235,23 @@ export default async function ExamDetailPage({ params }: { params: { slug: strin
 
 function Dot() {
   return <span className="inline-block h-1.5 w-1.5 rounded-full bg-ink-300" />;
+}
+
+type StageSection = { name: string; questions: number };
+
+function parseSections(json: string): StageSection[] {
+  try {
+    const parsed = JSON.parse(json);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (s): s is StageSection =>
+        s && typeof s.name === "string" && typeof s.questions === "number"
+    );
+  } catch {
+    return [];
+  }
+}
+
+function roundMarks(value: number): string {
+  return String(Math.round(value * 100) / 100);
 }

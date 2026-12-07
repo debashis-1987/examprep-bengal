@@ -4,7 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFormState } from "react-dom";
 import { createTestAction, type AdminState } from "@/app/actions/admin";
 
-type Exam = { id: string; shortName: string };
+type Stage = {
+  id: string;
+  name: string;
+  durationMinutes: number;
+  negativeMarking: number;
+  totalQuestions: number;
+};
+type Exam = { id: string; shortName: string; stages: Stage[] };
 type Question = {
   id: string;
   body: string;
@@ -19,12 +26,18 @@ export function TestForm({ exams, questions }: { exams: Exam[]; questions: Quest
   const [state, formAction] = useFormState(createTestAction, initial);
   const formRef = useRef<HTMLFormElement>(null);
   const [examId, setExamId] = useState(exams[0]?.id ?? "");
+  const [stageId, setStageId] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
+  const [duration, setDuration] = useState("60");
+  const [negativeMarking, setNegativeMarking] = useState("0");
 
   useEffect(() => {
     if (state.success) {
       formRef.current?.reset();
       setSelected([]);
+      setStageId("");
+      setDuration("60");
+      setNegativeMarking("0.25");
     }
   }, [state.success]);
 
@@ -32,6 +45,9 @@ export function TestForm({ exams, questions }: { exams: Exam[]; questions: Quest
     () => questions.filter((q) => q.examId === examId),
     [questions, examId]
   );
+
+  const selectedExam = exams.find((e) => e.id === examId);
+  const stages = selectedExam?.stages ?? [];
 
   const toggle = (id: string) => {
     setSelected((prev) =>
@@ -41,6 +57,17 @@ export function TestForm({ exams, questions }: { exams: Exam[]; questions: Quest
 
   const allVisibleSelected =
     filtered.length > 0 && filtered.every((q) => selected.includes(q.id));
+
+  const onStageChange = (value: string) => {
+    setStageId(value);
+    const stage = stages.find((s) => s.id === value);
+    if (stage) {
+      setDuration(String(stage.durationMinutes));
+      setNegativeMarking(String(stage.negativeMarking));
+    }
+  };
+
+  const activeStage = stages.find((s) => s.id === stageId);
 
   return (
     <form ref={formRef} action={formAction} className="card p-5 sm:p-6">
@@ -66,6 +93,9 @@ export function TestForm({ exams, questions }: { exams: Exam[]; questions: Quest
             onChange={(e) => {
               setExamId(e.target.value);
               setSelected([]);
+              setStageId("");
+              setDuration("60");
+              setNegativeMarking("0.25");
             }}
             className="input"
           >
@@ -75,10 +105,31 @@ export function TestForm({ exams, questions }: { exams: Exam[]; questions: Quest
           </select>
         </div>
         <div>
-          <label className="label">Duration (minutes)</label>
-          <input name="durationMinutes" type="number" min={1} defaultValue={60} required className="input" />
+          <label className="label">Exam stage (optional)</label>
+          <select
+            name="stageId"
+            value={stageId}
+            onChange={(e) => onStageChange(e.target.value)}
+            className="input"
+            disabled={stages.length === 0}
+          >
+            <option value="">{stages.length === 0 ? "No stages for this exam" : "Custom (no stage)"}</option>
+            {stages.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name} · {s.durationMinutes} min · {s.negativeMarking > 0 ? `−${s.negativeMarking}` : "no negative"}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
+
+      {activeStage ? (
+        <p className="mt-2 text-xs text-ink-400">
+          Inheriting from {activeStage.name}: {activeStage.durationMinutes} min,{" "}
+          {activeStage.totalQuestions} questions,{" "}
+          {activeStage.negativeMarking > 0 ? `−${activeStage.negativeMarking}` : "no negative marking"}.
+        </p>
+      ) : null}
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
@@ -86,14 +137,38 @@ export function TestForm({ exams, questions }: { exams: Exam[]; questions: Quest
           <input name="title" required className="input" placeholder="e.g. WBCS Prelims – Mock 2" />
         </div>
         <div>
-          <label className="label">Negative marking</label>
-          <input name="negativeMarking" type="number" step={0.25} min={0} defaultValue={0.25} className="input" />
+          <label className="label">Duration (minutes)</label>
+          <input
+            name="durationMinutes"
+            type="number"
+            min={1}
+            value={duration}
+            onChange={(e) => setDuration(e.target.value)}
+            readOnly={!!activeStage}
+            required
+            className="input"
+          />
         </div>
       </div>
 
-      <div className="mt-4">
-        <label className="label">Description</label>
-        <input name="description" className="input" placeholder="Short description shown to students" />
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="label">Negative marking</label>
+          <input
+            name="negativeMarking"
+            type="number"
+            step={0.01}
+            min={0}
+            value={negativeMarking}
+            onChange={(e) => setNegativeMarking(e.target.value)}
+            readOnly={!!activeStage}
+            className="input"
+          />
+        </div>
+        <div>
+          <label className="label">Description</label>
+          <input name="description" className="input" placeholder="Short description shown to students" />
+        </div>
       </div>
 
       <div className="mt-5">

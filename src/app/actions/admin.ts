@@ -27,6 +27,7 @@ const questionTextSchema = z.object({
 const questionSchema = z.object({
   examId: z.string().min(1),
   subjectId: z.string().optional(),
+  topicId: z.string().optional(),
   correctOption: z.enum(["A", "B", "C", "D"]),
   difficulty: z.enum(["EASY", "MEDIUM", "HARD"]),
   en: questionTextSchema,
@@ -59,6 +60,22 @@ function parseBengali(formData: FormData) {
   return { ok: true as const, text: parsed.data };
 }
 
+
+/** A question must not point at a Subject/Topic that belongs to another exam. */
+async function taxonomyError(examId: string, subjectId?: string, topicId?: string) {
+  if (subjectId) {
+    const ok = await prisma.subject.count({ where: { id: subjectId, examId } });
+    if (!ok) return "That subject does not belong to the selected exam.";
+  }
+  if (topicId) {
+    const ok = await prisma.topic.count({
+      where: { id: topicId, OR: [{ examId }, { examId: null }] },
+    });
+    if (!ok) return "That topic does not belong to the selected exam.";
+  }
+  return null;
+}
+
 export async function createQuestionAction(
   _prev: AdminState,
   formData: FormData
@@ -68,6 +85,7 @@ export async function createQuestionAction(
   const parsed = questionSchema.safeParse({
     examId: formData.get("examId"),
     subjectId: (formData.get("subjectId") as string) || undefined,
+    topicId: (formData.get("topicId") as string) || undefined,
     correctOption: formData.get("correctOption"),
     difficulty: formData.get("difficulty"),
     en: {
@@ -88,10 +106,14 @@ export async function createQuestionAction(
   if (!bn.ok) return { error: bn.error };
 
   const data = parsed.data;
+  const taxErr = await taxonomyError(data.examId, data.subjectId, data.topicId);
+  if (taxErr) return { error: taxErr };
+
   await prisma.question.create({
     data: {
       examId: data.examId,
       subjectId: data.subjectId || null,
+      topicId: data.topicId || null,
       correctOption: data.correctOption,
       difficulty: data.difficulty,
       texts: {
@@ -105,6 +127,79 @@ export async function createQuestionAction(
 
   revalidatePath("/admin/questions");
   return { success: "Question added." };
+}
+
+export async function updateQuestionAction(
+  _prev: AdminState,
+  formData: FormData
+): Promise<AdminState> {
+  await requireAdmin();
+
+  const id = String(formData.get("id") ?? "");
+  if (!id) return { error: "Missing question id." };
+
+  const existing = await prisma.question.findUnique({ where: { id } });
+  if (!existing) return { error: "Question not found." };
+
+  const parsed = questionSchema.safeParse({
+    examId: formData.get("examId"),
+    subjectId: (formData.get("subjectId") as string) || undefined,
+    topicId: (formData.get("topicId") as string) || undefined,
+    correctOption: formData.get("correctOption"),
+    difficulty: formData.get("difficulty"),
+    en: {
+      stem: formData.get("body"),
+      optionA: formData.get("optionA"),
+      optionB: formData.get("optionB"),
+      optionC: formData.get("optionC"),
+      optionD: formData.get("optionD"),
+      explanation: formData.get("explanation"),
+    },
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.errors[0]?.message ?? "Please check all fields." };
+  }
+
+  const bn = parseBengali(formData);
+  if (!bn.ok) return { error: bn.error };
+
+  const data = parsed.data;
+
+  const taxErr = await taxonomyError(data.examId, data.subjectId, data.topicId);
+  if (taxErr) return { error: taxErr };
+
+  await prisma.question.update({
+    where: { id },
+    data: {
+      examId: data.examId,
+      subjectId: data.subjectId || null,
+      topicId: data.topicId || null,
+      correctOption: data.correctOption,
+      difficulty: data.difficulty,
+    },
+  });
+
+  // English text is always present (seeded/migrated); upsert keeps ids stable.
+  await prisma.questionText.upsert({
+    where: { questionId_lang: { questionId: id, lang: "en" } },
+    create: { questionId: id, lang: "en", ...data.en },
+    update: { ...data.en },
+  });
+
+  // A Bengali row is only written when every field is filled; an empty form
+  // leaves any existing translation untouched.
+  if (bn.text) {
+    await prisma.questionText.upsert({
+      where: { questionId_lang: { questionId: id, lang: "bn" } },
+      create: { questionId: id, lang: "bn", ...bn.text },
+      update: { ...bn.text },
+    });
+  }
+
+  revalidatePath("/admin/questions");
+  revalidatePath(`/admin/questions/${id}/edit`);
+  return { success: "Question updated." };
 }
 
 export async function deleteQuestionAction(formData: FormData) {
@@ -180,6 +275,7 @@ export async function deleteNoteAction(formData: FormData) {
 
 const testSchema = z.object({
   examId: z.string().min(1),
+  stageId: z.string().optional(),
   title: z.string().trim().min(3),
   description: z.string().trim().default(""),
   durationMinutes: z.coerce.number().min(1).max(300),
@@ -194,10 +290,11 @@ export async function createTestAction(
 
   const parsed = testSchema.safeParse({
     examId: formData.get("examId"),
+    stageId: (formData.get("stageId") as string) || undefined,
     title: formData.get("title"),
     description: formData.get("description") ?? "",
     durationMinutes: formData.get("durationMinutes"),
-    negativeMarking: formData.get("negativeMarking") ?? 0.25,
+    negativeMarking: formData.get("negativeMarking") ?? 0,
   });
 
   if (!parsed.success) {
@@ -205,6 +302,22 @@ export async function createTestAction(
   }
 
   const data = parsed.data;
+
+  // When created from a stage, inherit its duration and negative marking
+  // (overriding whatever the form posted) so pattern numbers stay exact.
+  let durationMinutes = data.durationMinutes;
+  let negativeMarking = data.negativeMarking;
+  let marksPerQuestion = 1;
+  if (data.stageId) {
+    const stage = await prisma.examStage.findUnique({ where: { id: data.stageId } });
+    if (!stage || stage.examId !== data.examId) {
+      return { error: "Selected stage does not belong to this exam." };
+    }
+    durationMinutes = stage.durationMinutes;
+    negativeMarking = stage.negativeMarking;
+    marksPerQuestion = stage.marksPerQuestion;
+  }
+
   const questionIds = formData.getAll("questionIds").map(String).filter(Boolean);
   if (questionIds.length === 0) {
     return { error: "Select at least one question for the test." };
@@ -215,8 +328,9 @@ export async function createTestAction(
       examId: data.examId,
       title: data.title,
       description: data.description,
-      durationMinutes: data.durationMinutes,
-      negativeMarking: data.negativeMarking,
+      durationMinutes,
+      marksPerQuestion,
+      negativeMarking,
     },
   });
 

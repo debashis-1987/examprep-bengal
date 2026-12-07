@@ -15,6 +15,8 @@ export async function getExamBySlug(slug: string) {
     where: { slug },
     include: {
       subjects: { orderBy: { name: "asc" } },
+      topics: { orderBy: [{ path: "asc" }] },
+      stages: { orderBy: { name: "asc" } },
       tests: {
         where: { published: true },
         orderBy: { createdAt: "asc" },

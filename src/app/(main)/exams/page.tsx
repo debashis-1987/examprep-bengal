@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getExamCards } from "@/lib/queries";
 import { Badge, SectionHeading } from "@/components/ui";
-import { CATEGORY_LABEL } from "@/lib/utils";
+import { CATEGORY_LABEL, categoryTone } from "@/lib/utils";
 
 export const metadata = { title: "Exams" };
 
@@ -18,8 +18,7 @@ export default async function ExamsPage() {
 
       <div className="mt-9 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         {exams.map((exam) => {
-          const tone =
-            exam.category === "BANKING" ? "amber" : exam.category === "SSC" ? "emerald" : "brand";
+          const tone = categoryTone(exam.category);
           return (
             <Link
               key={exam.id}

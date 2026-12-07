@@ -9,6 +9,7 @@ type Exam = {
   id: string;
   shortName: string;
   subjects: { id: string; name: string }[];
+  topics: { id: string; nameEn: string; path: string }[];
 };
 
 const initial: AdminState = {};
@@ -65,6 +66,15 @@ export function QuestionForm({ exams }: { exams: Exam[] }) {
             <option value="">General</option>
             {selectedExam?.subjects.map((s) => (
               <option key={s.id} value={s.id}>{s.name}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="label">Topic</label>
+          <select name="topicId" className="input">
+            <option value="">None</option>
+            {selectedExam?.topics.map((t) => (
+              <option key={t.id} value={t.id}>{t.nameEn}</option>
             ))}
           </select>
         </div>

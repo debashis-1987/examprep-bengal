@@ -13,7 +13,10 @@ export const metadata = { title: "Admin · Tests" };
 export default async function AdminTestsPage() {
   await requireAdminPage();
   const [exams, questions, tests] = await Promise.all([
-    prisma.exam.findMany({ orderBy: { createdAt: "asc" } }),
+    prisma.exam.findMany({
+      orderBy: { createdAt: "asc" },
+      include: { stages: { orderBy: { name: "asc" } } },
+    }),
     prisma.question.findMany({
       orderBy: { createdAt: "desc" },
       include: {
@@ -38,7 +41,17 @@ export default async function AdminTestsPage() {
 
       <div className="mt-6">
         <TestForm
-          exams={exams.map((e) => ({ id: e.id, shortName: e.shortName }))}
+          exams={exams.map((e) => ({
+            id: e.id,
+            shortName: e.shortName,
+            stages: e.stages.map((s) => ({
+              id: s.id,
+              name: s.name,
+              durationMinutes: s.durationMinutes,
+              negativeMarking: s.negativeMarking,
+              totalQuestions: s.totalQuestions,
+            })),
+          }))}
           questions={questions.map((q) => ({
             id: q.id,
             body: pickText(q, "en")?.stem ?? "",
