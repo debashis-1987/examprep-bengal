@@ -29,7 +29,7 @@ export function TestForm({ exams, questions }: { exams: Exam[]; questions: Quest
   const [stageId, setStageId] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [duration, setDuration] = useState("60");
-  const [negativeMarking, setNegativeMarking] = useState("0.25");
+  const [negativeMarking, setNegativeMarking] = useState("0");
 
   useEffect(() => {
     if (state.success) {

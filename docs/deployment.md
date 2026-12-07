@@ -14,6 +14,10 @@
 npm install
 cp .env.example .env
 npx prisma migrate deploy   # applies 0_init -> 1_add_question_text -> 2_drop_question_text_columns
+# Migrations must be applied with `prisma migrate deploy` (or `migrate dev` locally) and never by
+# piping migration.sql into sqlite3 by hand: the table rebuild uses `PRAGMA foreign_keys=OFF`, which
+# is a no-op inside a manual transaction, so child rows (QuestionText, TestQuestion, Answer) can be
+# cascade-deleted. Prisma applies each migration outside a transaction for exactly this reason.
 # If this database was created earlier with `prisma db push`, baseline it first:
 #   npx prisma migrate resolve --applied 0_init && npx prisma migrate deploy
 npm run db:seed          # optional: demo content
@@ -65,6 +69,10 @@ RUN npx prisma generate && npm run build
 ENV NODE_ENV=production
 EXPOSE 3000
 CMD ["sh", "-c", "npx prisma migrate deploy   # applies 0_init -> 1_add_question_text -> 2_drop_question_text_columns
+# Migrations must be applied with `prisma migrate deploy` (or `migrate dev` locally) and never by
+# piping migration.sql into sqlite3 by hand: the table rebuild uses `PRAGMA foreign_keys=OFF`, which
+# is a no-op inside a manual transaction, so child rows (QuestionText, TestQuestion, Answer) can be
+# cascade-deleted. Prisma applies each migration outside a transaction for exactly this reason.
 # If this database was created earlier with `prisma db push`, baseline it first:
 #   npx prisma migrate resolve --applied 0_init && npx prisma migrate deploy && npm run start"]
 ```

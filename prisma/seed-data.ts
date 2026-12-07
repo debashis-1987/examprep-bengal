@@ -805,7 +805,7 @@ Public sector, private sector, regional rural banks, cooperative banks, small fi
         durationMinutes: 90,
         totalQuestions: 100,
         marksPerQuestion: 1,
-        negativeMarking: 1 / 3,
+        negativeMarking: 0.3333,
         sections: [
           { name: "Maths", questions: 30 },
           { name: "Reasoning", questions: 30 },
@@ -921,7 +921,7 @@ Questions on the Railway Board, first train, and zones are frequent in NTPC GA.`
         durationMinutes: 90,
         totalQuestions: 100,
         marksPerQuestion: 1,
-        negativeMarking: 1 / 3,
+        negativeMarking: 0.3333,
         sections: [
           { name: "GenSci", questions: 25 },
           { name: "Maths", questions: 25 },
@@ -1037,7 +1037,7 @@ Questions on the Railway Board, first train, and zones are frequent in NTPC GA.`
         durationMinutes: 60,
         totalQuestions: 75,
         marksPerQuestion: 1,
-        negativeMarking: 1 / 3,
+        negativeMarking: 0.3333,
         sections: [
           { name: "Maths", questions: 20 },
           { name: "Reasoning", questions: 25 },

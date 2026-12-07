@@ -60,6 +60,22 @@ function parseBengali(formData: FormData) {
   return { ok: true as const, text: parsed.data };
 }
 
+
+/** A question must not point at a Subject/Topic that belongs to another exam. */
+async function taxonomyError(examId: string, subjectId?: string, topicId?: string) {
+  if (subjectId) {
+    const ok = await prisma.subject.count({ where: { id: subjectId, examId } });
+    if (!ok) return "That subject does not belong to the selected exam.";
+  }
+  if (topicId) {
+    const ok = await prisma.topic.count({
+      where: { id: topicId, OR: [{ examId }, { examId: null }] },
+    });
+    if (!ok) return "That topic does not belong to the selected exam.";
+  }
+  return null;
+}
+
 export async function createQuestionAction(
   _prev: AdminState,
   formData: FormData
@@ -90,6 +106,9 @@ export async function createQuestionAction(
   if (!bn.ok) return { error: bn.error };
 
   const data = parsed.data;
+  const taxErr = await taxonomyError(data.examId, data.subjectId, data.topicId);
+  if (taxErr) return { error: taxErr };
+
   await prisma.question.create({
     data: {
       examId: data.examId,
@@ -146,6 +165,9 @@ export async function updateQuestionAction(
   if (!bn.ok) return { error: bn.error };
 
   const data = parsed.data;
+
+  const taxErr = await taxonomyError(data.examId, data.subjectId, data.topicId);
+  if (taxErr) return { error: taxErr };
 
   await prisma.question.update({
     where: { id },
@@ -272,7 +294,7 @@ export async function createTestAction(
     title: formData.get("title"),
     description: formData.get("description") ?? "",
     durationMinutes: formData.get("durationMinutes"),
-    negativeMarking: formData.get("negativeMarking") ?? 0.25,
+    negativeMarking: formData.get("negativeMarking") ?? 0,
   });
 
   if (!parsed.success) {
