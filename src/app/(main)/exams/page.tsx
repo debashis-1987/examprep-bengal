@@ -5,6 +5,12 @@ import { CATEGORY_LABEL, categoryTone } from "@/lib/utils";
 
 export const metadata = { title: "Exams" };
 
+// Render at request time. The catalog is data-driven and cached at the data
+// layer (tag "exams"), so we never prerender it against a build-time database —
+// that is what lets `next build` succeed on an empty DB / inside Docker where
+// no database exists yet.
+export const dynamic = "force-dynamic";
+
 export default async function ExamsPage() {
   const exams = await getExamCards();
 

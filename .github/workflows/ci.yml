@@ -1,0 +1,177 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main, "feat/**"]
+  pull_request:
+    branches: [master, main]
+
+# Cancel superseded runs on the same ref.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-verify:
+    name: Build & verify (SQLite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      # The mandated verification loop runs against SQLite, from an empty DB.
+      DATABASE_PROVIDER: sqlite
+      DATABASE_URL: "file:./dev.db"
+      NODE_ENV: development
+      IMPORT_TOKEN: ci-import-token
+      IMPORT_TOKEN_LABEL: ci
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Cache node_modules
+        id: nm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: nm-${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            nm-${{ runner.os }}-node22-
+
+      - name: Install dependencies
+        if: steps.nm-cache.outputs.cache-hit != 'true'
+        run: npm ci
+
+      - name: Prisma generate
+        run: npx prisma generate
+
+      - name: Apply migrations from an empty database
+        run: npx prisma migrate deploy
+
+      - name: Seed
+        run: npm run db:seed
+
+      - name: Build
+        run: npm run build
+
+      - name: Start server
+        run: |
+          npx next start -p 3210 > server.log 2>&1 &
+          echo $! > server.pid
+          # Wait for /api/health to report 200 (db up), up to ~60s.
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3210/api/health || true)
+            if [ "$code" = "200" ]; then echo "server healthy"; break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3210/api/health
+
+      - name: Run verification suite
+        run: VERIFY_BASE_URL=http://127.0.0.1:3210 npx tsx scripts/verify.ts
+
+      - name: Stop server
+        if: always()
+        run: |
+          if [ -f server.pid ]; then kill "$(cat server.pid)" 2>/dev/null || true; fi
+
+      - name: Upload server log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-log
+          path: server.log
+          if-no-files-found: ignore
+
+  build-empty-db:
+    # Regression guard for the deploy-breaking P2021 prerender bug: `next build`
+    # must succeed with NO database at all.
+    name: Build with empty database
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_PROVIDER: sqlite
+      DATABASE_URL: "file:./does-not-exist.db"
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Cache node_modules
+        id: nm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: nm-${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            nm-${{ runner.os }}-node22-
+
+      - name: Install dependencies
+        if: steps.nm-cache.outputs.cache-hit != 'true'
+        run: npm ci
+
+      - name: Build against an empty database
+        run: npm run build
+
+  postgres-verify:
+    name: Build & verify (PostgreSQL 16)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: examportal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      # Production provider: exercises prisma/postgres/schema.prisma + its own migration set.
+      DATABASE_PROVIDER: postgresql
+      DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/examportal?schema=public"
+      NODE_ENV: development
+      IMPORT_TOKEN: ci-import-token-0123456789abcdef
+      IMPORT_TOKEN_LABEL: ci-postgres
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Prisma generate (postgres schema)
+        run: node scripts/prisma.mjs generate
+      - name: Apply Postgres migrations from an empty database
+        run: node scripts/prisma.mjs migrate deploy
+      - name: Seed
+        run: npm run db:seed
+      - name: Build
+        run: npm run build
+      - name: Start and verify
+        run: |
+          npx next start -p 3211 > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:3211/api/health && break
+            sleep 2
+          done
+          VERIFY_BASE_URL=http://127.0.0.1:3211 npm run verify
+      - name: Server log on failure
+        if: failure()
+        run: cat server.log || true

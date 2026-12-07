@@ -4,6 +4,10 @@ import { getCurrentUser } from "@/lib/auth";
 import { Badge, SectionHeading } from "@/components/ui";
 import { CATEGORY_LABEL, categoryTone } from "@/lib/utils";
 
+// Home reads session + catalogue, so it is always rendered per request; this
+// also keeps `next build` from touching the database on a fresh clone.
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   const [exams, user] = await Promise.all([getExamCards(), getCurrentUser()]);
   const totalQuestions = exams.reduce((s, e) => s + e._count.questions, 0);

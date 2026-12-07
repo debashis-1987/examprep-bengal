@@ -22,8 +22,9 @@ const config: Config = {
           100: "#eceef2",
           200: "#d5dae3",
           300: "#b1bacb",
-          400: "#8795ac",
-          500: "#677693",
+          // 400/500 darkened to meet WCAG AA (4.5:1) on white and ink-50.
+          400: "#626f88",
+          500: "#636f8a",
           600: "#525f7a",
           700: "#434e64",
           800: "#3a4354",

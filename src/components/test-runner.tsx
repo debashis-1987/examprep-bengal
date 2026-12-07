@@ -70,6 +70,8 @@ export function TestRunner({
   );
   const pendingRef = useRef<Record<string, AnswerState>>({});
   const inflightRef = useRef<Record<string, Promise<void>>>({});
+  // Refs to the four option buttons for roving-tabindex keyboard navigation.
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const current = questions[index];
 
@@ -231,6 +233,24 @@ export function TestRunner({
     });
   };
 
+  // Arrow keys / Home / End move focus between the four options (WAI-ARIA radio
+  // pattern) and select the newly focused option. Space/Enter also select.
+  const handleOptionKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    letter: number
+  ) => {
+    if (timeUp) return;
+    let next = letter;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") next = (letter + 1) % 4;
+    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") next = (letter + 3) % 4;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = 3;
+    else return;
+    e.preventDefault();
+    select(OPTION_KEYS[next]);
+    optionRefs.current[next]?.focus();
+  };
+
   const goTo = (i: number) => {
     commitVisibleTime(current.id);
     setIndex(Math.max(0, Math.min(questions.length - 1, i)));
@@ -238,6 +258,16 @@ export function TestRunner({
   };
 
   const lowTime = remaining <= 60;
+
+  // Coarse, polite announcements: 10 min, 5 min, 1 min, time up. Kept out of the
+  // per-second tick so assistive tech isn't flooded.
+  const announcement = useMemo(() => {
+    if (timeUp || remaining <= 0) return "Time is up. Your test is being submitted.";
+    if (remaining <= 60) return "One minute remaining.";
+    if (remaining <= 300 && remaining > 299) return "Five minutes remaining.";
+    if (remaining <= 600 && remaining > 599) return "Ten minutes remaining.";
+    return "";
+  }, [remaining, timeUp]);
 
   const currentSave = timeUp ? "idle" : saveState[current.id] ?? "idle";
 
@@ -256,12 +286,18 @@ export function TestRunner({
                 (lowTime ? "bg-rose-50 text-rose-600" : "bg-ink-100 text-ink-800")
               }
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
                 <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
                 <path d="M12 7.5V12l3 2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
               </svg>
+              <span className="sr-only">Time remaining</span>
               {formatDuration(remaining)}
             </div>
+            {/* Timer is announced politely at coarse milestones only (not every
+                second) so screen readers aren't spammed. */}
+            <span className="sr-only" role="timer" aria-live="polite" aria-atomic="true">
+              {announcement}
+            </span>
             <button
               type="button"
               onClick={() => setConfirmSubmit(true)}
@@ -325,15 +361,27 @@ export function TestRunner({
               />
             ) : null}
 
-            <div className="mt-5 space-y-2.5">
-              {OPTION_KEYS.map((key) => {
+            <div
+              className="mt-5 space-y-2.5"
+              role="radiogroup"
+              aria-label={`Options for question ${index + 1}`}
+            >
+              {OPTION_KEYS.map((key, i) => {
                 const selected = answers[current.id]?.selected === key;
+                const letter = key.charCodeAt(0) - 65; // A=0
                 return (
                   <button
                     key={key}
+                    ref={(el) => {
+                      optionRefs.current[letter] = el;
+                    }}
                     type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    tabIndex={selected || (answers[current.id]?.selected == null && i === 0) ? 0 : -1}
                     disabled={timeUp}
                     onClick={() => select(key)}
+                    onKeyDown={(e) => handleOptionKeyDown(e, letter)}
                     className={
                       "flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition disabled:opacity-60 " +
                       (selected
@@ -419,6 +467,8 @@ export function TestRunner({
                       key={q.id}
                       type="button"
                       onClick={() => goTo(i)}
+                      aria-current={isCurrent ? "true" : undefined}
+                      aria-label={`Question ${i + 1}${answered ? ", answered" : ""}${marked ? ", marked for review" : ""}${isCurrent ? ", current" : ""}`}
                       className={
                         "relative grid h-9 w-9 place-items-center rounded-lg border text-xs font-bold transition " +
                         cls +

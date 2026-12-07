@@ -26,6 +26,11 @@ type LegacyQuestionRow = {
 };
 
 async function legacyColumnsExist(prisma: PrismaClient) {
+  if (process.env.DATABASE_PROVIDER === "postgresql") {
+    // On Postgres the baseline schema is created fresh (no pre-bilingual
+    // `body` column ever existed), so there is nothing to backfill.
+    return false;
+  }
   const cols = await prisma.$queryRawUnsafe<Array<{ name: string }>>(
     "PRAGMA table_info(Question)"
   );

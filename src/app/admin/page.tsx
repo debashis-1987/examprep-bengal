@@ -20,7 +20,14 @@ export default async function AdminOverviewPage() {
     ]);
 
   const exams = await prisma.exam.findMany({
-    include: { _count: { select: { questions: true, tests: true, notes: true } } },
+    select: {
+      id: true,
+      slug: true,
+      shortName: true,
+      name: true,
+      _count: { select: { questions: true, tests: true, notes: true } },
+    },
+    take: 100,
     orderBy: { createdAt: "asc" },
   });
 

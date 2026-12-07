@@ -25,6 +25,7 @@ export default async function ResultPage({ params }: { params: { id: string } })
   const bookmarks = await prisma.bookmark.findMany({
     where: { userId: user.id, questionId: { in: questionIds } },
     select: { questionId: true },
+    take: questionIds.length,
   });
   const bookmarkedIds = new Set(bookmarks.map((b) => b.questionId));
   const pct = attempt.maxScore ? Math.round((attempt.score / attempt.maxScore) * 100) : 0;

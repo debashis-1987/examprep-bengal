@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import {
   correctOption,
@@ -285,6 +286,8 @@ export async function POST(request: Request) {
       skipped: skipped.length,
     },
   });
+
+  if (toInsert.length > 0) revalidateTag("exams");
 
   return NextResponse.json({ inserted: toInsert.length, skipped, errors: [] });
 }
