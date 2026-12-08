@@ -11,6 +11,7 @@ const nav = [
   { href: "/admin/notes", label: "Notes" },
   { href: "/admin/reports", label: "Reports" },
   { href: "/admin/current-affairs", label: "Current affairs" },
+  { href: "/admin/audit", label: "Audit log" },
 ];
 
 export default async function AdminLayout({
