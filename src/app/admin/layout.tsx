@@ -10,6 +10,7 @@ const nav = [
   { href: "/admin/tests", label: "Mock tests" },
   { href: "/admin/notes", label: "Notes" },
   { href: "/admin/reports", label: "Reports" },
+  { href: "/admin/current-affairs", label: "Current affairs" },
 ];
 
 export default async function AdminLayout({
