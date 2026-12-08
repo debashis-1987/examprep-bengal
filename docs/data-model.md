@@ -259,6 +259,35 @@ Audit/rate-limit row written on every login attempt (success or failure).
 
 Indexed on `[email, ip, createdAt]`. Used to throttle after 5 failures per email+IP in 15 minutes; cleared on a successful login.
 
+## Translating missing Bengali texts
+
+The seed only creates English `QuestionText` rows, and the runner falls back to English when a `bn` row is missing — so Bengali users silently see English until the rows exist. `scripts/translate-texts.ts` fills that gap by translating the English row (stem + four options + explanation) with the Command Code OpenAI-compatible endpoint and upserting one `bn` row per question.
+
+```bash
+npm run texts:translate -- --dry-run                 # show the plan, no API calls, no writes
+npm run texts:translate -- --exam wbpsc-wbcs --limit 3
+npm run texts:translate -- --batch 5                 # 5 questions per request (default 10, max 25)
+npm run texts:translate -- --force                   # re-translate rows that already have bn
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--batch <n>` | Questions per API request. Default `10`, capped at `25`. |
+| `--limit <n>` | Process at most `n` candidate questions (applied after the skip filter). |
+| `--exam <slug>` | Restrict to one exam, e.g. `wbpsc-wbcs`, `rrb-group-d`. |
+| `--force` | Also re-translate questions that already have a `bn` row (upsert overwrites). |
+| `--dry-run` | Print what would be translated. No API calls, no writes, no key needed. |
+
+Environment: `CMD_API_KEY` (falling back to `/opt/data/.env` — never logged or committed) and `TRANSLATE_MODEL` (default `deepseek/deepseek-v4.1-flash`).
+
+Behaviour worth knowing:
+
+- **Idempotent.** Questions with a `bn` row are excluded unless `--force`; re-running after a partial failure only redoes the remaining questions.
+- **All-or-nothing per row.** A reply is written only if every field is present and non-empty, the stem is at least 40% Bengali codepoints (same check on options/explanations that carry real prose), numbers, currency, `$…$` formulas and symbols like `₹ / × / √ / π` appear verbatim, and all four options survive distinct.
+- **Retries.** A batch is retried up to 3 times with exponential backoff, retrying only the rows that failed validation; rows that still fail are skipped and the run continues.
+- **Writes.** One `upsert` on `(questionId, lang)` per validated row, inside a transaction per batch, so a crash mid-batch leaves no half-written batch.
+- **Exit code.** `0` when everything succeeded, `1` if any question failed after retries — cron/CI notices while the successful rows stay committed. The last stdout line is machine-readable: `{"translated":N,"skipped":N,"failed":N}`.
+
 ## Cascade behaviour
 
 Deleting an Exam cascades to its Subjects, Questions, Tests, and Notes. Deleting a Test cascades its TestQuestions and TestAttempts. Deleting a User cascades Sessions, Attempts, and Bookmarks. Deleting a Subject sets `subjectId` to null on Questions and Notes so content is preserved.

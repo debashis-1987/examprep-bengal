@@ -32,17 +32,21 @@ export default async function LoginPage() {
         </div>
       </div>
 
-      <div className="mt-4 rounded-xl border border-dashed border-ink-200 bg-white/60 px-4 py-3 text-xs text-ink-500">
-        <p {...L} className={cn(L.className, "font-semibold text-ink-600")}>
-          {t(lang, "login.demoAccounts")}
-        </p>
-        <p {...L} className={cn(L.className, "mt-1")}>
-          {t(lang, "login.demoStudent")}
-        </p>
-        <p {...L} className={L.className}>
-          {t(lang, "login.demoAdmin")}
-        </p>
-      </div>
+      {/* Demo credentials are development-only. Printing them on a public deployment handed
+          every visitor an admin login (PR #11 removed the passwords); the block is bilingual. */}
+      {process.env.NODE_ENV !== "production" && process.env.SEED_DEMO === "1" ? (
+        <div className="mt-4 rounded-xl border border-dashed border-ink-200 bg-white/60 px-4 py-3 text-xs text-ink-500">
+          <p {...L} className={cn(L.className, "font-semibold text-ink-600")}>
+            {t(lang, "login.demoAccounts")}
+          </p>
+          <p {...L} className={cn(L.className, "mt-1")}>
+            {t(lang, "login.demoStudent")}
+          </p>
+          <p {...L} className={L.className}>
+            {t(lang, "login.demoAdmin")}
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }
