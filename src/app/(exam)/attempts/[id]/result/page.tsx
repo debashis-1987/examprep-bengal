@@ -10,6 +10,7 @@ import { t, tf } from "@/lib/ui-strings";
 import { Badge, ProgressBar } from "@/components/ui";
 import { BookmarkButton } from "@/components/bookmark-button";
 import { ReportQuestionButton } from "@/components/report-question-button";
+import { PrintButton } from "@/components/print-button";
 
 export function generateMetadata() {
   const lang = getLang();
@@ -111,6 +112,7 @@ export default async function ResultPage({ params }: { params: { id: string } })
               <Link href="/dashboard" className="btn-ghost">
                 {t(lang, "result.backToDashboard")}
               </Link>
+              <PrintButton lang={lang} />
             </div>
           </div>
         </div>
