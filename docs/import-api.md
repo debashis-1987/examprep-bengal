@@ -126,6 +126,10 @@ Rules, because a digest is presented to students as fact:
   without a source is rejected. `date` is `YYYY-MM-DD` when present.
 - `publishedAt` defaults to now. `readMinutes` is 1–30.
 - `caDigestSlug` must name the digest in this body or an existing `CA_DIGEST` note.
+- A batch may carry the digest alone (`questions` omitted or `[]`); `digest.examSlug` is resolved
+  independently of the questions' exams. A slug that already belongs to a non-digest note is
+  refused, and re-posting a question that another digest already links leaves it where it is
+  (reported in `skipped` as `question is linked to another digest`).
 - Any digest validation failure returns `400 {error, problems}` and **nothing** is written,
   questions included. Question validation failures behave as described above.
 

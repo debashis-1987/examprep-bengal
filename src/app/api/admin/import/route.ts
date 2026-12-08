@@ -56,10 +56,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Body must be valid JSON" }, { status: 400 });
   }
 
-  const questions = (body as { questions?: unknown } | null)?.questions;
+  const rawQuestions = (body as { questions?: unknown } | null)?.questions;
+  const hasDigest = (body as { digest?: unknown } | null)?.digest !== undefined;
+  // A digest can travel alone; questions are required only when there is no digest.
+  const questions = rawQuestions === undefined && hasDigest ? [] : rawQuestions;
   if (!Array.isArray(questions)) {
     return NextResponse.json(
-      { error: 'Body must be {"questions": [...]}' },
+      { error: 'Body must be {"questions": [...]} (and/or a "digest" object)' },
       { status: 400 }
     );
   }
@@ -77,6 +80,11 @@ export async function POST(request: Request) {
   for (const raw of questions) {
     const slug = (raw as { examSlug?: unknown } | null)?.examSlug;
     if (typeof slug === "string" && slug.trim()) examSlugs.add(slug.trim());
+  }
+  // A digest can be the only row in a batch, or target a different exam than its questions.
+  const bodyDigestSlug = (body as { digest?: { examSlug?: unknown } } | null)?.digest?.examSlug;
+  if (typeof bodyDigestSlug === "string" && bodyDigestSlug.trim()) {
+    examSlugs.add(bodyDigestSlug.trim());
   }
 
   const exams = await prisma.exam.findMany({
@@ -113,6 +121,17 @@ export async function POST(request: Request) {
       );
     }
     digest = parsed.digest;
+  }
+
+  if (digest) {
+    // A slug collision with an editorial note would silently rewrite it (titles, body and kind).
+    const clash = await prisma.note.findUnique({ where: { slug: digest.slug }, select: { kind: true } });
+    if (clash && clash.kind !== "CA_DIGEST") {
+      return NextResponse.json(
+        { error: "Invalid digest", problems: [`slug "${digest.slug}" already belongs to a ${clash.kind} note`] },
+        { status: 400 }
+      );
+    }
   }
 
   const errors: ImportIssue[] = [];
@@ -274,11 +293,14 @@ export async function POST(request: Request) {
 
   const skipped: ImportIssue[] = [];
   const toInsert: PreparedQuestion[] = [];
-  const duplicateLinks: { stemHash: string; caDigestSlug: string }[] = [];
+  const duplicateLinks: { index: number; stemHash: string; caDigestSlug: string }[] = [];
+  const alreadyLinked: ImportIssue[] = [];
   for (const p of prepared) {
     if (seen.has(p.stemHash)) {
       skipped.push({ index: p.index, reason: "duplicate stem" });
-      if (p.caDigestSlug) duplicateLinks.push({ stemHash: p.stemHash, caDigestSlug: p.caDigestSlug });
+      if (p.caDigestSlug) {
+        duplicateLinks.push({ index: p.index, stemHash: p.stemHash, caDigestSlug: p.caDigestSlug });
+      }
       continue;
     }
     seen.add(p.stemHash);
@@ -377,14 +399,18 @@ export async function POST(request: Request) {
         }
 
         // A question that already existed is re-linked rather than re-created, so a
-        // digest re-published later still shows its quiz.
+        // digest re-published later still shows its quiz. A question another digest already
+        // owns is left alone: moving it would empty that digest without a trace.
         for (const link of duplicateLinks) {
           const noteId = noteIdBySlug.get(link.caDigestSlug);
           if (!noteId) continue;
-          await tx.question.updateMany({
-            where: { stemHash: link.stemHash },
+          const moved = await tx.question.updateMany({
+            where: { stemHash: link.stemHash, caDigestId: null },
             data: { caDigestId: noteId },
           });
+          if (moved.count === 0) {
+            alreadyLinked.push({ index: link.index, reason: "question is linked to another digest" });
+          }
         }
       },
       { timeout: 30000 }
@@ -404,7 +430,7 @@ export async function POST(request: Request) {
 
   return NextResponse.json({
     inserted: toInsert.length,
-    skipped,
+    skipped: [...skipped, ...alreadyLinked],
     errors: [],
     digest: digest ? { slug: digest.slug, id: digestId } : null,
   });
