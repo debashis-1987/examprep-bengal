@@ -46,8 +46,8 @@ export async function migrateQuestionTexts(
     // English text row - otherwise text was dropped without being copied (e.g. someone ran
     // `prisma db push --accept-data-loss`). Never report success in that case.
     const missing = await prisma.$queryRawUnsafe<Array<{ c: bigint | number }>>(
-      `SELECT COUNT(*) AS c FROM Question q
-        WHERE NOT EXISTS (SELECT 1 FROM QuestionText t WHERE t.questionId = q.id AND t.lang = 'en')`
+      `SELECT COUNT(*) AS c FROM "Question" q
+        WHERE NOT EXISTS (SELECT 1 FROM "QuestionText" t WHERE t.questionId = q.id AND t.lang = 'en')`
     );
     const count = Number(missing?.[0]?.c ?? 0);
     if (count > 0) {
@@ -63,9 +63,9 @@ export async function migrateQuestionTexts(
 
   const rows = await prisma.$queryRawUnsafe<LegacyQuestionRow[]>(
     `SELECT q.id, q.body, q.optionA, q.optionB, q.optionC, q.optionD, q.explanation
-       FROM Question q
+       FROM "Question" q
       WHERE NOT EXISTS (
-        SELECT 1 FROM QuestionText t WHERE t.questionId = q.id AND t.lang = 'en'
+        SELECT 1 FROM "QuestionText" t WHERE t.questionId = q.id AND t.lang = 'en'
       )`
   );
 
