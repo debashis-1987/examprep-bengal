@@ -56,6 +56,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Body must be valid JSON" }, { status: 400 });
   }
 
+  // Ops hook: content changed by SQL (an exam hidden, a note fixed) needs the data cache
+  // dropped, and there is no admin UI for that. Same bearer token as the import.
+  if ((body as { revalidate?: unknown } | null)?.revalidate === true) {
+    revalidateTag("exams");
+    revalidateTag("notes");
+    return NextResponse.json({ revalidated: ["exams", "notes"] });
+  }
+
   const rawQuestions = (body as { questions?: unknown } | null)?.questions;
   const hasDigest = (body as { digest?: unknown } | null)?.digest !== undefined;
   // A digest can travel alone; questions are required only when there is no digest.

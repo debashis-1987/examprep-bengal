@@ -9,7 +9,7 @@ const BASE = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").repla
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [exams, notes, digests] = await Promise.all([
-    prisma.exam.findMany({ select: { slug: true }, take: 100 }),
+    prisma.exam.findMany({ where: { isActive: true }, select: { slug: true }, take: 100 }),
     prisma.note.findMany({
       where: { kind: "NOTE" },
       select: { slug: true, updatedAt: true },

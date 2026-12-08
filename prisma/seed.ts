@@ -55,6 +55,7 @@ async function main() {
       category: exam.category,
       description: exam.description,
       accent: exam.accent,
+      isActive: exam.isActive ?? true,
     };
     const createdExam = await prisma.exam.upsert({
       where: { slug: exam.slug },

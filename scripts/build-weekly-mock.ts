@@ -32,6 +32,7 @@ async function main() {
   console.log(`Building weekly mocks for ${isoYear}-W${isoWeek} …`);
 
   const exams = await prisma.exam.findMany({
+    where: { isActive: true },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,

@@ -17,6 +17,7 @@ export const NOTES_PAGE_SIZE = 12;
 export const getExamCards = unstable_cache(
   async () => {
     return prisma.exam.findMany({
+      where: { isActive: true },
       orderBy: { createdAt: "asc" },
       take: 100,
       select: {
@@ -51,8 +52,9 @@ export const getExamCards = unstable_cache(
 export const getExamBySlug = cache(
   unstable_cache(
     async (slug: string) => {
-      return prisma.exam.findUnique({
-        where: { slug },
+      return prisma.exam.findFirst({
+        // A hidden exam is not reachable by URL either - it must 404, not render.
+        where: { slug, isActive: true },
         select: {
           id: true,
           slug: true,

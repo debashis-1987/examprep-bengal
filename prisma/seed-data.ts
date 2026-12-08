@@ -62,6 +62,8 @@ export type SeedExam = {
   category: "PSC" | "SSC" | "BANKING" | "RAILWAY";
   description: string;
   accent: string;
+  /** false keeps the exam out of the public catalogue (seeded hidden, not deleted). */
+  isActive?: boolean;
   subjects: string[];
   topics?: SeedTopic[];
   stages?: SeedStage[];
@@ -76,6 +78,9 @@ export const seedExams: SeedExam[] = [
     name: "West Bengal Civil Service (WBCS)",
     shortName: "WBCS",
     category: "PSC",
+    // Owner decision (2026-12-08): WBCS is out of scope. Kept in the database, hidden
+    // from the catalogue, so old links and future revival do not need a rebuild.
+    isActive: false,
     description:
       "West Bengal Public Service Commission's flagship examination. Prepare for Prelims GS, aptitude, reasoning and English with exam-pattern mocks.",
     accent: "brand",
