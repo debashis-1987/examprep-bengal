@@ -59,14 +59,14 @@ export const UI_STRINGS = {
     bn: "© {year} ExamPrep Bengal. প্রতিযোগী পরীক্ষার্থীদের জন্য একটি প্রস্তুতি প্ল্যাটফর্ম।",
   },
   "footer.disclaimer": {
-    en: "Not affiliated with WBPSC, WBSSC or IBPS.",
-    bn: "WBPSC, WBSSC বা IBPS-এর সঙ্গে কোনোভাবে যুক্ত নয়।",
+    en: "Not affiliated with WBSSC or the Railway Recruitment Board.",
+    bn: "WBSSC বা রেলওয়ে রিক্রুটমেন্ট বোর্ডের সঙ্গে কোনোভাবে যুক্ত নয়।",
   },
 
   // ------------------------------------------------------------------ home
   "home.badge": { en: "Built for West Bengal aspirants", bn: "পশ্চিমবঙ্গের পরীক্ষার্থীদের জন্য তৈরি" },
   "home.heroPre": { en: "Prepare for", bn: "প্রস্তুতি নিন" },
-  "home.heroHighlight": { en: "WBSSC, Railway & Bank", bn: "WBSSC, রেলওয়ে ও ব্যাঙ্ক" },
+  "home.heroHighlight": { en: "WBSSC & Railway", bn: "WBSSC ও রেলওয়ে" },
   "home.heroPost": {
     en: "exams with real mock tests.",
     bn: "পরীক্ষার জন্য — আসল মক টেস্টের সঙ্গে।",
