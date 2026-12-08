@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { consumeToken } from "@/lib/email-tokens";
 import { createSession } from "@/lib/auth";
+import { siteOrigin } from "@/lib/mail";
 
 /**
  * Verifying an address signs the candidate in.
@@ -12,15 +13,19 @@ import { createSession } from "@/lib/auth";
  */
 export const dynamic = "force-dynamic";
 
+// The request URL inside the container is http://localhost:3000, so every redirect must be built
+// against the public origin instead — otherwise the candidate lands on a host that does not exist.
+const base = () => new URL(siteOrigin());
+
 export async function GET(request: NextRequest) {
   const token = request.nextUrl.searchParams.get("token") ?? "";
   if (!token) {
-    return NextResponse.redirect(new URL("/verify-email?bad=1", request.url));
+    return NextResponse.redirect(new URL("/verify-email?bad=1", base()));
   }
 
   const userId = await consumeToken(token, "VERIFY").catch(() => null);
   if (!userId) {
-    return NextResponse.redirect(new URL("/verify-email?bad=1", request.url));
+    return NextResponse.redirect(new URL("/verify-email?bad=1", base()));
   }
 
   await prisma.user.update({
@@ -29,5 +34,5 @@ export async function GET(request: NextRequest) {
   });
 
   await createSession(userId);
-  return NextResponse.redirect(new URL("/dashboard?verified=1", request.url));
+  return NextResponse.redirect(new URL("/dashboard?verified=1", base()));
 }
