@@ -134,7 +134,7 @@ export function TestForm({ exams, questions }: { exams: Exam[]; questions: Quest
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label">Title</label>
-          <input name="title" required className="input" placeholder="e.g. WBCS Prelims – Mock 2" />
+          <input name="title" required className="input" placeholder="e.g. WBSSC Group C – Mock 2" />
         </div>
         <div>
           <label className="label">Duration (minutes)</label>

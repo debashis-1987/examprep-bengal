@@ -5,11 +5,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "ExamPrep Bengal — WBCS, WBSSC & Bank Exam Preparation",
+    default: "ExamPrep Bengal — WBSSC, Railway & Bank Exam Preparation",
     template: "%s · ExamPrep Bengal",
   },
   description:
-    "A focused preparation portal for WBPSC (WBCS), WBSSC and IBPS bank exams — full-length mock tests, sectional practice, study notes and performance analytics.",
+    "A free preparation portal for WBSSC Group C & D, RRB NTPC / Group D / ALP and IBPS bank exams — full-length mock tests, sectional practice, study notes, daily current affairs and performance analytics.",
 };
 
 export default function RootLayout({

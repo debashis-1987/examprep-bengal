@@ -11,7 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [exams, notes, digests] = await Promise.all([
     prisma.exam.findMany({ where: { isActive: true }, select: { slug: true }, take: 100 }),
     prisma.note.findMany({
-      where: { kind: "NOTE" },
+      where: { kind: "NOTE", exam: { isActive: true } },
       select: { slug: true, updatedAt: true },
       take: 500,
     }),

@@ -36,7 +36,7 @@ export function Logo({ light = false }: { light?: boolean }) {
             light ? "text-white/60" : "text-ink-400"
           )}
         >
-          WBCS · WBSSC · Bank
+          WBSSC · Railway · IBPS
         </span>
       </span>
     </Link>

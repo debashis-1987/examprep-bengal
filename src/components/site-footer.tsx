@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { getExamCards } from "@/lib/queries";
 import { textLangProps, type Lang } from "@/lib/i18n";
 import { t, tf, type UiKey } from "@/lib/ui-strings";
 import { Logo } from "./logo";
 
-export function SiteFooter({ signedIn = false, lang }: { signedIn?: boolean; lang: Lang }) {
+export async function SiteFooter({ signedIn = false, lang }: { signedIn?: boolean; lang: Lang }) {
   const L = textLangProps(lang);
+  // Data-driven: a hardcoded track list kept advertising an exam the owner had hidden.
+  const tracks = (await getExamCards()).slice(0, 4);
   const headingClass = cn(
     L.className,
     "text-xs font-bold text-ink-400",
@@ -41,9 +44,17 @@ export function SiteFooter({ signedIn = false, lang }: { signedIn?: boolean; lan
             {t(lang, "footer.examTracks")}
           </p>
           <ul className="mt-4 space-y-2.5 text-sm text-ink-600">
-            <FooterLink href="/exams/wbpsc-wbcs" lang={lang} label="footer.wbcsPrelims" />
-            <FooterLink href="/exams/wbssc-ssc" lang={lang} label="footer.wbsscGroupCD" />
-            <FooterLink href="/exams/ibps-po" lang={lang} label="footer.ibpsPoClerk" />
+            {tracks.map((exam) => (
+              <li key={exam.id}>
+                <Link
+                  href={`/exams/${exam.slug}`}
+                  lang="en"
+                  className="hover:text-brand-700"
+                >
+                  {exam.shortName}
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
 

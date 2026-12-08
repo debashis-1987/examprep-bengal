@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Current affairs",
   description:
-    "Daily current-affairs digests for WBCS, WBSSC and bank exams — headlines, dates and linked quiz questions.",
+    "Daily current-affairs digests for WBSSC, Railway and bank exams — headlines, dates and linked quiz questions.",
   alternates: { types: { "application/rss+xml": "/current-affairs/rss.xml" } },
 };
 
