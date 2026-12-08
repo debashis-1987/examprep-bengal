@@ -230,6 +230,13 @@ model TestAttempt {
   wrong       Int      @default(0)
   unattempted Int      @default(0)
 
+  /// Rule snapshot taken when the attempt started. A later change to the test (a corrected
+  /// pattern, a different negative marking) must not rewrite how an old attempt was graded.
+  /// Nullable: attempts created before this existed fall back to the live test values.
+  ruleMarksPerQuestion Float?
+  ruleNegativeMarking  Float?
+  ruleDurationMinutes  Int?
+
   answers Answer[]
 
   // Dashboard/history: user's attempts newest-first; admin filters by test+status.

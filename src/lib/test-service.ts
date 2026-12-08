@@ -44,7 +44,7 @@ export async function saveAnswerToAttempt(input: SaveAnswerInput): Promise<SaveA
     isOwner: attempt.userId === input.userId,
     status: attempt.status,
     startedAt: attempt.startedAt,
-    durationMinutes: attempt.test.durationMinutes,
+    durationMinutes: attempt.ruleDurationMinutes ?? attempt.test.durationMinutes,
     testQuestionIds: attempt.test.questions.map((q) => q.questionId),
     questionId: input.questionId,
     selectedOption: input.selectedOption,
@@ -116,8 +116,10 @@ export async function submitAttempt(attemptId: string, userId: string): Promise<
   const result = scoreAttempt(
     questions,
     submitted,
-    attempt.test.marksPerQuestion,
-    attempt.test.negativeMarking
+    // Grade with the rule the attempt started under; fall back to the live test only for
+    // attempts created before the snapshot column existed.
+    attempt.ruleMarksPerQuestion ?? attempt.test.marksPerQuestion,
+    attempt.ruleNegativeMarking ?? attempt.test.negativeMarking
   );
 
   const updated = await prisma.$transaction((tx) =>
