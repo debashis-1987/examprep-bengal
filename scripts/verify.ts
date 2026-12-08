@@ -18,6 +18,7 @@ import { saveAnswerToAttempt, submitAttempt } from "../src/lib/test-service";
 import { INVALID_CREDENTIALS, authenticate } from "../src/lib/credentials";
 import { ensureDailyQuiz, ensureWeeklyMock } from "../src/lib/engagement";
 import { parseSections, resolveSectionSubject, appDayStart, isoWeekInfo } from "../src/lib/engagement-pure";
+import { loginDestination } from "../src/lib/auth-redirect";
 
 const BASE = process.env.VERIFY_BASE_URL ?? "http://localhost:3000";
 const prisma = new PrismaClient();
@@ -92,7 +93,19 @@ async function attemptLogin(email: string, password: string) {
   };
 }
 
+function checkLoginDestination() {
+  console.log("\n== XI. Post-login destination ==");
+  check("honours a plain relative path", loginDestination("/admin/questions", "STUDENT") === "/admin/questions");
+  check("student default is /dashboard", loginDestination(undefined, "STUDENT") === "/dashboard");
+  check("admin default is /admin", loginDestination(undefined, "ADMIN") === "/admin");
+  check("rejects protocol-relative //evil.example", loginDestination("//evil.example/x", "ADMIN") === "/admin");
+  check("rejects absolute URLs", loginDestination("https://evil.example", "ADMIN") === "/admin");
+  check("rejects backslash tricks", loginDestination("/\\\\evil.example", "ADMIN") === "/admin");
+  check("never loops back to /login", loginDestination("/login?next=/admin", "ADMIN") === "/admin");
+}
+
 async function main() {
+  checkLoginDestination();
   const student = await cookieFor("student@examprep.in");
   const admin = await cookieFor("admin@examprep.in");
   studentsUserId = student.user.id;
