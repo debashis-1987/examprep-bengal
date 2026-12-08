@@ -37,7 +37,7 @@ export const UI_STRINGS = {
 
   // ---------------------------------------------------------------- footer
   "footer.tagline": {
-    en: "Practice smarter for West Bengal civil service, staff selection and bank recruitment exams.",
+    en: "Practice smarter for WBSSC and Railway recruitment exams.",
     bn: "পশ্চিমবঙ্গের সিভিল সার্ভিস, স্টাফ সিলেকশন ও ব্যাঙ্ক নিয়োগ পরীক্ষার জন্য আরও স্মার্ট প্রস্তুতি।",
   },
   "footer.prepare": { en: "Prepare", bn: "প্রস্তুতি" },
@@ -114,8 +114,8 @@ export const UI_STRINGS = {
   },
   "home.feature4Title": { en: "Curated notes", bn: "বাছাই করা নোটস" },
   "home.feature4Body": {
-    en: "Short, revision-ready notes for polity, arithmetic, banking awareness and more.",
-    bn: "পলিটি, অঙ্ক, ব্যাঙ্কিং সচেতনতা-সহ বিভিন্ন বিষয়ের সংক্ষিপ্ত, রিভিশনের উপযোগী নোটস।",
+    en: "Short, revision-ready notes for polity, arithmetic, general awareness and more.",
+    bn: "পলিটি, অঙ্ক, সাধারণ জ্ঞান-সহ বিভিন্ন বিষয়ের সংক্ষিপ্ত, রিভিশনের উপযোগী নোটস।",
   },
   "home.ctaTitle": { en: "Your next attempt deserves a smarter mock.", bn: "আপনার পরবর্তী পরীক্ষার জন্য দরকার আরও স্মার্ট মক।" },
   "home.ctaBody": {
