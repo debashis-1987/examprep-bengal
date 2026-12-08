@@ -553,6 +553,12 @@ async function main() {
   );
 
   console.log("\n== R. saveAnswer rejects a foreign questionId ==");
+  // A partial unique index now allows only ONE open attempt per (user, test) — the real rule — so
+  // close whatever this user still has open for the timed test before opening a fresh one.
+  await prisma.testAttempt.updateMany({
+    where: { userId: student.user.id, testId: timedTest.id, status: "IN_PROGRESS" },
+    data: { status: "SUBMITTED", submittedAt: new Date() },
+  });
   const freshAttempt = await prisma.testAttempt.create({
     data: {
       userId: student.user.id,
