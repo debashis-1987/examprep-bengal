@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
+import { SYLLABUS } from "@/data/syllabus";
 
 // Generated at request time so it reflects the live catalogue and never
 // touches the database during `next build` on a fresh clone.
@@ -31,11 +32,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/notes`, changeFrequency: "weekly", priority: 0.7 },
   ];
 
-  const examUrls: MetadataRoute.Sitemap = exams.map((e) => ({
-    url: `${BASE}/exams/${e.slug}`,
-    changeFrequency: "weekly",
-    priority: 0.7,
-  }));
+  const examUrls: MetadataRoute.Sitemap = exams.flatMap((e) => [
+    {
+      url: `${BASE}/exams/${e.slug}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    },
+    // Syllabus pages are static data, so they exist for every active exam that has one.
+    ...(SYLLABUS[e.slug]
+      ? [
+          {
+            url: `${BASE}/exams/${e.slug}/syllabus`,
+            changeFrequency: "monthly" as const,
+            priority: 0.6,
+          },
+        ]
+      : []),
+  ]);
 
   const noteUrls: MetadataRoute.Sitemap = notes.map((n) => ({
     url: `${BASE}/notes/${n.slug}`,
