@@ -419,6 +419,18 @@ export function TestRunner({
               {current.stem}
             </p>
 
+            {current.alt ? (
+              <label className="mt-3 inline-flex items-center gap-2 rounded-lg bg-ink-50 px-2.5 py-1.5 text-[11px] font-medium text-ink-600">
+                <input
+                  type="checkbox"
+                  checked={showOther}
+                  onChange={(e) => setShowOther(e.target.checked)}
+                  className="h-3.5 w-3.5"
+                />
+                {t(uiLang, "runner.showOtherLanguage")}
+              </label>
+            ) : null}
+
             {showOther && current.alt ? (
               <div className="mt-3 rounded-xl border border-ink-100 bg-ink-50/60 p-3">
                 <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-ink-400">
@@ -583,18 +595,6 @@ export function TestRunner({
                 </span>
               </div>
 
-              {current.alt ? (
-                <label className="mt-3 flex items-center gap-2 text-xs font-medium text-ink-600">
-                  <input
-                    type="checkbox"
-                    checked={showOther}
-                    onChange={(e) => setShowOther(e.target.checked)}
-                    className="h-4 w-4"
-                  />
-                  {t(uiLang, "runner.showOtherLanguage")}
-                </label>
-              ) : null}
-
               <div className="mt-4 grid grid-cols-5 gap-2">
                 {questions.map((q, i) => {
                   const a = answers[q.id];
@@ -671,6 +671,16 @@ export function TestRunner({
                 {t(uiLang, "runner.submitTest")}
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                setShowPalette(false);
+                setConfirmSubmit(true);
+              }}
+              className="btn-primary mt-4 w-full lg:hidden"
+            >
+              {t(uiLang, "runner.submitTest")}
+            </button>
           </aside>
         </div>
       </div>
@@ -702,17 +712,18 @@ export function TestRunner({
         </button>
         <button
           type="button"
+          onClick={() => goTo(index + 1)}
+          disabled={index >= questions.length - 1}
+          className="btn-primary flex-1 disabled:opacity-40"
+        >
+          {t(uiLang, "runner.next")}
+        </button>
+        <button
+          type="button"
           onClick={() => setShowPalette((v) => !v)}
           className="btn-secondary flex-1"
         >
           {t(uiLang, "runner.palette")}
-        </button>
-        <button
-          type="button"
-          onClick={() => setConfirmSubmit(true)}
-          className="btn-primary flex-1"
-        >
-          {t(uiLang, "runner.submitTest")}
         </button>
       </div>
 

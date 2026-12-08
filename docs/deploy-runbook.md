@@ -86,6 +86,24 @@ certbot. After editing:
 nginx -t && systemctl reload nginx
 ```
 
+**The proxy must overwrite the client-IP headers** — the app's login throttle
+and the anonymous question reports both key on the IP, so a header a client can
+choose is worthless. The snippet (inside `server { ... }`, in the
+`location /` block):
+
+```nginx
+proxy_set_header X-Real-IP        $remote_addr;   # always overwrite, never $http_x_real_ip
+proxy_set_header X-Forwarded-For  $remote_addr;   # single hop: drop whatever the client sent
+proxy_set_header X-Forwarded-Proto https;
+proxy_set_header Host             $host;
+```
+
+`clientIp()` in `src/lib/client-ip.ts` reads `X-Real-IP` first, then the **last**
+`X-Forwarded-For` hop; with the two lines above there is only ever one hop. This
+is only safe together with the loopback-only `ports:` binding in
+`docker-compose.prod.yml` — if the container is reachable at `:3000` from
+outside, anyone can forge the header and the throttle is decorative.
+
 ---
 
 ## 2. Filesystem layout

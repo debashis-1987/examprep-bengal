@@ -53,7 +53,14 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** Small, text-first template — Bengali and English in one mail, readable on a cheap phone. */
+/**
+ * Small, text-first template — Bengali and English in one mail, readable on a cheap phone.
+ *
+ * The contract: every field is PLAIN TEXT. A single newline is a line break, a blank line starts a
+ * new paragraph. Nothing is trusted — each field is HTML-escaped before it reaches the markup, so a
+ * signup name of `<img onerror=...>` arrives as visible text — and the text/part is left raw, so a
+ * name with an apostrophe or an ampersand reads normally in a plain-text client.
+ */
 export function actionMail(input: {
   heading: string;
   body: string;
@@ -61,19 +68,24 @@ export function actionMail(input: {
   url: string;
   footer: string;
 }): { html: string; text: string } {
-  // Everything interpolated below can carry user input (a signup name, an email address), so it is
-  // escaped: an unescaped name is an HTML injection into a mail sent from our own domain.
-  const safe = (value: string) => escapeHtml(value);
+  const para = (value: string) =>
+    escapeHtml(value)
+      .split(/\n{2,}/)
+      .map((block) => block.replace(/\n/g, "<br/>"))
+      .join("<br/><br/>");
+
   const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#f6f7f9;font-family:system-ui,-apple-system,'Noto Sans Bengali',sans-serif;color:#16202c">
   <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e5e8ee;border-radius:14px;padding:28px">
     <p style="margin:0 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#7a8699">ExamPrep Bengal</p>
-    <h1 style="margin:0 0 12px;font-size:20px;line-height:1.35">${safe(input.heading)}</h1>
-    <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#3b4658">${safe(input.body)}</p>
-    <a href="${safe(input.url)}" style="display:inline-block;background:#1f6feb;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;font-size:15px">${safe(input.cta)}</a>
-    <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#7a8699;word-break:break-all">${safe(input.url)}</p>
-    <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#7a8699">${safe(input.footer)}</p>
+    <h1 style="margin:0 0 12px;font-size:20px;line-height:1.35">${para(input.heading)}</h1>
+    <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#3b4658">${para(input.body)}</p>
+    <a href="${escapeHtml(input.url)}" style="display:inline-block;background:#1f6feb;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;font-size:15px">${escapeHtml(input.cta)}</a>
+    <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#7a8699;word-break:break-all">${escapeHtml(input.url)}</p>
+    <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#7a8699">${para(input.footer)}</p>
   </div>
 </body></html>`;
-  const text = `${safe(input.heading)}\n\n${safe(input.body)}\n\n${input.cta}: ${input.url}\n\n${input.footer}`;
+
+  // Raw, unescaped: a plain-text client renders `&amp;` and `&#39;` literally, which looks broken.
+  const text = `${input.heading}\n\n${input.body}\n\n${input.cta}: ${input.url}\n\n${input.footer}`;
   return { html, text };
 }
