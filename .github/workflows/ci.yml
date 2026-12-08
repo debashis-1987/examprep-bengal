@@ -55,6 +55,11 @@ jobs:
         run: npx prisma migrate deploy
 
       - name: Seed
+        env:
+          # verify.ts logs in as student@examprep.in; demo accounts exist only when opted in
+          # (they were gated behind SEED_DEMO + a password after the public-backdoor fix).
+          SEED_DEMO: "1"
+          SEED_DEMO_PASSWORD: ci-demo-password-123
         run: npm run db:seed
 
       - name: Build
@@ -166,6 +171,11 @@ jobs:
       - name: Apply Postgres migrations from an empty database
         run: node scripts/prisma.mjs migrate deploy
       - name: Seed
+        env:
+          # verify.ts logs in as student@examprep.in; demo accounts exist only when opted in
+          # (they were gated behind SEED_DEMO + a password after the public-backdoor fix).
+          SEED_DEMO: "1"
+          SEED_DEMO_PASSWORD: ci-demo-password-123
         run: npm run db:seed
       - name: Build
         run: npm run build
