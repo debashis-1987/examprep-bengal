@@ -14,11 +14,28 @@ model User {
   passwordHash String
   role         String    @default("STUDENT") // STUDENT | ADMIN
   createdAt    DateTime  @default(now())
+  /// null until the address is proved by clicking the link we mailed.
+  emailVerifiedAt DateTime?
 
-  sessions  Session[]
-  attempts  TestAttempt[]
-  bookmarks Bookmark[]
-  streak    UserStreak?
+  sessions    Session[]
+  attempts    TestAttempt[]
+  bookmarks   Bookmark[]
+  streak      UserStreak?
+  emailTokens EmailToken[]
+}
+
+/// Single-use, hashed, expiring tokens for "verify email" and "reset password".
+model EmailToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // VERIFY | RESET
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, kind, createdAt])
 }
 
 model Session {

@@ -256,6 +256,46 @@ export const UI_STRINGS = {
     bn: "এই ইমেল দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট আছে।",
   },
   "auth.errInvalidCredentials": { en: "Invalid email or password.", bn: "ইমেল বা পাসওয়ার্ড ভুল।" },
+  "auth.forgotLink": { en: "Forgot password?", bn: "পাসওয়ার্ড ভুলে গেছেন?" },
+  "auth.forgotTitle": { en: "Reset your password", bn: "পাসওয়ার্ড রিসেট করুন" },
+  "auth.forgotSubtitle": {
+    en: "Enter the email you signed up with and we will mail you a link to set a new password.",
+    bn: "যে ইমেলে নিবন্ধন করেছিলেন সেটি লিখুন, আমরা নতুন পাসওয়ার্ড বসানোর লিংক পাঠাব।",
+  },
+  "auth.forgotSubmit": { en: "Send reset link", bn: "রিসেট লিংক পাঠান" },
+  "auth.resetTitle": { en: "Set a new password", bn: "নতুন পাসওয়ার্ড দিন" },
+  "auth.resetSubtitle": {
+    en: "Choose a password you have not used here before.",
+    bn: "এমন পাসওয়ার্ড দিন যা আগে ব্যবহার করেননি।",
+  },
+  "auth.resetSubmit": { en: "Save password", bn: "পাসওয়ার্ড সেভ করুন" },
+  "auth.newPassword": { en: "New password", bn: "নতুন পাসওয়ার্ড" },
+  "auth.mailSent": {
+    en: "If that address is registered, a link is on its way. Check the spam folder too.",
+    bn: "যদি ওই ঠিকানাটি নিবন্ধিত হয়, লিংক পাঠানো হয়েছে। স্প্যাম ফোল্ডারও দেখুন।",
+  },
+  "auth.mailFailed": {
+    en: "We could not send the mail just now. Please try again in a few minutes.",
+    bn: "এখন মেল পাঠানো গেল না। কয়েক মিনিট পরে আবার চেষ্টা করুন।",
+  },
+  "auth.mailAlreadyVerified": { en: "Your email is already verified.", bn: "আপনার ইমেল আগেই যাচাই হয়েছে।" },
+  "auth.errLinkExpired": {
+    en: "That link has expired or was already used. Request a new one.",
+    bn: "লিংকটির মেয়াদ শেষ বা আগেই ব্যবহৃত। নতুন লিংক চান।",
+  },
+  "auth.verifyTitle": { en: "Verifying your email", bn: "ইমেল যাচাই হচ্ছে" },
+  "auth.verifyOk": { en: "Email verified. You are all set.", bn: "ইমেল যাচাই হয়েছে। সব ঠিক আছে।" },
+  "auth.verifyBad": {
+    en: "This verification link is not valid any more. Sign in and ask for a new one.",
+    bn: "এই যাচাই লিংকটি আর কাজ করে না। লগ ইন করে নতুন লিংক চান।",
+  },
+  "auth.verifyBanner": {
+    en: "Verify your email so you can reset your password later.",
+    bn: "ইমেল যাচাই করুন, যাতে পরে পাসওয়ার্ড রিসেট করতে পারেন।",
+  },
+  "auth.verifyButton": { en: "Send verification mail", bn: "যাচাই মেল পাঠান" },
+  "auth.backToLogin": { en: "Back to log in", bn: "লগ ইনে ফিরুন" },
+  "auth.resetDone": { en: "Password changed. Please log in.", bn: "পাসওয়ার্ড বদলানো হয়েছে। লগ ইন করুন।" },
   "auth.errThrottled": {
     en: "Too many failed attempts. Please try again in 15 minutes.",
     bn: "অনেকবার ভুল চেষ্টা হয়েছে। ১৫ মিনিট পরে আবার চেষ্টা করুন।",
