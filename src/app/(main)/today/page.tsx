@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
+import { getLang } from "@/lib/lang";
 import { getStreak } from "@/lib/engagement";
 import { prisma } from "@/lib/prisma";
 import { getTodayQuizzes } from "@/lib/engagement-queries";
 import { Badge, EmptyState, SectionHeading } from "@/components/ui";
 import { StartTestButton } from "@/components/start-test-button";
+import { cn } from "@/lib/utils";
+import { textLangProps } from "@/lib/i18n";
+import { t, tf } from "@/lib/ui-strings";
 
 // Rendered per request: depends on the date, the session and live attempts.
 export const dynamic = "force-dynamic";
@@ -16,12 +20,14 @@ export const metadata = {
 
 export default async function TodayPage() {
   const user = await getCurrentUser();
+  const lang = getLang();
+  const L = textLangProps(lang);
   const [quizzes, streak] = await Promise.all([
     getTodayQuizzes(user?.id ?? null),
     user ? getStreak(prisma, user.id) : Promise.resolve(null),
   ]);
 
-  const today = new Date().toLocaleDateString("en-IN", {
+  const today = new Date().toLocaleDateString(lang === "bn" ? "bn-IN" : "en-IN", {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -32,8 +38,9 @@ export default async function TodayPage() {
     <div className="container-page py-10">
       <SectionHeading
         eyebrow={today}
-        title="Today's quiz"
-        description="Ten questions per exam, chosen automatically and never repeated. Two minutes a day keeps the streak alive."
+        title={t(lang, "today.title")}
+        description={t(lang, "today.description")}
+        lang={lang}
       />
 
       {streak && streak.currentDays > 0 ? (
@@ -43,16 +50,29 @@ export default async function TodayPage() {
               {streak.currentDays}
             </span>
             <div>
-              <p className="text-sm font-bold text-brand-800">
-                {streak.currentDays}-day streak — don’t break it
+              <p
+                {...L}
+                className={cn(L.className, "text-sm font-bold text-brand-800")}
+              >
+                {tf(lang, "today.streak", { days: streak.currentDays })}
               </p>
-              <p className="text-xs text-brand-900/60">
-                Personal best {streak.longestDays} day{streak.longestDays === 1 ? "" : "s"}
+              <p
+                {...L}
+                className={cn(L.className, "text-xs text-brand-900/60")}
+              >
+                {tf(lang, "today.personalBest", { days: streak.longestDays })}
               </p>
             </div>
           </div>
-          <Link href="/dashboard" className="text-sm font-semibold text-brand-700 hover:text-brand-800">
-            View dashboard →
+          <Link
+            href="/dashboard"
+            {...L}
+            className={cn(
+              L.className,
+              "text-sm font-semibold text-brand-700 hover:text-brand-800"
+            )}
+          >
+            {t(lang, "today.viewDashboard")}
           </Link>
         </div>
       ) : null}
@@ -60,9 +80,14 @@ export default async function TodayPage() {
       {quizzes.length === 0 ? (
         <div className="mt-9">
           <EmptyState
-            title="Today's quizzes aren't ready yet"
-            description="The daily quiz is generated automatically every morning. Check back shortly, or explore the exam catalogue in the meantime."
-            action={<Link href="/exams" className="btn-primary">Browse exams</Link>}
+            title={t(lang, "today.emptyTitle")}
+            description={t(lang, "today.emptyDescription")}
+            lang={lang}
+            action={
+              <Link href="/exams" {...L} className={cn(L.className, "btn-primary")}>
+                {t(lang, "today.emptyAction")}
+              </Link>
+            }
           />
         </div>
       ) : (
@@ -73,40 +98,68 @@ export default async function TodayPage() {
               <div key={exam.id} className="card flex flex-col p-6">
                 <div className="flex items-center justify-between">
                   <Badge tone="brand">{exam.shortName}</Badge>
-                  <span className="text-[11px] font-medium text-ink-400">
-                    {test.questionCount} Q · {test.durationMinutes} min
+                  <span
+                    {...L}
+                    className={cn(L.className, "text-[11px] font-medium text-ink-400")}
+                  >
+                    {tf(lang, "today.qDuration", {
+                      count: test.questionCount,
+                      minutes: test.durationMinutes,
+                    })}
                   </span>
                 </div>
                 <h3 className="mt-3 text-base font-bold leading-snug text-ink-900">{exam.name}</h3>
-                <p className="mt-1.5 flex-1 text-sm leading-relaxed text-ink-500">
+                <p
+                  {...L}
+                  className={cn(L.className, "mt-1.5 flex-1 text-sm leading-relaxed text-ink-500")}
+                >
                   {solved
-                    ? `You scored ${attempt.score}/${attempt.maxScore} in today's quiz.`
-                    : "One tap to start. Answers are explained after you submit."}
+                    ? tf(lang, "today.solvedScore", {
+                        score: attempt.score,
+                        max: attempt.maxScore,
+                      })
+                    : t(lang, "today.startHint")}
                 </p>
 
                 {yesterdayRank ? (
-                  <p className="mt-3 text-xs font-medium text-ink-500">
-                    Yesterday you ranked{" "}
-                    <span className="font-bold text-ink-900">#{yesterdayRank}</span> of{" "}
-                    {yesterdayAttempts} on this exam.
+                  <p
+                    {...L}
+                    className={cn(L.className, "mt-3 text-xs font-medium text-ink-500")}
+                  >
+                    {tf(lang, "today.yesterdayRank", {
+                      rank: yesterdayRank,
+                      total: yesterdayAttempts,
+                    })}
                   </p>
                 ) : null}
 
                 <div className="mt-4">
                   {solved ? (
                     <div className="flex gap-2">
-                      <Link href={`/attempts/${attempt.id}/result`} className="btn-secondary flex-1">
-                        Review result
+                      <Link
+                        href={`/attempts/${attempt.id}/result`}
+                        {...L}
+                        className={cn(L.className, "btn-secondary flex-1")}
+                      >
+                        {t(lang, "today.reviewResult")}
                       </Link>
-                      <Link href="/dashboard" className="btn-ghost">
-                        Dashboard
+                      <Link
+                        href="/dashboard"
+                        {...L}
+                        className={cn(L.className, "btn-ghost")}
+                      >
+                        {t(lang, "today.dashboard")}
                       </Link>
                     </div>
                   ) : user ? (
-                    <StartTestButton testId={test.id} />
+                    <StartTestButton testId={test.id} lang={lang} />
                   ) : (
-                    <Link href={`/login?next=/today`} className="btn-primary w-full">
-                      Log in to start
+                    <Link
+                      href={`/login?next=/today`}
+                      {...L}
+                      className={cn(L.className, "btn-primary w-full")}
+                    >
+                      {t(lang, "today.loginToStart")}
                     </Link>
                   )}
                 </div>
@@ -117,9 +170,11 @@ export default async function TodayPage() {
       )}
 
       {user ? (
-        <p className="mt-8 text-center text-xs text-ink-400">
-          Streaks count once per day when you submit a daily quiz or a weekly mock.
-          A new quiz is generated every morning.
+        <p
+          {...L}
+          className={cn(L.className, "mt-8 text-center text-xs text-ink-400")}
+        >
+          {t(lang, "today.footnote")}
         </p>
       ) : null}
     </div>

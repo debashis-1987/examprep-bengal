@@ -11,9 +11,9 @@ export function formatDuration(totalSeconds: number) {
   return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
 }
 
-export function formatDate(date: Date | string) {
+export function formatDate(date: Date | string, lang: "en" | "bn" = "en") {
   const d = typeof date === "string" ? new Date(date) : date;
-  return d.toLocaleDateString("en-IN", {
+  return d.toLocaleDateString(lang === "bn" ? "bn-IN" : "en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",

@@ -13,7 +13,7 @@ export default async function MainLayout({
     <div className="flex min-h-screen flex-col">
       <SiteHeader user={user} lang={lang} />
       <main className="flex-1">{children}</main>
-      <SiteFooter signedIn={Boolean(user)} />
+      <SiteFooter signedIn={Boolean(user)} lang={lang} />
     </div>
   );
 }

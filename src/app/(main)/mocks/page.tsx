@@ -5,6 +5,7 @@ import { Badge, EmptyState, SectionHeading } from "@/components/ui";
 import { StartTestButton } from "@/components/start-test-button";
 import { Countdown } from "@/components/countdown";
 import { formatDateTime } from "@/lib/utils";
+import { getLang } from "@/lib/lang";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ export const metadata = {
 
 export default async function MocksPage() {
   const user = await getCurrentUser();
+  const lang = getLang();
   const { cards, past } = await getWeeklyMocks(user?.id ?? null);
 
   return (
@@ -95,7 +97,7 @@ export default async function MocksPage() {
                       Review result
                     </Link>
                   ) : user ? (
-                    <StartTestButton testId={card.testId} />
+                    <StartTestButton testId={card.testId} lang={lang} />
                   ) : (
                     <Link href="/login?next=/mocks" className="btn-primary w-full">
                       Log in to start
