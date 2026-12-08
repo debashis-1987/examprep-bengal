@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getExamBySlug } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/auth";
 import { getLang } from "@/lib/lang";
@@ -17,7 +17,10 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 export default async function ExamDetailPage({ params }: { params: { slug: string } }) {
   const [exam, user] = await Promise.all([getExamBySlug(params.slug), getCurrentUser()]);
   const lang = getLang();
-  if (!exam) notFound();
+  // A hidden or unknown exam has no page. `redirect` rather than `notFound()`: the response
+  // shell has already flushed by the time data resolves, so notFound() answered 200 with an
+  // empty document (a soft 404 that search engines happily index).
+  if (!exam) redirect("/exams");
 
   const L = textLangProps(lang);
   const tone = categoryTone(exam.category);
