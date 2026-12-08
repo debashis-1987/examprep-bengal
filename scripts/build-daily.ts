@@ -30,6 +30,7 @@ async function main() {
   console.log(`Building daily quizzes for ${appDayKey(day)} …`);
 
   const exams = await prisma.exam.findMany({
+    where: { isActive: true },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,

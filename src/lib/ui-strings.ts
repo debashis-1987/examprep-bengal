@@ -66,7 +66,7 @@ export const UI_STRINGS = {
   // ------------------------------------------------------------------ home
   "home.badge": { en: "Built for West Bengal aspirants", bn: "পশ্চিমবঙ্গের পরীক্ষার্থীদের জন্য তৈরি" },
   "home.heroPre": { en: "Prepare for", bn: "প্রস্তুতি নিন" },
-  "home.heroHighlight": { en: "WBCS, WBSSC & Bank", bn: "WBCS, WBSSC ও ব্যাঙ্ক" },
+  "home.heroHighlight": { en: "WBSSC, Railway & Bank", bn: "WBSSC, রেলওয়ে ও ব্যাঙ্ক" },
   "home.heroPost": {
     en: "exams with real mock tests.",
     bn: "পরীক্ষার জন্য — আসল মক টেস্টের সঙ্গে।",

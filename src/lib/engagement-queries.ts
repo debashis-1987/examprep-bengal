@@ -36,7 +36,7 @@ export async function getTodayQuizzes(userId: string | null): Promise<TodayQuiz[
   const yesterday = addDays(today, -1);
 
   const quizzes = await prisma.dailyQuiz.findMany({
-    where: { date: today },
+    where: { date: today, exam: { isActive: true } },
     orderBy: { exam: { createdAt: "asc" } },
     select: {
       date: true,
@@ -157,6 +157,7 @@ export async function getWeeklyMocks(
   const closesAt = new Date(weekEnd.getTime() + 1000).toISOString();
 
   const exams = await prisma.exam.findMany({
+    where: { isActive: true },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,

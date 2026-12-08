@@ -40,6 +40,8 @@ model Exam {
   category    String // PSC | SSC | BANKING | RAILWAY
   description String
   accent      String @default("brand")
+  /// Hidden from the public catalogue when false; admin screens still list it.
+  isActive    Boolean @default(true)
 
   subjects     Subject[]
   questions    Question[]

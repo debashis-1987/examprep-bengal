@@ -21,7 +21,8 @@ jobs:
       # The mandated verification loop runs against SQLite, from an empty DB.
       DATABASE_PROVIDER: sqlite
       DATABASE_URL: "file:./dev.db"
-      NODE_ENV: development
+      # No NODE_ENV here: setting `development` at job level makes `next build` bundle the dev
+      # React runtime and static generation dies (`<Html>` / `useContext` of null).
       IMPORT_TOKEN: ci-import-token
       IMPORT_TOKEN_LABEL: ci
 
@@ -54,6 +55,11 @@ jobs:
         run: npx prisma migrate deploy
 
       - name: Seed
+        env:
+          # verify.ts logs in as student@examprep.in; demo accounts exist only when opted in
+          # (they were gated behind SEED_DEMO + a password after the public-backdoor fix).
+          SEED_DEMO: "1"
+          SEED_DEMO_PASSWORD: ci-demo-password-123
         run: npm run db:seed
 
       - name: Build
@@ -96,7 +102,9 @@ jobs:
     env:
       DATABASE_PROVIDER: sqlite
       DATABASE_URL: "file:./does-not-exist.db"
-      NODE_ENV: production
+      # NODE_ENV stays out of the job env: `npm ci` would then skip devDependencies and the
+      # build loses typescript, so `@/...` aliases stop resolving. Production is set on the
+      # build step only.
     steps:
       - uses: actions/checkout@v4
 
@@ -119,6 +127,8 @@ jobs:
         run: npm ci
 
       - name: Build against an empty database
+        env:
+          NODE_ENV: production
         run: npm run build
 
   postgres-verify:
@@ -145,7 +155,7 @@ jobs:
       # Production provider: exercises prisma/postgres/schema.prisma + its own migration set.
       DATABASE_PROVIDER: postgresql
       DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/examportal?schema=public"
-      NODE_ENV: development
+      # No NODE_ENV: see the SQLite job.
       IMPORT_TOKEN: ci-import-token-0123456789abcdef
       IMPORT_TOKEN_LABEL: ci-postgres
 
@@ -161,6 +171,11 @@ jobs:
       - name: Apply Postgres migrations from an empty database
         run: node scripts/prisma.mjs migrate deploy
       - name: Seed
+        env:
+          # verify.ts logs in as student@examprep.in; demo accounts exist only when opted in
+          # (they were gated behind SEED_DEMO + a password after the public-backdoor fix).
+          SEED_DEMO: "1"
+          SEED_DEMO_PASSWORD: ci-demo-password-123
         run: npm run db:seed
       - name: Build
         run: npm run build

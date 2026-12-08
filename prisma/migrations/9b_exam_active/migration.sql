@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Exam" ADD COLUMN "isActive" BOOLEAN NOT NULL DEFAULT true;

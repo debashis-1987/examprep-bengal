@@ -4,6 +4,16 @@ import { textLangProps, type Lang } from "@/lib/i18n";
 import { t, tf, type UiKey } from "@/lib/ui-strings";
 import { Logo } from "./logo";
 
+// Footer tracks are a curated, query-free list on purpose: the footer renders inside the root
+// layout, and a Prisma query here makes every page (including static ones) touch the database at
+// build time, which breaks `next build` on an empty database. Keep this aligned with the catalogue.
+const EXAM_TRACKS: Array<{ slug: string; label: string }> = [
+  { slug: "wbssc-ssc", label: "WBSSC Group C & D" },
+  { slug: "rrb-ntpc", label: "RRB NTPC" },
+  { slug: "rrb-group-d", label: "RRB Group D" },
+  { slug: "ibps-po", label: "IBPS PO / Clerk" },
+];
+
 export function SiteFooter({ signedIn = false, lang }: { signedIn?: boolean; lang: Lang }) {
   const L = textLangProps(lang);
   const headingClass = cn(
@@ -41,9 +51,13 @@ export function SiteFooter({ signedIn = false, lang }: { signedIn?: boolean; lan
             {t(lang, "footer.examTracks")}
           </p>
           <ul className="mt-4 space-y-2.5 text-sm text-ink-600">
-            <FooterLink href="/exams/wbpsc-wbcs" lang={lang} label="footer.wbcsPrelims" />
-            <FooterLink href="/exams/wbssc-ssc" lang={lang} label="footer.wbsscGroupCD" />
-            <FooterLink href="/exams/ibps-po" lang={lang} label="footer.ibpsPoClerk" />
+            {EXAM_TRACKS.map((track) => (
+              <li key={track.slug}>
+                <Link href={`/exams/${track.slug}`} lang="en" className="hover:text-brand-700">
+                  {track.label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
 
