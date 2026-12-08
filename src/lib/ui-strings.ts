@@ -529,6 +529,7 @@ export const UI_STRINGS = {
   "runner.clear": { en: "Clear", bn: "মুছুন" },
   "runner.markForReview": { en: "Mark for review", bn: "রিভিউয়ের জন্য চিহ্নিত করুন" },
   "runner.marked": { en: "Marked", bn: "চিহ্নিত" },
+  "runner.fiveMinuteWarning": { en: "5 minutes left", bn: "৫ মিনিট বাকি" },
   "runner.showOtherLanguage": {
     en: "Show the other language too",
     bn: "অন্য ভাষাটাও দেখাও",

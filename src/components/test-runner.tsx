@@ -395,7 +395,7 @@ export function TestRunner({
 
       <div className="container-page flex-1 py-6">
         <div className="grid gap-6 lg:grid-cols-[1fr_17rem]">
-          <div className="card flex flex-col p-6 sm:p-8">
+          <div className="card flex flex-col p-4 sm:p-8">
             <div className="flex items-center justify-between">
               <span {...UI} className={cls("text-sm font-semibold text-ink-400")}>
                 {tf(uiLang, "runner.questionOf", {
@@ -451,12 +451,18 @@ export function TestRunner({
             ) : null}
 
             {current.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={current.imageUrl}
-                alt={t(uiLang, "runner.questionFigure")}
-                className="mt-4 max-h-72 w-auto max-w-full rounded-xl border border-ink-200 bg-white object-contain"
-              />
+              // Space is reserved with a min-height so the options do not jump when the image
+              // arrives (the true fix is storing width/height at upload, which needs a column).
+              <div className="mt-4 flex min-h-[9rem] items-center justify-center rounded-xl border border-ink-200 bg-white">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={current.imageUrl}
+                  alt={t(uiLang, "runner.questionFigure")}
+                  loading="lazy"
+                  decoding="async"
+                  className="max-h-72 w-auto max-w-full object-contain"
+                />
+              </div>
             ) : null}
 
             <div
@@ -497,7 +503,14 @@ export function TestRunner({
                     >
                       {key}
                     </span>
-                    <span lang={current.textLang} className={current.textLang === "bn" ? "bn" : undefined}>
+                    <span
+                      lang={current.textLang}
+                      className={
+                        current.textLang === "bn"
+                          ? "bn text-[15px] leading-relaxed"
+                          : "text-sm leading-relaxed"
+                      }
+                    >
                       {current.options[key]}
                     </span>
                   </button>
@@ -606,12 +619,18 @@ export function TestRunner({
                       aria-current={isCurrent ? "true" : undefined}
                       aria-label={ariaParts.join(", ")}
                       className={
-                        "relative grid h-9 w-9 place-items-center rounded-lg border text-xs font-bold transition " +
+                        "relative grid h-11 w-11 place-items-center rounded-lg border text-xs font-bold transition " +
                         tone +
                         (isCurrent ? " ring-2 ring-brand-400 ring-offset-1" : "")
                       }
                     >
                       {i + 1}
+                      {answered && marked ? (
+                        <span
+                          aria-hidden="true"
+                          className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-white"
+                        />
+                      ) : null}
                     </button>
                   );
                 })}
@@ -655,6 +674,20 @@ export function TestRunner({
           </aside>
         </div>
       </div>
+
+      {/* Visible five-minute warning: colour alone (and the screen-reader text) is not enough. */}
+      {!timeUp && remaining > 0 && remaining <= 300 ? (
+        <div
+          role="status"
+          aria-live="polite"
+          {...UI}
+          className={cls(
+            "fixed inset-x-3 top-3 z-40 rounded-xl bg-amber-500 px-4 py-2.5 text-center text-sm font-bold text-white shadow-lg lg:hidden"
+          )}
+        >
+          {t(uiLang, "runner.fiveMinuteWarning")}
+        </div>
+      ) : null}
 
       {/* Phone action bar: at 360px the header cannot hold the timer, the toggle and submit, and the
           in-card controls are a scroll away from the question being read. */}

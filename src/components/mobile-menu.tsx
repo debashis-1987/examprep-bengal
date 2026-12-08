@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { type CurrentUser } from "@/lib/auth";
 import { logoutAction } from "@/app/actions/auth";
@@ -9,7 +9,7 @@ import { textLangProps, type Lang } from "@/lib/i18n";
 import { t, type UiKey } from "@/lib/ui-strings";
 
 const nav: Array<{ href: string; label: UiKey }> = [
-  { href: "/today", label: "nav.todayQuiz" },
+  { href: "/today", label: "nav.today" },  // same label as the desktop nav
   { href: "/mocks", label: "nav.mocks" },
   { href: "/current-affairs", label: "nav.currentAffairs" },
   { href: "/exams", label: "nav.exams" },
@@ -27,6 +27,21 @@ const itemClass =
 export function MobileMenu({ user, lang }: { user: CurrentUser | null; lang: Lang }) {
   const [open, setOpen] = useState(false);
   const L = textLangProps(lang);
+
+  // Escape closes, and the page behind must not scroll while the sheet is open.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [open]);
 
   return (
     <div className="lg:hidden">
@@ -47,7 +62,15 @@ export function MobileMenu({ user, lang }: { user: CurrentUser | null; lang: Lan
       </button>
 
       {open ? (
-        <div className="fixed inset-x-0 top-16 z-40 border-b border-ink-200 bg-white p-4 shadow-lift">
+        <div
+          className="fixed inset-0 top-16 z-30 bg-ink-900/40"
+          aria-hidden="true"
+          onClick={() => setOpen(false)}
+        />
+      ) : null}
+
+      {open ? (
+        <div className="fixed inset-x-0 top-16 z-40 max-h-[calc(100vh-4rem)] overflow-y-auto border-b border-ink-200 bg-white p-4 shadow-lift">
           <div className="flex flex-col gap-1">
             {nav.map((item) => (
               <Link
