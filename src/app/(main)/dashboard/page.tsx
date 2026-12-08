@@ -6,6 +6,8 @@ import { getStreak } from "@/lib/engagement";
 import { prisma } from "@/lib/prisma";
 import { Badge, EmptyState, ProgressBar, Stat } from "@/components/ui";
 import { formatDateTime, percent } from "@/lib/utils";
+import { VerifyBanner } from "@/components/account-forms";
+import { getLang } from "@/lib/lang";
 
 export const metadata = { title: "Dashboard" };
 
@@ -19,8 +21,15 @@ export default async function DashboardPage() {
   ]);
   const active = attempts.filter((a) => a.status === "IN_PROGRESS");
 
+  const lang = getLang();
+
   return (
     <div className="container-page py-10">
+      {user.emailVerifiedAt ? null : (
+        <div className="mb-6">
+          <VerifyBanner lang={lang} />
+        </div>
+      )}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-ink-400">Welcome back</p>

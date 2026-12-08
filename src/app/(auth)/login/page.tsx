@@ -8,7 +8,7 @@ import { t } from "@/lib/ui-strings";
 
 export const metadata = { title: "Log in" };
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: { reset?: string } }) {
   const user = await getCurrentUser();
   if (user) redirect("/dashboard");
 
@@ -27,6 +27,17 @@ export default async function LoginPage() {
         <p {...L} className={cn(L.className, "mt-1.5 text-sm text-ink-500")}>
           {t(lang, "login.subtitle")}
         </p>
+        {searchParams.reset === "1" ? (
+          <p
+            {...L}
+            className={cn(
+              L.className,
+              "mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-800"
+            )}
+          >
+            {t(lang, "auth.resetDone")}
+          </p>
+        ) : null}
         <div className="mt-6">
           <LoginForm lang={lang} />
         </div>

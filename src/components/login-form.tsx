@@ -41,6 +41,12 @@ export function LoginForm({ lang }: { lang: Lang }) {
         <input id="password" name="password" type="password" autoComplete="current-password" required className="input" placeholder="••••••••" />
       </div>
 
+      <div className="flex justify-end">
+        <Link href="/forgot-password" className="text-xs font-semibold text-brand-600 hover:text-brand-700">
+          {t(lang, "auth.forgotLink")}
+        </Link>
+      </div>
+
       <button type="submit" {...L} className={cn(L.className, "btn-primary w-full")}>
         {t(lang, "login.submit")}
       </button>

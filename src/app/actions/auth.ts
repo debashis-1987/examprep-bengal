@@ -12,6 +12,7 @@ import { LANG_COOKIE, isLang, type Lang } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
 import { isUiKey, t } from "@/lib/ui-strings";
 import { authenticate } from "@/lib/credentials";
+import { resendVerificationAction } from "./account";
 
 export type AuthState = { error?: string; throttled?: boolean };
 
@@ -71,6 +72,13 @@ export async function signupAction(
   });
 
   await createSession(user.id);
+
+  // Best-effort: a mail outage must never block a signup that already created the account.
+  try {
+    await resendVerificationAction();
+  } catch (e) {
+    console.error("[mail] verification on signup failed:", e);
+  }
   redirect("/dashboard");
 }
 
