@@ -10,11 +10,11 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { createSession, destroySession } from "@/lib/auth";
+import { sendAccountExistsMail, sendVerify } from "./account";
 import { LANG_COOKIE, isLang, type Lang } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
 import { isUiKey, t } from "@/lib/ui-strings";
 import { authenticate } from "@/lib/credentials";
-import { resendVerificationAction } from "./account";
 
 export type AuthState = { error?: string; success?: string; throttled?: boolean };
 
@@ -63,10 +63,15 @@ export async function signupAction(
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
-    // Do not confirm that the address is registered (that is an account-enumeration oracle).
-    // The response is the same shape as a fresh signup; the owner of the address learns the truth
-    // from their inbox, where the verification mail either arrives or says "you already have an
-    // account" through the login page.
+    // Never confirm here that the address is registered — that is an account-enumeration oracle —
+    // but do mail the owner, so a forgotten account is not a dead end (they get "log in / reset").
+    // Both branches below return the identical response and neither signs anybody in, so the reply
+    // is not a signal either way; the truth lives in the inbox.
+    try {
+      await sendAccountExistsMail(existing.email, existing.name);
+    } catch (e) {
+      console.error("[mail] account-exists on signup failed:", e);
+    }
     return { success: t(lang, "auth.signupCheckInbox") };
   }
 
@@ -75,15 +80,14 @@ export async function signupAction(
     data: { name, email, passwordHash },
   });
 
-  await createSession(user.id);
-
-  // Best-effort: a mail outage must never block a signup that already created the account.
+  // No session on signup: the response must look identical to the branch above. Clicking the
+  // verification link is what signs the candidate in (see /api/verify-email).
   try {
-    await resendVerificationAction();
+    await sendVerify(user.id, user.email, user.name);
   } catch (e) {
     console.error("[mail] verification on signup failed:", e);
   }
-  redirect("/dashboard");
+  return { success: t(lang, "auth.signupCheckInbox") };
 }
 
 export async function loginAction(

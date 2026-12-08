@@ -19,6 +19,7 @@ import { INVALID_CREDENTIALS, authenticate } from "../src/lib/credentials";
 import { ensureDailyQuiz, ensureWeeklyMock } from "../src/lib/engagement";
 import { parseSections, resolveSectionSubject, appDayStart, isoWeekInfo } from "../src/lib/engagement-pure";
 import { loginDestination } from "../src/lib/auth-redirect";
+import { actionMail } from "../src/lib/mail";
 
 const BASE = process.env.VERIFY_BASE_URL ?? "http://localhost:3000";
 const prisma = new PrismaClient();
@@ -636,6 +637,22 @@ async function main() {
     `${beforeSecond.score} → ${afterSecond.score}`
   );
   await prisma.testAttempt.delete({ where: { id: dblAttempt.id } });
+
+  console.log("\n== U. Mail template: escaping without mangling the copy ==");
+  {
+    const evil = actionMail({
+      heading: `<img src=x onerror=alert(1)>, verify`,
+      body: "Line one\n\nLine two & more",
+      cta: "Verify",
+      url: "https://example.test/api/verify-email?token=abc&x=1",
+      footer: "Ignore if not you.",
+    });
+    check("a name with markup is escaped in HTML", !evil.html.includes("<img src=x"), "found raw <img> in html");
+    check("the escaped name is still visible", evil.html.includes("&lt;img"), "escaped name missing");
+    check("a blank line starts a new paragraph", evil.html.includes("Line one<br/><br/>Line two &amp; more"), "newlines not converted");
+    check("the href is escaped once, not broken", evil.html.includes("token=abc&amp;x=1"), "url not escaped");
+    check("plain text stays raw (no entities)", evil.text.includes("Line two & more") && !evil.text.includes("&amp;"), "text part was HTML-escaped");
+  }
 
   console.log("\n== T. Login error message is identical for unknown email and wrong password ==");
   const realUser = await prisma.user.findUnique({ where: { email: "student@examprep.in" } });

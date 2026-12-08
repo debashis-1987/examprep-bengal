@@ -29,10 +29,10 @@ function genericSent(lang: Parameters<typeof t>[0]): MailState {
   return { ok: true, message: t(lang, "auth.mailSent") };
 }
 
-async function sendVerify(userId: string, email: string, name: string): Promise<boolean> {
+export async function sendVerify(userId: string, email: string, name: string): Promise<boolean> {
   const raw = await issueToken(userId, "VERIFY");
   if (!raw) return false;
-  const url = `${siteOrigin()}/verify-email?token=${encodeURIComponent(raw)}`;
+  const url = `${siteOrigin()}/api/verify-email?token=${encodeURIComponent(raw)}`;
   const mail = actionMail({
     heading: langHeading.verify.name(name),
     body: langHeading.verify.body,
@@ -45,13 +45,40 @@ async function sendVerify(userId: string, email: string, name: string): Promise<
   return res.ok;
 }
 
+/**
+ * Sent when someone signs up with an address that already has an account. Without it the owner of
+ * the address sees "check your inbox" and receives nothing — stuck, and unable to tell a typo from a
+ * forgotten account.
+ */
+export async function sendAccountExistsMail(email: string, name: string): Promise<boolean> {
+  const url = `${siteOrigin()}/login`;
+  const mail = actionMail({
+    heading: `${name}, আপনার অ্যাকাউন্ট আগেই আছে · You already have an account`,
+    body:
+      "এই ইমেল দিয়ে ExamPrep Bengal-এ আগেই একটি অ্যাকাউন্ট তৈরি হয়েছে, তাই নতুন করে কিছু তৈরি হয়নি। " +
+      "লগইন করুন — পাসওয়ার্ড ভুলে গেলে লগইন পেজ থেকেই রিসেট করতে পারবেন।\n\n" +
+      "This address already has an ExamPrep Bengal account, so nothing new was created. " +
+      "Log in — if you have forgotten the password, the login page can reset it.",
+    cta: "লগইন করুন · Log in",
+    url,
+    footer: "আপনি চেষ্টা করেননি? এই মেলটি উপেক্ষা করুন। · Didn't try this? Ignore this mail.",
+  });
+  const res = await sendMail({
+    to: email,
+    subject: "আপনার অ্যাকাউন্ট আগেই আছে · You already have an account",
+    ...mail,
+  });
+  if (!res.ok) console.error("[mail] account-exists send failed:", res.error);
+  return res.ok;
+}
+
 const langHeading = {
   verify: {
     subject: "আপনার ইমেল যাচাই করুন · Verify your email",
     name: (n: string) => `${n}, আপনার ইমেল যাচাই করুন`,
     body:
       "ExamPrep Bengal-এ নিবন্ধনের জন্য ধন্যবাদ। নিচের বোতামে ক্লিক করলে আপনার ইমেল যাচাই হবে — " +
-      "এর ফলে পাসওয়ার্ড ভুলে গেলে আপনি সেটি রিসেট করতে পারবেন। লিংকটি ২৪ ঘণ্টা সক্রিয়।<br/><br/>" +
+      "এর ফলে পাসওয়ার্ড ভুলে গেলে আপনি সেটি রিসেট করতে পারবেন। লিংকটি ২৪ ঘণ্টা সক্রিয়।\n\n" +
       "Thanks for signing up. Confirm your address so you can reset your password if you ever " +
       "forget it. The link works for 24 hours.",
     cta: "ইমেল যাচাই করুন · Verify email",
@@ -62,7 +89,7 @@ const langHeading = {
     subject: "পাসওয়ার্ড রিসেট · Reset your password",
     body:
       "আপনার অ্যাকাউন্টের পাসওয়ার্ড নতুন করে বসাতে নিচের বোতামে ক্লিক করুন। লিংকটি ১ ঘণ্টা সক্রিয়, " +
-      "এবং একবারই ব্যবহার করা যাবে।<br/><br/>" +
+      "এবং একবারই ব্যবহার করা যাবে।\n\n" +
       "Click below to choose a new password. The link is valid for one hour and can be used once.",
     cta: "নতুন পাসওয়ার্ড দিন · Set a new password",
     footer:

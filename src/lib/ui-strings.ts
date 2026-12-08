@@ -362,6 +362,10 @@ export const UI_STRINGS = {
     bn: "লিংকটির মেয়াদ শেষ বা আগেই ব্যবহৃত। নতুন লিংক চান।",
   },
   "auth.verifyTitle": { en: "Verifying your email", bn: "ইমেল যাচাই হচ্ছে" },
+  "auth.verifyPending": {
+    en: "Open the link from your inbox to verify this address.",
+    bn: "যাচাই করতে ইনবক্সের লিংকটি খুলুন।",
+  },
   "auth.verifyOk": { en: "Email verified. You are all set.", bn: "ইমেল যাচাই হয়েছে। সব ঠিক আছে।" },
   "auth.verifyBad": {
     en: "This verification link is not valid any more. Sign in and ask for a new one.",
@@ -524,6 +528,7 @@ export const UI_STRINGS = {
   "runner.notSaved": { en: "Not saved — retrying", bn: "সেভ হয়নি — আবার চেষ্টা চলছে" },
   "runner.questionFigure": { en: "Question figure", bn: "প্রশ্নের চিত্র" },
   "runner.optionsFor": { en: "Options for question {current}", bn: "প্রশ্ন {current}-এর অপশন" },
+  "runner.next": { en: "Next", bn: "পরের" },
   "runner.previous": { en: "Previous", bn: "আগের" },
   "runner.saveNext": { en: "Save & Next", bn: "সেভ করে পরের প্রশ্ন" },
   "runner.clear": { en: "Clear", bn: "মুছুন" },

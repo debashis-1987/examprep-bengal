@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
-import { consumeToken } from "@/lib/email-tokens";
+import { redirect } from "next/navigation";
 import { getLang } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { textLangProps } from "@/lib/i18n";
@@ -9,14 +8,14 @@ import { t } from "@/lib/ui-strings";
 export const metadata = { title: "Verify email" };
 export const dynamic = "force-dynamic";
 
-export default async function VerifyEmailPage({ searchParams }: { searchParams: { token?: string } }) {
+export default async function VerifyEmailPage({ searchParams }: { searchParams: { token?: string; bad?: string } }) {
   const lang = getLang();
   const L = textLangProps(lang);
+  // Old links (and anything still pointing at this page) are handed to the route handler, which
+  // consumes the token, marks the address verified and signs the candidate in.
   const token = typeof searchParams.token === "string" ? searchParams.token : "";
-  const userId = token ? await consumeToken(token, "VERIFY") : null;
-  if (userId) {
-    await prisma.user.update({ where: { id: userId }, data: { emailVerifiedAt: new Date() } });
-  }
+  if (token) redirect(`/api/verify-email?token=${encodeURIComponent(token)}`);
+  const bad = searchParams.bad === "1";
 
   return (
     <div className="w-full max-w-md">
@@ -29,14 +28,14 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
           className={cn(
             L.className,
             "mt-3 text-sm font-medium",
-            userId ? "text-emerald-700" : "text-rose-700"
+            bad ? "text-rose-700" : "text-ink-600"
           )}
         >
-          {t(lang, userId ? "auth.verifyOk" : "auth.verifyBad")}
+          {t(lang, bad ? "auth.verifyBad" : "auth.verifyPending")}
         </p>
         <p className="mt-6">
-          <Link href={userId ? "/dashboard" : "/login"} className="font-semibold text-brand-600 hover:text-brand-700">
-            {userId ? "Dashboard" : t(lang, "auth.backToLogin")}
+          <Link href="/login" className="font-semibold text-brand-600 hover:text-brand-700">
+            {t(lang, "auth.backToLogin")}
           </Link>
         </p>
       </div>

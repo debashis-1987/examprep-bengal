@@ -15,7 +15,7 @@ export const MAX_FAILED_ATTEMPTS = 5;
  * Max failed attempts for one email across ALL addresses. Without this, rotating the IP (or a
  * spoofed header, before that was fixed) gave an attacker unlimited guesses at one account.
  */
-export const MAX_FAILED_PER_EMAIL = 15;
+export const MAX_FAILED_PER_EMAIL = 30;
 export const THROTTLE_WINDOW_MS = 15 * 60 * 1000;
 
 /**
