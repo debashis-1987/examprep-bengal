@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getExamBySlug } from "@/lib/queries";
 import { SYLLABUS } from "@/data/syllabus";
+import { JsonLd, examJsonLd } from "@/components/json-ld";
 import { getCurrentUser } from "@/lib/auth";
 import { getLang } from "@/lib/lang";
 import { Badge } from "@/components/ui";
@@ -41,6 +42,7 @@ export default async function ExamDetailPage({ params }: { params: { slug: strin
 
   return (
     <div className="container-page py-10">
+      <JsonLd data={examJsonLd(exam, exam._count.questions, exam.tests.length)} />
       <nav className="mb-6 flex items-center gap-1.5 text-sm text-ink-400">
         <Link
           href="/exams"
