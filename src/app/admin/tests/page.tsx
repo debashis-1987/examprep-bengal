@@ -13,6 +13,9 @@ export const metadata = { title: "Admin · Tests" };
 const PICKER_PER_EXAM = 150; // bounded, but sampled per exam so no exam is starved
 const PICKER_SEARCH_LIMIT = 300;
 
+// Postgres `contains` is case-sensitive; SQLite has no `mode` option, so it is only added there.
+const searchMode = process.env.DATABASE_PROVIDER === "postgresql" ? ({ mode: "insensitive" } as const) : {};
+
 export default async function AdminTestsPage({
   searchParams,
 }: {
@@ -83,7 +86,7 @@ export default async function AdminTestsPage({
         where: {
           isActive: true,
           ...(examFilter ? { examId: examFilter } : {}),
-          ...(q ? { texts: { some: { stem: { contains: q } } } } : {}),
+          ...(q ? { texts: { some: { stem: { contains: q, ...searchMode } } } } : {}),
         },
         orderBy: { createdAt: "desc" },
         take: PICKER_SEARCH_LIMIT,

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createHash, randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { clientIp } from "@/lib/client-ip";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -74,8 +75,7 @@ export async function POST(request: Request) {
   }
 
   const user = await getCurrentUser();
-  const forwarded = request.headers.get("x-forwarded-for") ?? "";
-  const ip = forwarded.split(",")[0]?.trim() || "unknown";
+  const ip = clientIp(request.headers);
   const reporterKey =
     user?.id ??
     "ip:" + createHash("sha256").update(`${ip}|${SALT}`).digest("hex").slice(0, 24);

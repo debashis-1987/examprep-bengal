@@ -3,6 +3,7 @@
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { headers } from "next/headers";
+import { clientIp as clientIpFrom } from "@/lib/client-ip";
 import { loginDestination } from "@/lib/auth-redirect";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -39,10 +40,8 @@ function firstIssueMessage(errors: z.ZodIssue[], lang: Lang): string {
 }
 
 function clientIp() {
-  const h = headers();
-  const forwarded = h.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0]!.trim();
-  return h.get("x-real-ip")?.trim() || "unknown";
+  // Trust the proxy's X-Real-IP; never the first X-Forwarded-For entry (client-controlled).
+  return clientIpFrom(headers());
 }
 
 export async function signupAction(
