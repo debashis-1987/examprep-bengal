@@ -11,7 +11,13 @@ import { StartTestButton } from "@/components/start-test-button";
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
   const exam = await getExamBySlug(params.slug);
-  return { title: exam ? exam.shortName : "Exam" };
+  if (!exam) {
+    // The redirect below is applied in the streamed payload (the root layout has a loading
+    // boundary), so the status stays 200. noindex is what actually keeps a hidden or typo'd
+    // exam out of search results.
+    return { title: "Exams", robots: { index: false, follow: false } };
+  }
+  return { title: exam.shortName };
 }
 
 export default async function ExamDetailPage({ params }: { params: { slug: string } }) {
