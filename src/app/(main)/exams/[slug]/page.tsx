@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getExamBySlug } from "@/lib/queries";
+import { SYLLABUS } from "@/data/syllabus";
 import { getCurrentUser } from "@/lib/auth";
 import { getLang } from "@/lib/lang";
 import { Badge } from "@/components/ui";
@@ -68,6 +69,17 @@ export default async function ExamDetailPage({ params }: { params: { slug: strin
               </span>
             ))}
           </div>
+          {SYLLABUS[exam.slug] ? (
+            <div className="mt-6">
+              <Link
+                href={`/exams/${exam.slug}/syllabus`}
+                {...L}
+                className={cn(L.className, "btn-secondary inline-flex")}
+              >
+                {t(lang, "examDetail.syllabusLink")}
+              </Link>
+            </div>
+          ) : null}
         </div>
         <div className="grid grid-cols-2 divide-ink-100 sm:grid-cols-4 sm:divide-x">
           {summary.map((s) => (
