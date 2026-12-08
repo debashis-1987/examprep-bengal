@@ -325,10 +325,14 @@ function MockPreview({ lang }: { lang: Lang }) {
           {...L}
           className={cn(
             L.className,
-            "rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-ink-500 shadow-sm"
+            "flex items-center gap-1.5 rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-ink-500 shadow-sm"
           )}
         >
           {tf(lang, "mock.remaining", { time: "11:42" })}
+          {/* The preview is a static illustration, not a live timer. */}
+          <span className="rounded bg-ink-100 px-1 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-500">
+            {t(lang, "home.sampleLabel")}
+          </span>
         </span>
       </div>
       <div className="p-6">

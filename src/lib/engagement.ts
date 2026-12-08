@@ -243,7 +243,8 @@ type StageRow = {
  * weight when a section's pool is larger than needed and applies a 30/50/20
  * difficulty mix, falling back to whatever is available.
  */
-async function pickWeeklyQuestionIds(
+/** Exported so script/build-practice-mocks.ts can build full-length papers from the same pool. */
+export async function pickWeeklyQuestionIds(
   db: Db,
   examId: string,
   stage: StageRow,
