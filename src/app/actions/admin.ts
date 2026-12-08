@@ -4,6 +4,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth";
 import { slugify } from "@/lib/utils";
 
@@ -116,7 +117,7 @@ export async function createQuestionAction(
   const taxErr = await taxonomyError(data.examId, data.subjectId, data.topicId);
   if (taxErr) return { error: taxErr };
 
-  await prisma.question.create({
+  const created = await prisma.question.create({
     data: {
       examId: data.examId,
       subjectId: data.subjectId || null,
@@ -133,6 +134,7 @@ export async function createQuestionAction(
     },
   });
 
+  await audit("QUESTION_CREATE", "Question", created.id, data.en.stem.slice(0, 120));
   revalidatePath("/admin/questions");
   revalidateTag("exams");
   return { success: "Question added." };
@@ -208,6 +210,7 @@ export async function updateQuestionAction(
     });
   }
 
+  await audit("QUESTION_UPDATE", "Question", id, data.en.stem.slice(0, 120));
   revalidatePath("/admin/questions");
   revalidatePath(`/admin/questions/${id}/edit`);
   revalidateTag("exams");
@@ -233,6 +236,7 @@ export async function deleteQuestionAction(formData: FormData) {
   } else {
     await prisma.question.delete({ where: { id } }).catch(() => undefined);
   }
+  await audit(usedInTest > 0 ? "QUESTION_SOFT_DELETE" : "QUESTION_DELETE", "Question", id);
   revalidatePath("/admin/questions");
   revalidateTag("exams");
 }
@@ -244,6 +248,7 @@ export async function restoreQuestionAction(formData: FormData) {
     await prisma.question
       .update({ where: { id }, data: { isActive: true } })
       .catch(() => undefined);
+    await audit("QUESTION_RESTORE", "Question", id);
   }
   revalidatePath("/admin/questions");
   revalidateTag("exams");
@@ -310,7 +315,10 @@ export async function createNoteAction(
 export async function deleteNoteAction(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
-  if (id) await prisma.note.delete({ where: { id } }).catch(() => undefined);
+  if (id) {
+    await prisma.note.delete({ where: { id } }).catch(() => undefined);
+    await audit("NOTE_DELETE", "Note", id);
+  }
   revalidatePath("/admin/notes");
   revalidatePath("/notes");
   revalidateTag("notes");
@@ -394,7 +402,10 @@ export async function createTestAction(
 export async function deleteTestAction(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
-  if (id) await prisma.test.delete({ where: { id } }).catch(() => undefined);
+  if (id) {
+    await prisma.test.delete({ where: { id } }).catch(() => undefined);
+    await audit("TEST_DELETE", "Test", id);
+  }
   revalidatePath("/admin/tests");
   revalidateTag("exams");
 }
@@ -405,6 +416,7 @@ export async function toggleTestPublishAction(formData: FormData) {
   const test = await prisma.test.findUnique({ where: { id } });
   if (test) {
     await prisma.test.update({ where: { id }, data: { published: !test.published } });
+    await audit(test.published ? "TEST_UNPUBLISH" : "TEST_PUBLISH", "Test", id, test.title);
   }
   revalidatePath("/admin/tests");
   revalidateTag("exams");
@@ -423,6 +435,7 @@ export async function hideReportedQuestionAction(formData: FormData) {
       data: { status: "ACTIONED" },
     });
   }
+  await audit("QUESTION_HIDE_FROM_REPORTS", "Question", questionId);
   revalidatePath("/admin/reports");
   revalidateTag("exams");
   redirect("/admin/reports");
@@ -438,6 +451,7 @@ export async function dismissReportsAction(formData: FormData) {
       data: { status: "DISMISSED" },
     });
   }
+  await audit("REPORTS_DISMISS", "Question", questionId);
   revalidatePath("/admin/reports");
   redirect("/admin/reports");
 }
@@ -454,6 +468,7 @@ export async function setDigestPublishedAction(formData: FormData) {
       data: { publishedAt: publish ? new Date() : null },
     }).catch(() => undefined);
   }
+  await audit(publish ? "DIGEST_PUBLISH" : "DIGEST_UNPUBLISH", "Note", id);
   revalidatePath("/admin/current-affairs");
   revalidatePath("/current-affairs");
   revalidateTag("notes");

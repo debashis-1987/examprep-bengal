@@ -386,3 +386,19 @@ model QuestionReport {
   @@index([questionId, createdAt])
   @@index([status, createdAt])
 }
+
+/// Every admin mutation writes one row: who, what, which record. The earlier review flagged that
+/// an admin edit left no trace at all, which made a disputed question impossible to explain.
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorEmail String
+  action     String   // e.g. QUESTION_UPDATE, TEST_DELETE, DIGEST_UNPUBLISH
+  entity     String   // Question | Test | Note | QuestionReport
+  entityId   String
+  detail     String?
+  createdAt  DateTime @default(now())
+
+  @@index([entity, entityId, createdAt])
+  @@index([createdAt])
+}
