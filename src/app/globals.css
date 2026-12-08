@@ -32,6 +32,15 @@ body {
 /* Bengali text uses Noto Sans Bengali (loaded via next/font, display: swap). */
 .bn {
   font-family: var(--font-noto-bengali), ui-sans-serif, system-ui, sans-serif;
+  /* Bengali needs more room than Latin: vowel signs and conjuncts stack above and below the
+     baseline, and at the default 1.5 line-height on 14px they collide. Slightly larger text and a
+     looser lead is the fix, applied once here instead of per component. */
+  line-height: 1.85;
+  font-size: 1.02em;
+}
+
+.bn :where(p, li, td, th) {
+  line-height: 1.85;
 }
 
 @layer components {

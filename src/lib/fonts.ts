@@ -9,13 +9,14 @@ import localFont from "next/font/local";
  * looks like a code defect and is not. Vendoring the two weights removes the network from the build
  * path entirely, and it also means no request to Google from a visitor's browser.
  *
- * Only Regular and Bold are vendored on purpose; 500/600/800 render as synthesised weights. If a
- * design ever needs those, add the TTFs here rather than going back to the network.
+ * Only Regular and Bold are vendored on purpose; 500/600/800 render as synthesised weights.
+ * The files are subsetted woff2 (Bengali block + Latin + the punctuation we actually print): 144 KB
+ * of TTF became 50 KB per weight, which matters on a 3G connection in a district town.
  */
 export const notoSansBengali = localFont({
   src: [
-    { path: "../fonts/NotoSansBengali-Regular.ttf", weight: "400", style: "normal" },
-    { path: "../fonts/NotoSansBengali-Bold.ttf", weight: "700", style: "normal" },
+    { path: "../fonts/NotoSansBengali-Regular.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/NotoSansBengali-Bold.woff2", weight: "700", style: "normal" },
   ],
   display: "swap",
   variable: "--font-noto-bengali",
