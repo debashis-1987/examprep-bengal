@@ -242,8 +242,11 @@ model Note {
   summary     String
   content     String
   readMinutes Int      @default(5)
+  titleBn     String? // CA_DIGEST: Bengali title; null falls back to `title`
+  summaryBn   String? // CA_DIGEST: Bengali summary; null falls back to `summary`
+  contentBn   String? // CA_DIGEST: Bengali markdown body; null falls back to `content`
   kind        String   @default("NOTE") // NOTE | CA_DIGEST | REVISION_CARD
-  headlinesJson String @default("[]") // CA_DIGEST: [{ date, title, summary? }]
+  headlinesJson String @default("[]") // CA_DIGEST: [{ date, title, titleBn?, summary?, summaryBn?, url, source? }]
   publishedAt DateTime?
   updatedAt   DateTime @updatedAt
 

@@ -6,10 +6,20 @@ import { Markdown } from "@/components/markdown";
 import { CaQuestionList, type CaQuestion } from "@/components/ca-question-list";
 import { formatDate } from "@/lib/utils";
 import { pickText } from "@/lib/i18n";
+import { getLang } from "@/lib/lang";
 
 export const dynamic = "force-dynamic";
 
-type Headline = { date?: string; title: string; summary?: string };
+type Headline = {
+  date?: string;
+  title: string;
+  titleBn?: string;
+  summary?: string;
+  summaryBn?: string;
+  /** Source page the headline was verified against. */
+  url?: string;
+  source?: string;
+};
 
 function parseHeadlines(json: string): Headline[] {
   try {
@@ -20,7 +30,11 @@ function parseHeadlines(json: string): Headline[] {
       .map((h) => ({
         date: typeof h.date === "string" ? h.date : undefined,
         title: h.title,
+        titleBn: typeof h.titleBn === "string" ? h.titleBn : undefined,
         summary: typeof h.summary === "string" ? h.summary : undefined,
+        summaryBn: typeof h.summaryBn === "string" ? h.summaryBn : undefined,
+        url: typeof h.url === "string" && /^https?:\/\//i.test(h.url) ? h.url : undefined,
+        source: typeof h.source === "string" ? h.source : undefined,
       }));
   } catch {
     return [];
@@ -41,11 +55,21 @@ export default async function CaDigestPage({ params }: { params: { slug: string 
 
   const { digest, questions } = data;
   const headlines = parseHeadlines(digest.headlinesJson);
+  const lang = getLang();
+  // The label follows the row that was actually used, never the request: English stays
+  // `lang="en"` when the Bengali field is empty.
+  const useBnTitle = lang === "bn" && !!digest.titleBn;
+  const useBnSummary = lang === "bn" && !!digest.summaryBn;
+  const useBnContent = lang === "bn" && !!digest.contentBn;
+  const title = useBnTitle ? (digest.titleBn as string) : digest.title;
+  const summary = useBnSummary ? (digest.summaryBn as string) : digest.summary;
+  const content = useBnContent ? (digest.contentBn as string) : digest.content;
 
   const linked: CaQuestion[] = questions.map((q) => {
-    const text = pickText(q, "en");
+    const text = pickText(q, lang);
     return {
       id: q.id,
+      textLang: text?.lang === "bn" ? "bn" : "en",
       stem: text?.stem ?? "",
       options: [
         { key: "A", text: text?.optionA ?? "" },
@@ -76,36 +100,68 @@ export default async function CaDigestPage({ params }: { params: { slug: string 
               {formatDate(digest.publishedAt ?? digest.updatedAt)}
             </span>
           </div>
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-ink-900 sm:text-4xl">
-            {digest.title}
+          <h1
+            lang={useBnTitle ? "bn" : "en"}
+            className={`mt-4 text-3xl font-extrabold tracking-tight text-ink-900 sm:text-4xl${useBnTitle ? " bn" : ""}`}
+          >
+            {title}
           </h1>
-          <p className="mt-3 text-[15px] leading-relaxed text-ink-500">{digest.summary}</p>
+          <p
+            lang={useBnSummary ? "bn" : "en"}
+            className={`mt-3 text-[15px] leading-relaxed text-ink-500${useBnSummary ? " bn" : ""}`}
+          >
+            {summary}
+          </p>
 
           <section className="mt-7">
             <h2 className="text-lg font-bold text-ink-900">Top headlines</h2>
             <ol className="mt-3 space-y-3">
-              {headlines.map((h, i) => (
-                <li key={i} className="flex gap-3 rounded-xl border border-ink-200 bg-white p-4">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-ink-100 text-xs font-bold text-ink-500">
-                    {i + 1}
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold leading-relaxed text-ink-900">{h.title}</p>
-                    {h.summary ? (
-                      <p className="mt-1 text-sm leading-relaxed text-ink-500">{h.summary}</p>
-                    ) : null}
-                    {h.date ? (
-                      <p className="mt-1 text-[11px] font-medium text-ink-400">{h.date}</p>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
+              {headlines.map((h, i) => {
+                const bnTitle = lang === "bn" && !!h.titleBn;
+                const bnSummary = lang === "bn" && !!h.summaryBn;
+                return (
+                  <li key={i} className="flex gap-3 rounded-xl border border-ink-200 bg-white p-4">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-ink-100 text-xs font-bold text-ink-500">
+                      {i + 1}
+                    </span>
+                    <div>
+                      <p
+                        lang={bnTitle ? "bn" : "en"}
+                        className={`text-sm font-semibold leading-relaxed text-ink-900${bnTitle ? " bn" : ""}`}
+                      >
+                        {bnTitle ? h.titleBn : h.title}
+                      </p>
+                      {(bnSummary ? h.summaryBn : h.summary) ? (
+                        <p
+                          lang={bnSummary ? "bn" : "en"}
+                          className={`mt-1 text-sm leading-relaxed text-ink-500${bnSummary ? " bn" : ""}`}
+                        >
+                          {bnSummary ? h.summaryBn : h.summary}
+                        </p>
+                      ) : null}
+                      <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-medium text-ink-400">
+                        {h.date ? <span>{h.date}</span> : null}
+                        {h.url ? (
+                          <a
+                            href={h.url}
+                            target="_blank"
+                            rel="noopener noreferrer nofollow"
+                            className="font-semibold text-brand-600 hover:text-brand-700"
+                          >
+                            {h.source ? `Source: ${h.source}` : "Source"} ↗
+                          </a>
+                        ) : null}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
             </ol>
           </section>
 
           {digest.content ? (
             <section className="card mt-7 p-6 sm:p-8">
-              <Markdown content={digest.content} />
+              <Markdown content={content} />
             </section>
           ) : null}
         </article>

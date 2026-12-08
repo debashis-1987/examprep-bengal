@@ -11,6 +11,7 @@ import {
   type ImportIssue,
   type PreparedQuestion,
 } from "@/lib/import";
+import { parseDigest, type PreparedDigest } from "@/lib/import-digest";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -55,10 +56,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Body must be valid JSON" }, { status: 400 });
   }
 
-  const questions = (body as { questions?: unknown } | null)?.questions;
+  const rawQuestions = (body as { questions?: unknown } | null)?.questions;
+  const hasDigest = (body as { digest?: unknown } | null)?.digest !== undefined;
+  // A digest can travel alone; questions are required only when there is no digest.
+  const questions = rawQuestions === undefined && hasDigest ? [] : rawQuestions;
   if (!Array.isArray(questions)) {
     return NextResponse.json(
-      { error: 'Body must be {"questions": [...]}' },
+      { error: 'Body must be {"questions": [...]} (and/or a "digest" object)' },
       { status: 400 }
     );
   }
@@ -68,7 +72,7 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
-  if (questions.length === 0) {
+  if (questions.length === 0 && (body as { digest?: unknown } | null)?.digest === undefined) {
     return NextResponse.json({ inserted: 0, skipped: [], errors: [] });
   }
 
@@ -76,6 +80,11 @@ export async function POST(request: Request) {
   for (const raw of questions) {
     const slug = (raw as { examSlug?: unknown } | null)?.examSlug;
     if (typeof slug === "string" && slug.trim()) examSlugs.add(slug.trim());
+  }
+  // A digest can be the only row in a batch, or target a different exam than its questions.
+  const bodyDigestSlug = (body as { digest?: { examSlug?: unknown } } | null)?.digest?.examSlug;
+  if (typeof bodyDigestSlug === "string" && bodyDigestSlug.trim()) {
+    examSlugs.add(bodyDigestSlug.trim());
   }
 
   const exams = await prisma.exam.findMany({
@@ -98,6 +107,32 @@ export async function POST(request: Request) {
 
   const subjectByKey = new Map(subjects.map((s) => [`${s.examId}::${s.name}`, s.id]));
   const topicByKey = new Map(topics.map((t) => [`${t.examId}::${t.path}`, t.id]));
+
+  // Optional current-affairs digest travelling with the questions. Validated first: the
+  // batch is all-or-nothing, so a broken digest must not leave questions behind.
+  const digestRaw = (body as { digest?: unknown } | null)?.digest;
+  let digest: PreparedDigest | null = null;
+  if (digestRaw !== undefined && digestRaw !== null) {
+    const parsed = parseDigest(digestRaw, examBySlug);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        { error: "Invalid digest", problems: parsed.problems },
+        { status: 400 }
+      );
+    }
+    digest = parsed.digest;
+  }
+
+  if (digest) {
+    // A slug collision with an editorial note would silently rewrite it (titles, body and kind).
+    const clash = await prisma.note.findUnique({ where: { slug: digest.slug }, select: { kind: true } });
+    if (clash && clash.kind !== "CA_DIGEST") {
+      return NextResponse.json(
+        { error: "Invalid digest", problems: [`slug "${digest.slug}" already belongs to a ${clash.kind} note`] },
+        { status: 400 }
+      );
+    }
+  }
 
   const errors: ImportIssue[] = [];
   const prepared: PreparedQuestion[] = [];
@@ -195,6 +230,20 @@ export async function POST(request: Request) {
     const sourceRef =
       typeof item.sourceRef === "string" && item.sourceRef.trim() ? item.sourceRef.trim() : null;
 
+    let caDigestSlug: string | null = null;
+    if (
+      item.caDigestSlug !== undefined &&
+      item.caDigestSlug !== null &&
+      item.caDigestSlug !== ""
+    ) {
+      if (typeof item.caDigestSlug !== "string") {
+        errors.push({ index, reason: "caDigestSlug must be a string" });
+        return;
+      }
+      const slug = item.caDigestSlug.trim();
+      if (slug) caDigestSlug = slug;
+    }
+
     prepared.push({
       index,
       examId,
@@ -204,11 +253,31 @@ export async function POST(request: Request) {
       correctOption: correct,
       imageUrl: image.url,
       sourceRef,
+      caDigestSlug,
       en: en.text,
       bn,
       stemHash: hashStem(en.text.stem),
     });
   });
+
+  // A referenced digest must already exist, or be the one created by this same call.
+  const digestSlugs = [...new Set(prepared.map((p) => p.caDigestSlug).filter((s): s is string => !!s))];
+  if (digestSlugs.length > 0) {
+    const known = await prisma.note.findMany({
+      where: { slug: { in: digestSlugs }, kind: "CA_DIGEST" },
+      select: { slug: true },
+    });
+    const knownSlugs = new Set(known.map((n) => n.slug));
+    if (digest) knownSlugs.add(digest.slug);
+    for (const slug of digestSlugs) {
+      if (knownSlugs.has(slug)) continue;
+      for (const p of prepared) {
+        if (p.caDigestSlug === slug) {
+          errors.push({ index: p.index, reason: `unknown caDigestSlug "${slug}"` });
+        }
+      }
+    }
+  }
 
   // All-or-nothing: a batch with any invalid item writes nothing.
   if (errors.length > 0) {
@@ -224,57 +293,127 @@ export async function POST(request: Request) {
 
   const skipped: ImportIssue[] = [];
   const toInsert: PreparedQuestion[] = [];
+  const duplicateLinks: { index: number; stemHash: string; caDigestSlug: string }[] = [];
+  const alreadyLinked: ImportIssue[] = [];
   for (const p of prepared) {
     if (seen.has(p.stemHash)) {
       skipped.push({ index: p.index, reason: "duplicate stem" });
+      if (p.caDigestSlug) {
+        duplicateLinks.push({ index: p.index, stemHash: p.stemHash, caDigestSlug: p.caDigestSlug });
+      }
       continue;
     }
     seen.add(p.stemHash);
     toInsert.push(p);
   }
 
-  if (toInsert.length > 0) {
+  const noteIdBySlug = new Map<string, string>();
+  let digestId: string | null = null;
+
+  if (toInsert.length > 0 || digest) {
     await prisma.$transaction(
-      toInsert.map((p) =>
-        prisma.question.create({
-          data: {
-            examId: p.examId,
-            subjectId: p.subjectId,
-            topicId: p.topicId,
-            correctOption: p.correctOption,
-            difficulty: p.difficulty,
-            imageUrl: p.imageUrl,
-            sourceRef: p.sourceRef,
-            stemHash: p.stemHash,
-            texts: {
-              create: [
-                {
-                  lang: "en",
-                  stem: p.en.stem,
-                  optionA: p.en.options[0],
-                  optionB: p.en.options[1],
-                  optionC: p.en.options[2],
-                  optionD: p.en.options[3],
-                  explanation: p.en.explanation,
-                },
-                ...(p.bn
-                  ? [
-                      {
-                        lang: "bn",
-                        stem: p.bn.stem,
-                        optionA: p.bn.options[0],
-                        optionB: p.bn.options[1],
-                        optionC: p.bn.options[2],
-                        optionD: p.bn.options[3],
-                        explanation: p.bn.explanation,
-                      },
-                    ]
-                  : []),
-              ],
+      async (tx) => {
+        if (digest) {
+          const headlinesJson = JSON.stringify(
+            digest.headlines.map((h) => ({
+              date: h.date ?? undefined,
+              title: h.title,
+              titleBn: h.titleBn ?? undefined,
+              summary: h.summary ?? undefined,
+              summaryBn: h.summaryBn ?? undefined,
+              url: h.url,
+              source: h.source ?? undefined,
+            }))
+          );
+          const shared = {
+            examId: digest.examId,
+            title: digest.title,
+            titleBn: digest.titleBn,
+            summary: digest.summary,
+            summaryBn: digest.summaryBn,
+            content: digest.content,
+            contentBn: digest.contentBn,
+            readMinutes: digest.readMinutes,
+            kind: "CA_DIGEST" as const,
+            headlinesJson,
+            publishedAt: digest.publishedAt ?? new Date(),
+          };
+          const note = await tx.note.upsert({
+            where: { slug: digest.slug },
+            update: shared,
+            create: { ...shared, slug: digest.slug, subjectId: null },
+          });
+          digestId = note.id;
+          noteIdBySlug.set(note.slug, note.id);
+        }
+
+        if (digestSlugs.length > 0) {
+          const rows = await tx.note.findMany({
+            where: { slug: { in: digestSlugs } },
+            select: { id: true, slug: true },
+          });
+          for (const row of rows) noteIdBySlug.set(row.slug, row.id);
+        }
+
+        for (const p of toInsert) {
+          const caDigestId = p.caDigestSlug ? noteIdBySlug.get(p.caDigestSlug) ?? null : null;
+          await tx.question.create({
+            data: {
+              examId: p.examId,
+              subjectId: p.subjectId,
+              topicId: p.topicId,
+              correctOption: p.correctOption,
+              difficulty: p.difficulty,
+              imageUrl: p.imageUrl,
+              sourceRef: p.sourceRef,
+              caDigestId,
+              stemHash: p.stemHash,
+              texts: {
+                create: [
+                  {
+                    lang: "en",
+                    stem: p.en.stem,
+                    optionA: p.en.options[0],
+                    optionB: p.en.options[1],
+                    optionC: p.en.options[2],
+                    optionD: p.en.options[3],
+                    explanation: p.en.explanation,
+                  },
+                  ...(p.bn
+                    ? [
+                        {
+                          lang: "bn",
+                          stem: p.bn.stem,
+                          optionA: p.bn.options[0],
+                          optionB: p.bn.options[1],
+                          optionC: p.bn.options[2],
+                          optionD: p.bn.options[3],
+                          explanation: p.bn.explanation,
+                        },
+                      ]
+                    : []),
+                ],
+              },
             },
-          },
-        })
-      )
+          });
+        }
+
+        // A question that already existed is re-linked rather than re-created, so a
+        // digest re-published later still shows its quiz. A question another digest already
+        // owns is left alone: moving it would empty that digest without a trace.
+        for (const link of duplicateLinks) {
+          const noteId = noteIdBySlug.get(link.caDigestSlug);
+          if (!noteId) continue;
+          const moved = await tx.question.updateMany({
+            where: { stemHash: link.stemHash, caDigestId: null },
+            data: { caDigestId: noteId },
+          });
+          if (moved.count === 0) {
+            alreadyLinked.push({ index: link.index, reason: "question is linked to another digest" });
+          }
+        }
+      },
+      { timeout: 30000 }
     );
   }
 
@@ -287,7 +426,12 @@ export async function POST(request: Request) {
     },
   });
 
-  if (toInsert.length > 0) revalidateTag("exams");
+  if (toInsert.length > 0 || digest) revalidateTag("exams");
 
-  return NextResponse.json({ inserted: toInsert.length, skipped, errors: [] });
+  return NextResponse.json({
+    inserted: toInsert.length,
+    skipped: [...skipped, ...alreadyLinked],
+    errors: [],
+    digest: digest ? { slug: digest.slug, id: digestId } : null,
+  });
 }
