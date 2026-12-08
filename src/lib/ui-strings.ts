@@ -204,6 +204,15 @@ export const UI_STRINGS = {
   "examDetail.topicCount": { en: "{count} topics", bn: "{count}টি বিষয়" },
   "examDetail.syllabusLink": { en: "Syllabus & pattern", bn: "সিলেবাস ও ধরন" },
 
+  // ---------------------------------------------------------------- notes
+  "notes.practiceHeading": { en: "Practice what you read", bn: "যা পড়লে, তার প্র্যাকটিস" },
+  "notes.practiceBody": {
+    en: "Attempt a mock to check these concepts under exam timing.",
+    bn: "এই ধারণাগুলো পরীক্ষার সময়ের মধ্যে মক টেস্টে যাচাই করো।",
+  },
+  "notes.goToExam": { en: "Go to exam", bn: "পরীক্ষায় যাও" },
+  "notes.examLabel": { en: "Exam", bn: "পরীক্ষা" },
+
   // ---------------------------------------------------------------- syllabus page
   "syllabus.metaTitle": { en: "{exam} syllabus", bn: "{exam} সিলেবাস" },
   "syllabus.metaDescription": {

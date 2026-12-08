@@ -216,3 +216,34 @@ Images are stored as `Question.imageUrl` and served from `public/questions/`. Yo
   writes the file to `public/questions/` (PNG, JPEG, WebP or GIF, ≤ 5 MB).
 
 The runner and the post-submission result page render the image above the options.
+
+## Study notes — `POST /api/admin/notes`
+
+Editorial notes travel on their own endpoint, not through the question import: that route is
+all-or-nothing for a 500-question batch, and a note payload must never be able to reject it.
+
+```json
+{
+  "notes": [{
+    "examSlug": "rrb-ntpc",
+    "subjectName": "General Awareness",
+    "slug": "ntpc-average-core-concepts",
+    "title": "Averages — core concepts and shortcuts",
+    "titleBn": "গড় — মূল ধারণা ও শর্টকাট",
+    "summary": "40–400 characters",
+    "summaryBn": "…",
+    "content": "markdown, ≥ 600 characters, must contain at least one http(s) source URL",
+    "contentBn": "markdown, ≥ 500 characters, must contain Bengali script",
+    "readMinutes": 6
+  }]
+}
+```
+
+- Same bearer token as the question import (`IMPORT_TOKEN`), `401` without it.
+- Upsert by `slug`; `inserted`/`updated` in the response. Re-running a note is safe.
+- A slug owned by a `CA_DIGEST` is refused — the digest body belongs to another pipeline.
+- Every note must cite a source URL inside its markdown (a `## Sources` section). A note with no
+  citation is rejected, the same rule the question bank uses.
+- When `ep_lang=bn` and a real Bengali body exists, the page renders `contentBn`/`titleBn` with
+  `lang="bn"`; an English fallback never carries the Bengali font or attribute.
+
