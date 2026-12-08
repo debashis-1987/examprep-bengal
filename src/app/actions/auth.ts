@@ -16,7 +16,7 @@ import { isUiKey, t } from "@/lib/ui-strings";
 import { authenticate } from "@/lib/credentials";
 import { resendVerificationAction } from "./account";
 
-export type AuthState = { error?: string; throttled?: boolean };
+export type AuthState = { error?: string; success?: string; throttled?: boolean };
 
 /**
  * Validation messages are dictionary keys, translated at the point where the
@@ -63,7 +63,11 @@ export async function signupAction(
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
-    return { error: t(lang, "auth.errEmailExists") };
+    // Do not confirm that the address is registered (that is an account-enumeration oracle).
+    // The response is the same shape as a fresh signup; the owner of the address learns the truth
+    // from their inbox, where the verification mail either arrives or says "you already have an
+    // account" through the login page.
+    return { success: t(lang, "auth.signupCheckInbox") };
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
