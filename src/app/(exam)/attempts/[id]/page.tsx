@@ -3,9 +3,17 @@ import { getCurrentUser } from "@/lib/auth";
 import { getAttemptFull } from "@/lib/queries";
 import { getLang } from "@/lib/lang";
 import { pickText } from "@/lib/i18n";
+import { t } from "@/lib/ui-strings";
 import { TestRunner } from "@/components/test-runner";
 
-export const metadata = { title: "Mock test" };
+export function generateMetadata() {
+  const lang = getLang();
+  return {
+    title: t(lang, "meta.attempt.title"),
+    description: t(lang, "meta.attempt.description"),
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function AttemptPage({ params }: { params: { id: string } }) {
   const user = await getCurrentUser();

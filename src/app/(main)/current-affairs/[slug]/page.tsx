@@ -4,9 +4,10 @@ import { getCaDigestBySlug } from "@/lib/engagement-queries";
 import { Badge } from "@/components/ui";
 import { Markdown } from "@/components/markdown";
 import { CaQuestionList, type CaQuestion } from "@/components/ca-question-list";
-import { formatDate } from "@/lib/utils";
-import { pickText } from "@/lib/i18n";
+import { cn, formatDate } from "@/lib/utils";
+import { pickText, textLangProps } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
+import { t, tf } from "@/lib/ui-strings";
 
 export const dynamic = "force-dynamic";
 
@@ -43,9 +44,16 @@ function parseHeadlines(json: string): Headline[] {
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
   const data = await getCaDigestBySlug(params.slug);
+  if (!data) {
+    return { title: "Current affairs", robots: { index: false, follow: false } };
+  }
+  const lang = getLang();
+  // The title follows the row that is actually rendered, not the request.
+  const useBn = lang === "bn" && !!data.digest.titleBn;
+  const useBnSummary = lang === "bn" && !!data.digest.summaryBn;
   return {
-    title: data ? data.digest.title : "Current affairs",
-    description: data?.digest.summary,
+    title: useBn ? (data.digest.titleBn as string) : data.digest.title,
+    description: useBnSummary ? (data.digest.summaryBn as string) : data.digest.summary,
   };
 }
 
@@ -56,6 +64,8 @@ export default async function CaDigestPage({ params }: { params: { slug: string 
   const { digest, questions } = data;
   const headlines = parseHeadlines(digest.headlinesJson);
   const lang = getLang();
+  const L = textLangProps(lang);
+  const cls = (base: string) => cn(L.className, base);
   // The label follows the row that was actually used, never the request: English stays
   // `lang="en"` when the Bengali field is empty.
   const useBnTitle = lang === "bn" && !!digest.titleBn;
@@ -86,7 +96,9 @@ export default async function CaDigestPage({ params }: { params: { slug: string 
   return (
     <div className="container-page py-10">
       <nav className="mb-6 flex flex-wrap items-center gap-1.5 text-sm text-ink-400">
-        <Link href="/current-affairs" className="hover:text-ink-700">Current affairs</Link>
+        <Link href="/current-affairs" className="hover:text-ink-700">
+          {t(lang, "ca.title")}
+        </Link>
         <span>/</span>
         <span className="font-medium text-ink-600">{formatDate(digest.publishedAt ?? digest.updatedAt)}</span>
       </nav>
@@ -94,7 +106,7 @@ export default async function CaDigestPage({ params }: { params: { slug: string 
       <div className="grid gap-10 lg:grid-cols-[1fr_20rem]">
         <article>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="sky">Current affairs</Badge>
+            <Badge tone="sky">{t(lang, "ca.badge")}</Badge>
             <Badge tone="ink">{digest.exam.shortName}</Badge>
             <span className="text-xs font-medium text-ink-400">
               {formatDate(digest.publishedAt ?? digest.updatedAt)}
@@ -114,7 +126,9 @@ export default async function CaDigestPage({ params }: { params: { slug: string 
           </p>
 
           <section className="mt-7">
-            <h2 className="text-lg font-bold text-ink-900">Top headlines</h2>
+            <h2 {...L} className={cls("text-lg font-bold text-ink-900")}>
+              {t(lang, "ca.topHeadlines")}
+            </h2>
             <ol className="mt-3 space-y-3">
               {headlines.map((h, i) => {
                 const bnTitle = lang === "bn" && !!h.titleBn;
@@ -148,7 +162,10 @@ export default async function CaDigestPage({ params }: { params: { slug: string 
                             rel="noopener noreferrer nofollow"
                             className="font-semibold text-brand-600 hover:text-brand-700"
                           >
-                            {h.source ? `Source: ${h.source}` : "Source"} ↗
+                            {h.source
+                              ? tf(lang, "ca.sourceWith", { source: h.source })
+                              : t(lang, "common.source")}{" "}
+                            ↗
                           </a>
                         ) : null}
                       </p>
@@ -169,22 +186,28 @@ export default async function CaDigestPage({ params }: { params: { slug: string 
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
           <div className="card p-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold uppercase tracking-wide text-ink-400">
-                Linked quiz
+              <h2 {...L} className={cls(cn("text-sm font-bold text-ink-400", lang === "bn" ? undefined : "uppercase tracking-wide"))}>
+                {t(lang, "ca.linkedQuiz")}
               </h2>
-              <span className="text-[11px] text-ink-400">{linked.length} question{linked.length === 1 ? "" : "s"}</span>
+              <span className="text-[11px] text-ink-400">
+                {tf(lang, "common.questionsCount", { count: linked.length })}
+              </span>
             </div>
             <div className="mt-3">
-              <CaQuestionList questions={linked} />
+              <CaQuestionList questions={linked} lang={lang} />
             </div>
           </div>
 
           <Link href="/today" className="block rounded-2xl border border-brand-100 bg-brand-50/60 p-5 transition hover:bg-brand-50">
-            <p className="text-sm font-bold text-brand-800">Keep the streak going</p>
-            <p className="mt-1.5 text-sm leading-relaxed text-brand-900/70">
-              Take today’s 10-question quiz for your exam.
+            <p {...L} className={cls("text-sm font-bold text-brand-800")}>
+              {t(lang, "ca.keepStreak")}
             </p>
-            <span className="mt-3 inline-block text-sm font-semibold text-brand-700">Go to today’s quiz →</span>
+            <p {...L} className={cls("mt-1.5 text-sm leading-relaxed text-brand-900/70")}>
+              {t(lang, "ca.keepStreakBody")}
+            </p>
+            <span {...L} className={cls("mt-3 inline-block text-sm font-semibold text-brand-700")}>
+              {t(lang, "ca.goToday")}
+            </span>
           </Link>
         </aside>
       </div>

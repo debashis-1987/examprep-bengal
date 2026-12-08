@@ -1,17 +1,21 @@
 import Link from "next/link";
 import { getCaDigests, getCaMonths } from "@/lib/engagement-queries";
 import { Badge, EmptyState, SectionHeading } from "@/components/ui";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
+import { textLangProps } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
+import { t } from "@/lib/ui-strings";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Current affairs",
-  description:
-    "Daily current-affairs digests for WBSSC and Railway exams — headlines, dates and linked quiz questions.",
-  alternates: { types: { "application/rss+xml": "/current-affairs/rss.xml" } },
-};
+export function generateMetadata() {
+  const lang = getLang();
+  return {
+    title: t(lang, "meta.currentAffairs.title"),
+    description: t(lang, "meta.currentAffairs.description"),
+    alternates: { types: { "application/rss+xml": "/current-affairs/rss.xml" } },
+  };
+}
 
 export default async function CurrentAffairsPage({
   searchParams,
@@ -20,14 +24,17 @@ export default async function CurrentAffairsPage({
 }) {
   const month = searchParams.month;
   const lang = getLang();
+  const L = textLangProps(lang);
+  const cls = (base: string) => cn(L.className, base);
   const [months, digests] = await Promise.all([getCaMonths(), getCaDigests(month)]);
 
   return (
     <div className="container-page py-10">
       <SectionHeading
-        eyebrow="Updated daily"
-        title="Current affairs"
-        description="A digest of what matters this week, with the headlines you should remember and questions to test yourself."
+        eyebrow={t(lang, "ca.eyebrow")}
+        title={t(lang, "ca.title")}
+        description={t(lang, "ca.description")}
+        lang={lang}
       />
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -35,7 +42,7 @@ export default async function CurrentAffairsPage({
           href="/current-affairs"
           className={`chip ${!month ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600 hover:bg-ink-200"}`}
         >
-          All months
+          {t(lang, "ca.allMonths")}
         </Link>
         {months.map((m) => (
           <Link
@@ -50,15 +57,16 @@ export default async function CurrentAffairsPage({
           href="/current-affairs/rss.xml"
           className="ml-auto inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-700"
         >
-          <RssIcon /> RSS feed
+          <RssIcon /> {t(lang, "ca.rss")}
         </Link>
       </div>
 
       <div className="mt-8">
         {digests.length === 0 ? (
           <EmptyState
-            title="No digests yet"
-            description="Current-affairs digests will appear here as they are published."
+            title={t(lang, "ca.emptyTitle")}
+            description={t(lang, "ca.emptyBody")}
+            lang={lang}
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -72,7 +80,7 @@ export default async function CurrentAffairsPage({
                 className="card group flex flex-col p-5 transition hover:-translate-y-0.5 hover:shadow-lift"
               >
                 <div className="flex items-center justify-between">
-                  <Badge tone="sky">Current affairs</Badge>
+                  <Badge tone="sky">{t(lang, "ca.badge")}</Badge>
                   <span className="text-[11px] font-medium text-ink-400">
                     {formatDate(d.publishedAt ?? d.updatedAt)}
                   </span>
@@ -89,8 +97,8 @@ export default async function CurrentAffairsPage({
                 >
                   {bnSummary ? d.summaryBn : d.summary}
                 </p>
-                <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-brand-600">
-                  Read digest
+                <span {...L} className={cls("mt-4 inline-flex items-center gap-1 text-xs font-semibold text-brand-600")}>
+                  {t(lang, "ca.readDigest")}
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                     <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>

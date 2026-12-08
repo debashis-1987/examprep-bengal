@@ -17,7 +17,7 @@ function format(ms: number) {
  * Counts down to `targetIso`. Renders a stable placeholder until mounted so
  * server and client markup match, then ticks every second.
  */
-export function Countdown({ targetIso }: { targetIso: string }) {
+export function Countdown({ targetIso, closedLabel = "closed" }: { targetIso: string; closedLabel?: string }) {
   const target = new Date(targetIso).getTime();
   const [remaining, setRemaining] = useState<number | null>(null);
 
@@ -30,7 +30,7 @@ export function Countdown({ targetIso }: { targetIso: string }) {
 
   return (
     <span className="tabular-nums" aria-live="polite">
-      {remaining === null ? "—" : remaining <= 0 ? "closed" : format(remaining)}
+      {remaining === null ? "—" : remaining <= 0 ? closedLabel : format(remaining)}
     </span>
   );
 }
