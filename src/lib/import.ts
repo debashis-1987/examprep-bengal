@@ -27,6 +27,8 @@ export type PreparedQuestion = {
   correctOption: "A" | "B" | "C" | "D";
   imageUrl: string | null;
   sourceRef: string | null;
+  /** Current-affairs digest this question belongs to (slug, resolved to Note.id at write time). */
+  caDigestSlug: string | null;
   en: NormalisedText;
   bn: NormalisedText | null;
   stemHash: string;

@@ -9,6 +9,8 @@ export type CaQuestion = {
   correctOption: string;
   explanation: string;
   subject: string | null;
+  /** Locale of the text row that produced stem/options/explanation. */
+  textLang: "en" | "bn";
 };
 
 /** Five linked questions with click-to-reveal answers (not part of a scored test). */
@@ -26,7 +28,10 @@ export function CaQuestionList({ questions }: { questions: CaQuestion[] }) {
         return (
           <li key={q.id} className="rounded-xl border border-ink-200 bg-white p-4">
             <div className="flex items-start justify-between gap-3">
-              <p className="text-sm font-semibold leading-relaxed text-ink-900">
+              <p
+                lang={q.textLang}
+                className={`text-sm font-semibold leading-relaxed text-ink-900${q.textLang === "bn" ? " bn" : ""}`}
+              >
                 <span className="mr-2 inline-grid h-6 w-6 place-items-center rounded-md bg-ink-100 text-xs font-bold text-ink-500">
                   {i + 1}
                 </span>
@@ -63,14 +68,19 @@ export function CaQuestionList({ questions }: { questions: CaQuestion[] }) {
                     <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-current/30 text-[11px] font-bold">
                       {o.key}
                     </span>
-                    <span className="flex-1">{o.text}</span>
+                    <span lang={q.textLang} className={q.textLang === "bn" ? "flex-1 bn" : "flex-1"}>
+                      {o.text}
+                    </span>
                   </div>
                 );
               })}
             </div>
 
             {revealed ? (
-              <p className="mt-3 rounded-lg bg-ink-50 px-3 py-2 text-sm leading-relaxed text-ink-600">
+              <p
+                lang={q.textLang}
+                className={`mt-3 rounded-lg bg-ink-50 px-3 py-2 text-sm leading-relaxed text-ink-600${q.textLang === "bn" ? " bn" : ""}`}
+              >
                 <span className="font-semibold text-ink-800">Explanation: </span>
                 {q.explanation}
               </p>

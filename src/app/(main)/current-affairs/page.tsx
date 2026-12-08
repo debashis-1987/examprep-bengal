@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCaDigests, getCaMonths } from "@/lib/engagement-queries";
 import { Badge, EmptyState, SectionHeading } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
+import { getLang } from "@/lib/lang";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,7 @@ export default async function CurrentAffairsPage({
   searchParams: { month?: string };
 }) {
   const month = searchParams.month;
+  const lang = getLang();
   const [months, digests] = await Promise.all([getCaMonths(), getCaDigests(month)]);
 
   return (
@@ -60,7 +62,10 @@ export default async function CurrentAffairsPage({
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {digests.map((d) => (
+            {digests.map((d) => {
+              const bnTitle = lang === "bn" && !!d.titleBn;
+              const bnSummary = lang === "bn" && !!d.summaryBn;
+              return (
               <Link
                 key={d.id}
                 href={`/current-affairs/${d.slug}`}
@@ -72,11 +77,17 @@ export default async function CurrentAffairsPage({
                     {formatDate(d.publishedAt ?? d.updatedAt)}
                   </span>
                 </div>
-                <h3 className="mt-3 text-[15px] font-bold leading-snug text-ink-900 group-hover:text-brand-700">
-                  {d.title}
+                <h3
+                  lang={bnTitle ? "bn" : "en"}
+                  className={`mt-3 text-[15px] font-bold leading-snug text-ink-900 group-hover:text-brand-700${bnTitle ? " bn" : ""}`}
+                >
+                  {d.titleBn || d.title}
                 </h3>
-                <p className="mt-1.5 line-clamp-3 flex-1 text-sm leading-relaxed text-ink-500">
-                  {d.summary}
+                <p
+                  lang={bnSummary ? "bn" : "en"}
+                  className={`mt-1.5 line-clamp-3 flex-1 text-sm leading-relaxed text-ink-500${bnSummary ? " bn" : ""}`}
+                >
+                  {d.summaryBn || d.summary}
                 </p>
                 <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-brand-600">
                   Read digest
@@ -85,7 +96,8 @@ export default async function CurrentAffairsPage({
                   </svg>
                 </span>
               </Link>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

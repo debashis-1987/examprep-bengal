@@ -67,6 +67,7 @@ returns `500`.
 | `imageUrl` | no | Path (`/questions/...`) or `http(s)://` URL, stored on `Question.imageUrl` |
 | `en` | yes | `{ stem, options: [4], explanation }` |
 | `bn` | no | Same shape; options must be 4 and the block must contain Bengali script |
+| `caDigestSlug` | no | Attach the question to a current-affairs digest (existing, or the one in this body) |
 
 ### Validation
 
@@ -80,6 +81,57 @@ An item is rejected when:
 
 Validation is **all-or-nothing**: if *any* item in a batch is invalid, nothing is written and the
 response is `207 Multi-Status` with an `errors` array. A rejected batch is not journaled.
+
+## Current-affairs digests
+
+A batch may also carry the day's digest, written in the same call as its quiz:
+
+```json
+{
+  "digest": {
+    "slug": "ca-2026-12-08",
+    "examSlug": "wbssc-ssc",
+    "title": "Current affairs — 8 December 2026",
+    "titleBn": "সাম্প্রতিক ঘটনাবলি — ৮ ডিসেম্বর ২০২৬",
+    "summary": "One-line summary (≤ 400 chars).",
+    "summaryBn": "এক লাইনের সারাংশ।",
+    "content": "Markdown body",
+    "contentBn": "মার্কডাউন মূল লেখা",
+    "readMinutes": 5,
+    "publishedAt": "2026-12-08T01:00:00Z",
+    "headlines": [
+      {
+        "date": "2026-12-08",
+        "title": "RBI holds the repo rate at 5.50 per cent",
+        "titleBn": "আরবিআই রেপো রেট ৫.৫০ শতাংশে অপরিবর্তিত",
+        "summary": "Optional one-liner",
+        "summaryBn": "ঐচ্ছিক এক লাইন",
+        "url": "https://rbi.org.in/…",
+        "source": "RBI"
+      }
+    ]
+  },
+  "questions": [{ "examSlug": "wbssc-ssc", "caDigestSlug": "ca-2026-12-08", "…": "…" }]
+}
+```
+
+Rules, because a digest is presented to students as fact:
+
+- `slug` is lowercase letters/digits/hyphens; the digest is upserted by slug, so re-publishing a
+  day **updates** it rather than creating a second copy.
+- `title`, `summary`, `content` are required; `titleBn`, `summaryBn`, `contentBn` are optional but
+  must contain Bengali script when present. A missing Bengali field falls back to English on the
+  page (`lang="en"`, no `.bn` class), so it never renders as Bengali.
+- `headlines` is required, 1–15 items, and **every headline needs an `url`** — a digest line
+  without a source is rejected. `date` is `YYYY-MM-DD` when present.
+- `publishedAt` defaults to now. `readMinutes` is 1–30.
+- `caDigestSlug` must name the digest in this body or an existing `CA_DIGEST` note.
+- Any digest validation failure returns `400 {error, problems}` and **nothing** is written,
+  questions included. Question validation failures behave as described above.
+
+The digest lands on `/current-affairs`, `/current-affairs/<slug>`, `/current-affairs/rss.xml` and
+in `sitemap.xml` as soon as it is published. Questions that already exist (same `stemHash`) are
+re-linked to the digest instead of being duplicated.
 
 ## Idempotency
 
@@ -142,7 +194,7 @@ Invalid batch (`207`) — nothing inserted:
 | --- | --- |
 | `200` | Batch accepted; check `inserted` / `skipped` |
 | `207` | One or more items failed validation; nothing was inserted |
-| `400` | Malformed JSON, missing `questions` array, or more than 500 items |
+| `400` | Malformed JSON, missing `questions` array, an invalid `digest`, or more than 500 items |
 | `401` | Missing or invalid bearer token |
 | `500` | `IMPORT_TOKEN` is not configured on the server |
 
