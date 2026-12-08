@@ -325,6 +325,10 @@ export const UI_STRINGS = {
   "auth.errPasswordMin": { en: "Password must be at least 6 characters", bn: "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে" },
   "auth.errPasswordRequired": { en: "Enter your password", bn: "পাসওয়ার্ড লিখুন" },
   "auth.errInvalid": { en: "Invalid details", bn: "তথ্য সঠিক নয়" },
+  "auth.signupCheckInbox": {
+    en: "Check your inbox for the next step. If you already have an account, log in instead.",
+    bn: "পরের ধাপের জন্য ইনবক্স দেখো। আগে থেকে অ্যাকাউন্ট থাকলে লগ ইন করো।",
+  },
   "auth.errEmailExists": {
     en: "An account with this email already exists.",
     bn: "এই ইমেল দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট আছে।",

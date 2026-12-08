@@ -11,6 +11,11 @@ export const THROTTLED_MESSAGE = "Too many failed attempts. Please try again in 
 
 /** Max failed attempts per email+IP inside the throttle window. */
 export const MAX_FAILED_ATTEMPTS = 5;
+/**
+ * Max failed attempts for one email across ALL addresses. Without this, rotating the IP (or a
+ * spoofed header, before that was fixed) gave an attacker unlimited guesses at one account.
+ */
+export const MAX_FAILED_PER_EMAIL = 15;
 export const THROTTLE_WINDOW_MS = 15 * 60 * 1000;
 
 /**
@@ -52,10 +57,15 @@ export async function authenticate(
   ip: string
 ): Promise<AuthenticateResult> {
   const windowStart = new Date(Date.now() - THROTTLE_WINDOW_MS);
-  const recentFailures = await prisma.loginAttempt.count({
-    where: { email, ip, succeeded: false, createdAt: { gte: windowStart } },
-  });
-  if (recentFailures >= MAX_FAILED_ATTEMPTS) {
+  const [recentFailures, emailFailures] = await Promise.all([
+    prisma.loginAttempt.count({
+      where: { email, ip, succeeded: false, createdAt: { gte: windowStart } },
+    }),
+    prisma.loginAttempt.count({
+      where: { email, succeeded: false, createdAt: { gte: windowStart } },
+    }),
+  ]);
+  if (recentFailures >= MAX_FAILED_ATTEMPTS || emailFailures >= MAX_FAILED_PER_EMAIL) {
     return { ok: false, error: THROTTLED_MESSAGE, throttled: true };
   }
 
@@ -70,6 +80,13 @@ export async function authenticate(
   }
 
   await prisma.loginAttempt.deleteMany({ where: { email, ip, succeeded: false } });
+
+  // Housekeeping on the rare successful path only: attempt rows and expired sessions otherwise
+  // grow without bound. Fire-and-forget so a cleanup failure never blocks a login.
+  const staleBefore = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  void prisma.loginAttempt.deleteMany({ where: { createdAt: { lt: staleBefore } } }).catch(() => undefined);
+  void prisma.session.deleteMany({ where: { expiresAt: { lt: new Date() } } }).catch(() => undefined);
+
   return { ok: true, userId: user.id, role: user.role };
 }
 

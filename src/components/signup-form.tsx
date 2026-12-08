@@ -27,6 +27,19 @@ export function SignupForm({ lang }: { lang: Lang }) {
         </p>
       ) : null}
 
+      {state?.success ? (
+        <p
+          {...L}
+          role="status"
+          className={cn(
+            L.className,
+            "rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-800"
+          )}
+        >
+          {state.success}
+        </p>
+      ) : null}
+
       <div>
         <label htmlFor="name" {...L} className={cn(L.className, "label")}>
           {t(lang, "signup.name")}
