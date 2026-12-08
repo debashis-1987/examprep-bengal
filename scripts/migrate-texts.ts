@@ -45,11 +45,9 @@ export async function migrateQuestionTexts(
     // The legacy columns are gone. That is only safe if EVERY question already has an
     // English text row - otherwise text was dropped without being copied (e.g. someone ran
     // `prisma db push --accept-data-loss`). Never report success in that case.
-    const missing = await prisma.$queryRawUnsafe<Array<{ c: bigint | number }>>(
-      `SELECT COUNT(*) AS c FROM "Question" q
-        WHERE NOT EXISTS (SELECT 1 FROM "QuestionText" t WHERE t.questionId = q.id AND t.lang = 'en')`
-    );
-    const count = Number(missing?.[0]?.c ?? 0);
+    // Prisma client instead of raw SQL: raw identifiers are quoted in SQLite but fold to lowercase
+    // in Postgres ("t.questionId" -> t.questionid), which crashed `npm run db:seed` on the server.
+    const count = await prisma.question.count({ where: { texts: { none: { lang: "en" } } } });
     if (count > 0) {
       throw new Error(
         `DATA LOSS: ${count} question(s) have no English QuestionText row and the legacy columns ` +
