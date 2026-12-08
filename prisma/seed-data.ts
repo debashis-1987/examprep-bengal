@@ -543,6 +543,8 @@ If CP : SP = 4 : 5, profit% = (5 − 4)/4 × 100 = 25%.`,
   },
   {
     slug: "ibps-po",
+    // Owner decision (2026-12-08): IBPS is out of scope — hidden, not deleted.
+    isActive: false,
     name: "IBPS PO / Clerk & Banking",
     shortName: "IBPS",
     category: "BANKING",
@@ -562,6 +564,21 @@ If CP : SP = 4 : 5, profit% = (5 − 4)/4 × 100 = 25%.`,
       { slug: "english", nameEn: "English Language", nameBn: "ইংরেজি ভাষা", path: "english" },
       { slug: "general-awareness", nameEn: "General Awareness", nameBn: "সাধারণ সচেতনতা", path: "ga" },
       { slug: "computer", nameEn: "Computer Awareness", nameBn: "কম্পিউটার সচেতনতা", path: "computer" },
+    ],
+    stages: [
+      {
+        // IBPS PO Prelims: 100 MCQs, 60 minutes, 0.25 negative (bankersadda, 2026 pattern).
+        name: "IBPS PO Prelims",
+        durationMinutes: 60,
+        totalQuestions: 100,
+        marksPerQuestion: 1,
+        negativeMarking: 0.25,
+        sections: [
+          { name: "English", questions: 30 },
+          { name: "Quant", questions: 35 },
+          { name: "Reasoning", questions: 35 },
+        ],
+      },
     ],
     questions: [
       {

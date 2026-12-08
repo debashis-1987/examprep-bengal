@@ -45,7 +45,7 @@ export async function GET() {
   <channel>
     <title>ExamPrep Bengal — Current Affairs</title>
     <link>${escapeXml(`${origin}/current-affairs`)}</link>
-    <description>Daily current-affairs digests for WBSSC, Railway and bank exam aspirants.</description>
+    <description>Daily current-affairs digests for WBSSC and Railway exam aspirants.</description>
     <language>en-in</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
 ${items}
