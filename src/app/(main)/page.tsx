@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { JsonLd, websiteJsonLd } from "@/components/json-ld";
 import { getExamCards } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/auth";
 import { getLang } from "@/lib/lang";
@@ -64,6 +65,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd data={websiteJsonLd()} />
       <section className="relative overflow-hidden">
         <div
           aria-hidden
@@ -400,3 +402,4 @@ function MockPreview({ lang }: { lang: Lang }) {
     </div>
   );
 }
+

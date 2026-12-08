@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createHash } from "crypto";
+import { createHash, randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -18,6 +18,32 @@ export const dynamic = "force-dynamic";
 const REASONS = new Set(["WRONG_ANSWER", "AMBIGUOUS", "TYPO", "OUT_OF_SYLLABUS", "OTHER"]);
 const AUTO_HIDE_AT = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Salt for anonymous reporter keys. A hardcoded fallback makes the hash of an IPv4 address
+ * reversible by brute force (2^32 candidates), which would turn "anonymous" reports into a public
+ * IP log; a per-process random salt keeps them unlinkable instead. Set REPORT_SALT in .env so the
+ * value survives a restart.
+ */
+const SALT = process.env.REPORT_SALT || randomBytes(16).toString("hex");
+
+/** Crude flood guard: a script could otherwise insert unlimited report rows. */
+const RATE_LIMIT = 20;
+const RATE_WINDOW_MS = 60 * 60 * 1000;
+const hits = new Map<string, { count: number; resetAt: number }>();
+
+function tooMany(key: string, now: number): boolean {
+  const entry = hits.get(key);
+  if (!entry || entry.resetAt < now) {
+    hits.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    return false;
+  }
+  entry.count += 1;
+  if (hits.size > 5000) {
+    for (const [k, v] of hits) if (v.resetAt < now) hits.delete(k);
+  }
+  return entry.count > RATE_LIMIT;
+}
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -52,7 +78,11 @@ export async function POST(request: Request) {
   const ip = forwarded.split(",")[0]?.trim() || "unknown";
   const reporterKey =
     user?.id ??
-    "ip:" + createHash("sha256").update(`${ip}|${process.env.REPORT_SALT ?? "examprep"}`).digest("hex").slice(0, 24);
+    "ip:" + createHash("sha256").update(`${ip}|${SALT}`).digest("hex").slice(0, 24);
+
+  if (tooMany(reporterKey, Date.now())) {
+    return NextResponse.json({ error: "Too many reports — try again later." }, { status: 429 });
+  }
 
   const recent = await prisma.questionReport.findFirst({
     where: { questionId, reporterKey, createdAt: { gte: new Date(Date.now() - DAY_MS) } },
