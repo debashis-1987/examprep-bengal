@@ -23,30 +23,29 @@ async function main() {
 
   console.log("Seeding database (upsert-only)...");
 
-  const adminPassword = await bcrypt.hash("admin1234", 10);
-  const studentPassword = await bcrypt.hash("student1234", 10);
-
-  await prisma.user.upsert({
-    where: { email: "admin@examprep.in" },
-    update: {},
-    create: {
-      email: "admin@examprep.in",
-      name: "Admin",
-      passwordHash: adminPassword,
-      role: "ADMIN",
-    },
-  });
-
-  await prisma.user.upsert({
-    where: { email: "student@examprep.in" },
-    update: {},
-    create: {
-      email: "student@examprep.in",
-      name: "Demo Student",
-      passwordHash: studentPassword,
-      role: "STUDENT",
-    },
-  });
+  // Demo accounts are a production backdoor, not seed data: admin@examprep.in/admin1234 was live on
+  // the deployed site until it was purged. They now require SEED_DEMO=1, and even then the password
+  // must be provided (SEED_DEMO_PASSWORD) - never a hardcoded one.
+  if (process.env.SEED_DEMO === "1") {
+    const demoPassword = process.env.SEED_DEMO_PASSWORD;
+    if (!demoPassword || demoPassword.length < 10) {
+      throw new Error("SEED_DEMO=1 needs SEED_DEMO_PASSWORD (10+ chars); refusing to create demo accounts.");
+    }
+    const demoHash = await bcrypt.hash(demoPassword, 10);
+    for (const [email, name, role] of [
+      ["admin@examprep.in", "Demo Admin", "ADMIN"],
+      ["student@examprep.in", "Demo Student", "STUDENT"],
+    ] as const) {
+      await prisma.user.upsert({
+        where: { email },
+        update: {},
+        create: { email, name, passwordHash: demoHash, role },
+      });
+    }
+    console.log("  (demo accounts created with SEED_DEMO_PASSWORD)");
+  } else {
+    console.log("  (skipping demo accounts; set SEED_DEMO=1 and SEED_DEMO_PASSWORD for local demos)");
+  }
 
   for (const exam of seedExams) {
     const examData = {
@@ -284,8 +283,6 @@ async function main() {
   }
 
   console.log("Seed complete.");
-  console.log("  Admin  → admin@examprep.in / admin1234");
-  console.log("  Student → student@examprep.in / student1234");
 }
 
 main()

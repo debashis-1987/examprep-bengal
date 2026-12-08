@@ -18,11 +18,16 @@ export default async function LoginPage() {
         </div>
       </div>
 
-      <div className="mt-4 rounded-xl border border-dashed border-ink-200 bg-white/60 px-4 py-3 text-xs text-ink-500">
-        <p className="font-semibold text-ink-600">Demo accounts</p>
-        <p className="mt-1">Student — student@examprep.in / student1234</p>
-        <p>Admin — admin@examprep.in / admin1234</p>
-      </div>
+      {/* Demo credentials are development-only. Printing them here on a public deployment
+          handed every visitor an admin login. */}
+      {process.env.NODE_ENV !== "production" && process.env.SEED_DEMO === "1" ? (
+        <div className="mt-4 rounded-xl border border-dashed border-ink-200 bg-white/60 px-4 py-3 text-xs text-ink-500">
+          <p className="font-semibold text-ink-600">Demo accounts (development)</p>
+          <p className="mt-1">Student — student@examprep.in</p>
+          <p>Admin — admin@examprep.in</p>
+          <p className="mt-1">Passwords come from SEED_DEMO_PASSWORD.</p>
+        </div>
+      ) : null}
     </div>
   );
 }
