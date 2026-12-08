@@ -22,6 +22,7 @@ model User {
   bookmarks   Bookmark[]
   streak      UserStreak?
   emailTokens EmailToken[]
+  reports     QuestionReport[]
 }
 
 /// Single-use, hashed, expiring tokens for "verify email" and "reset password".
@@ -152,6 +153,7 @@ model Question {
   @@index([topicId])
   @@index([isActive])
   @@index([caDigestId])
+  reports         QuestionReport[]
 }
 
 model LoginAttempt {
@@ -355,4 +357,25 @@ model UserStreak {
   longestDays   Int      @default(0)
   lastActiveDate DateTime? // UTC midnight of the last day a streak action counted
   updatedAt     DateTime @updatedAt
+}
+
+/// A candidate-reported problem with a published question. Three distinct reporters auto-hide the
+/// question (isActive=false) until an admin looks; that is the takedown path the accuracy policy
+/// promises, without waiting for a nightly audit.
+model QuestionReport {
+  id          String   @id @default(cuid())
+  questionId  String
+  question    Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// WRONG_ANSWER | AMBIGUOUS | TYPO | OUT_OF_SYLLABUS | OTHER
+  reason      String
+  detail      String?
+  /// userId, or a salted hash of the IP for anonymous reports: counts distinct reporters only.
+  reporterKey String
+  status      String   @default("OPEN") // OPEN | ACTIONED | DISMISSED
+  createdAt   DateTime @default(now())
+
+  @@index([questionId, createdAt])
+  @@index([status, createdAt])
 }

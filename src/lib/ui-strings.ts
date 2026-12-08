@@ -214,6 +214,21 @@ export const UI_STRINGS = {
   "footer.faq": { en: "FAQ", bn: "প্রশ্নোত্তর" },
   "footer.siteLinks": { en: "Site information", bn: "সাইটের তথ্য" },
 
+  // ---------------------------------------------------------------- report a question
+  "report.trigger": { en: "Report", bn: "রিপোর্ট" },
+  "report.cancel": { en: "Close", bn: "বন্ধ" },
+  "report.heading": { en: "What is wrong with this question?", bn: "এই প্রশ্নে সমস্যা কী?" },
+  "report.reasonWrong": { en: "The answer key is wrong", bn: "উত্তরটি ভুল" },
+  "report.reasonAmbiguous": { en: "More than one option is correct / it is unclear", bn: "একাধিক অপশন সঠিক / অস্পষ্ট" },
+  "report.reasonTypo": { en: "Typo or broken text", bn: "বানান বা লেখায় ত্রুটি" },
+  "report.reasonOut": { en: "Not in the syllabus for this exam", bn: "এই পরীক্ষার সিলেবাসে নেই" },
+  "report.reasonOther": { en: "Something else", bn: "অন্য কিছু" },
+  "report.detailPlaceholder": { en: "Optional: what should the answer be?", bn: "ঐচ্ছিক: সঠিক উত্তর কী হওয়া উচিত?" },
+  "report.submit": { en: "Send report", bn: "রিপোর্ট পাঠাও" },
+  "report.sending": { en: "Sending…", bn: "পাঠানো হচ্ছে…" },
+  "report.sent": { en: "Report received — thank you. It is checked today.", bn: "রিপোর্ট পাওয়া গেছে — ধন্যবাদ। আজই যাচাই করা হবে।" },
+  "report.error": { en: "Could not send. Try again.", bn: "পাঠানো যায়নি। আবার চেষ্টা করো।" },
+
   // ---------------------------------------------------------------- notes
   "notes.practiceHeading": { en: "Practice what you read", bn: "যা পড়লে, তার প্র্যাকটিস" },
   "notes.practiceBody": {
