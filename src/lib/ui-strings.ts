@@ -442,6 +442,7 @@ export const UI_STRINGS = {
     bn: "প্রতি সপ্তাহের শুরুতে সাপ্তাহিক মক তৈরি হয়। ততক্ষণে পরীক্ষার তালিকা থেকে প্র্যাকটিস করুন।",
   },
   "mocks.week": { en: "Week {week}", bn: "সপ্তাহ {week}" },
+  "mocks.resumeTest": { en: "Resume test", bn: "টেস্ট চালু রাখো" },
   "mocks.notBuilt": { en: "Not yet built", bn: "এখনও তৈরি হয়নি" },
   "mocks.stagePattern": { en: "{stage} pattern", bn: "{stage} প্যাটার্ন" },
   "mocks.weeklyPattern": { en: "Weekly pattern", bn: "সাপ্তাহিক প্যাটার্ন" },

@@ -132,6 +132,11 @@ export default async function MocksPage() {
                     <Link href={`/attempts/${card.attempt.id}/result`} className="btn-secondary w-full">
                       {t(lang, "today.reviewResult")}
                     </Link>
+                  ) : card.attempt?.status === "IN_PROGRESS" ? (
+                    // An open attempt exists: send them back into it instead of inviting a fresh one.
+                    <Link href={`/attempts/${card.attempt.id}`} className="btn-primary w-full">
+                      {t(lang, "mocks.resumeTest")}
+                    </Link>
                   ) : user ? (
                     <StartTestButton testId={card.testId} lang={lang} />
                   ) : (
