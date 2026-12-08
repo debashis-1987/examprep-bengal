@@ -26,6 +26,11 @@ export default async function AttemptPage({ params }: { params: { id: string } }
 
   const questions = attempt.test.questions.map((tq) => {
     const text = pickText(tq.question, lang);
+    const rows = tq.question.texts ?? [];
+    // The other language, when a real row exists: a bilingual paper is what the RRB exam itself is,
+    // so the runner can show both. A missing row must never be faked by reusing the English text.
+    const otherLang = text?.lang === "bn" ? "en" : "bn";
+    const other = rows.find((r) => r.lang === otherLang);
     return {
       id: tq.question.id,
       stem: text?.stem ?? "",
@@ -37,7 +42,14 @@ export default async function AttemptPage({ params }: { params: { id: string } }
         D: text?.optionD ?? "",
       },
       subject: tq.question.subject?.name ?? "General",
-    textLang: (text?.lang ?? lang) as "en" | "bn",
+      textLang: (text?.lang ?? lang) as "en" | "bn",
+      alt: other
+        ? {
+            lang: otherLang as "en" | "bn",
+            stem: other.stem,
+            options: { A: other.optionA, B: other.optionB, C: other.optionC, D: other.optionD },
+          }
+        : null,
     };
   });
 

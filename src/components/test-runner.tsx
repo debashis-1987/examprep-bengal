@@ -14,6 +14,8 @@ type Question = {
   imageUrl: string | null;
   options: Record<OptionKey, string>;
   subject: string;
+  /** The same question in the other language, when a real row exists (a bilingual paper). */
+  alt: { lang: "en" | "bn"; stem: string; options: Record<OptionKey, string> } | null;
 };
 
 type AnswerState = { selected: string | null; marked: boolean };
@@ -60,6 +62,8 @@ export function TestRunner({
     Math.max(0, Math.round((deadline - Date.now()) / 1000))
   );
   const [showPalette, setShowPalette] = useState(false);
+  // Bilingual paper: the RRB exam prints both languages, so a candidate can ask to see both.
+  const [showOther, setShowOther] = useState(false);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [pending, startTransition] = useTransition();
   const [timeUp, setTimeUp] = useState(false);
@@ -299,7 +303,7 @@ export function TestRunner({
   const currentSave = timeUp ? "idle" : saveState[current.id] ?? "idle";
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col pb-20 lg:pb-0">
       <header className="sticky top-0 z-30 border-b border-ink-200 bg-white">
         <div className="container-page flex h-16 items-center justify-between gap-3">
           <div className="min-w-0">
@@ -415,6 +419,37 @@ export function TestRunner({
               {current.stem}
             </p>
 
+            {showOther && current.alt ? (
+              <div className="mt-3 rounded-xl border border-ink-100 bg-ink-50/60 p-3">
+                <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-ink-400">
+                  {current.alt.lang === "bn" ? "বাংলা" : "English"}
+                </p>
+                <p
+                  lang={current.alt.lang}
+                  className={
+                    "text-[14px] font-medium leading-relaxed text-ink-700" +
+                    (current.alt.lang === "bn" ? " bn" : "")
+                  }
+                >
+                  {current.alt.stem}
+                </p>
+                <ul className="mt-2 space-y-1">
+                  {OPTION_KEYS.map((key) => (
+                    <li
+                      key={key}
+                      lang={current.alt!.lang}
+                      className={
+                        "text-[13px] leading-snug text-ink-600" +
+                        (current.alt!.lang === "bn" ? " bn" : "")
+                      }
+                    >
+                      <span className="font-semibold text-ink-500">{key}.</span> {current.alt!.options[key]}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
             {current.imageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -508,7 +543,20 @@ export function TestRunner({
             </div>
           </div>
 
-          <aside className={(showPalette ? "block" : "hidden") + " lg:block"}>
+          {showPalette ? (
+            <div
+              className="fixed inset-0 z-30 bg-ink-900/40 lg:hidden"
+              aria-hidden="true"
+              onClick={() => setShowPalette(false)}
+            />
+          ) : null}
+          <aside
+            className={
+              (showPalette
+                ? "fixed inset-x-0 bottom-0 z-40 max-h-[75vh] overflow-y-auto rounded-t-2xl bg-white p-4 shadow-2xl"
+                : "hidden") + " lg:static lg:max-h-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none lg:block"
+            }
+          >
             <div className="card p-5">
               <div className="flex items-center justify-between">
                 <h3 {...UI} className={cls("text-sm font-bold text-ink-900")}>
@@ -521,6 +569,18 @@ export function TestRunner({
                   })}
                 </span>
               </div>
+
+              {current.alt ? (
+                <label className="mt-3 flex items-center gap-2 text-xs font-medium text-ink-600">
+                  <input
+                    type="checkbox"
+                    checked={showOther}
+                    onChange={(e) => setShowOther(e.target.checked)}
+                    className="h-4 w-4"
+                  />
+                  {t(uiLang, "runner.showOtherLanguage")}
+                </label>
+              ) : null}
 
               <div className="mt-4 grid grid-cols-5 gap-2">
                 {questions.map((q, i) => {
@@ -594,6 +654,33 @@ export function TestRunner({
             </div>
           </aside>
         </div>
+      </div>
+
+      {/* Phone action bar: at 360px the header cannot hold the timer, the toggle and submit, and the
+          in-card controls are a scroll away from the question being read. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-ink-200 bg-white/95 px-3 py-2.5 backdrop-blur lg:hidden">
+        <button
+          type="button"
+          onClick={() => goTo(index - 1)}
+          disabled={index === 0}
+          className="btn-secondary flex-1 disabled:opacity-40"
+        >
+          {t(uiLang, "runner.previous")}
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowPalette((v) => !v)}
+          className="btn-secondary flex-1"
+        >
+          {t(uiLang, "runner.palette")}
+        </button>
+        <button
+          type="button"
+          onClick={() => setConfirmSubmit(true)}
+          className="btn-primary flex-1"
+        >
+          {t(uiLang, "runner.submitTest")}
+        </button>
       </div>
 
       {confirmSubmit ? (
