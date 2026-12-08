@@ -9,6 +9,7 @@ import { cn, percent } from "@/lib/utils";
 import { t, tf } from "@/lib/ui-strings";
 import { Badge, ProgressBar } from "@/components/ui";
 import { BookmarkButton } from "@/components/bookmark-button";
+import { ReportQuestionButton } from "@/components/report-question-button";
 
 export function generateMetadata() {
   const lang = getLang();
@@ -177,12 +178,13 @@ export default async function ResultPage({ params }: { params: { id: string } })
                       : t(lang, "result.skipped")}
                 </Badge>
               </div>
-              <div className="-ml-1 mt-1">
+              <div className="-ml-1 mt-1 flex flex-wrap items-center gap-2">
                 <BookmarkButton
                   questionId={q.id}
                   initial={bookmarkedIds.has(q.id)}
                   lang={lang}
                 />
+                <ReportQuestionButton questionId={q.id} lang={lang} />
               </div>
 
               {q.imageUrl ? (

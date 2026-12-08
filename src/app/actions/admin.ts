@@ -410,3 +410,34 @@ export async function toggleTestPublishAction(formData: FormData) {
   revalidateTag("exams");
   redirect("/admin/tests");
 }
+
+
+/** Hide a reported question (isActive=false) — the takedown half of the report button. */
+export async function hideReportedQuestionAction(formData: FormData) {
+  await requireAdmin();
+  const questionId = String(formData.get("questionId") ?? "");
+  if (questionId) {
+    await prisma.question.update({ where: { id: questionId }, data: { isActive: false } }).catch(() => undefined);
+    await prisma.questionReport.updateMany({
+      where: { questionId, status: "OPEN" },
+      data: { status: "ACTIONED" },
+    });
+  }
+  revalidatePath("/admin/reports");
+  revalidateTag("exams");
+  redirect("/admin/reports");
+}
+
+/** Close reports as dismissed without hiding the question (reporter was wrong). */
+export async function dismissReportsAction(formData: FormData) {
+  await requireAdmin();
+  const questionId = String(formData.get("questionId") ?? "");
+  if (questionId) {
+    await prisma.questionReport.updateMany({
+      where: { questionId, status: "OPEN" },
+      data: { status: "DISMISSED" },
+    });
+  }
+  revalidatePath("/admin/reports");
+  redirect("/admin/reports");
+}
