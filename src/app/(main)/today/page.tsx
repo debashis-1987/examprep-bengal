@@ -151,6 +151,14 @@ export default async function TodayPage() {
                         {t(lang, "today.dashboard")}
                       </Link>
                     </div>
+                  ) : attempt?.status === "IN_PROGRESS" ? (
+                    <Link
+                      href={`/attempts/${attempt.id}`}
+                      {...L}
+                      className={cn(L.className, "btn-primary w-full")}
+                    >
+                      {t(lang, "mocks.resumeTest")}
+                    </Link>
                   ) : user ? (
                     <StartTestButton testId={test.id} lang={lang} />
                   ) : (
