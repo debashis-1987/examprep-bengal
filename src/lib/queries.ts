@@ -123,7 +123,8 @@ const getNotesPageCached = unstable_cache(
     const skip = (page - 1) * NOTES_PAGE_SIZE;
     const [notes, total] = await Promise.all([
       prisma.note.findMany({
-        where: { kind: "NOTE" },
+        // Hidden exams (WBCS, IBPS) must not leak here just because their notes exist.
+        where: { kind: "NOTE", exam: { isActive: true } },
         orderBy: { updatedAt: "desc" },
         skip,
         take: NOTES_PAGE_SIZE,
@@ -137,7 +138,7 @@ const getNotesPageCached = unstable_cache(
           subject: { select: { name: true } },
         },
       }),
-      prisma.note.count({ where: { kind: "NOTE" } }),
+      prisma.note.count({ where: { kind: "NOTE", exam: { isActive: true } } }),
     ]);
     const pageCount = Math.max(1, Math.ceil(total / NOTES_PAGE_SIZE));
     return { notes, total, page, pageCount };

@@ -3,6 +3,7 @@
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { headers } from "next/headers";
+import { loginDestination } from "@/lib/auth-redirect";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
@@ -110,7 +111,7 @@ export async function loginAction(
   }
 
   await createSession(result.userId);
-  redirect("/dashboard");
+  redirect(loginDestination(formData.get("next"), result.role));
 }
 
 export async function logoutAction() {

@@ -8,7 +8,11 @@ import { t } from "@/lib/ui-strings";
 
 export const metadata = { title: "Log in" };
 
-export default async function LoginPage({ searchParams }: { searchParams: { reset?: string } }) {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: { reset?: string; next?: string };
+}) {
   const user = await getCurrentUser();
   if (user) redirect("/dashboard");
 
@@ -39,7 +43,7 @@ export default async function LoginPage({ searchParams }: { searchParams: { rese
           </p>
         ) : null}
         <div className="mt-6">
-          <LoginForm lang={lang} />
+          <LoginForm lang={lang} next={searchParams.next} />
         </div>
       </div>
 
