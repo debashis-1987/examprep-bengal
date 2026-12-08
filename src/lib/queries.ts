@@ -199,6 +199,11 @@ export async function getAttemptFull(attemptId: string, userId: string) {
           markedForReview: true,
         },
       },
+      // Rule snapshot: the runner grades and times an in-flight attempt by these, not by the
+      // live test row (an edit must not move the deadline mid-attempt).
+      ruleDurationMinutes: true,
+      ruleMarksPerQuestion: true,
+      ruleNegativeMarking: true,
       test: {
         select: {
           id: true,

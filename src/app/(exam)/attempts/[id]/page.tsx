@@ -48,8 +48,10 @@ export default async function AttemptPage({ params }: { params: { id: string } }
     ])
   );
 
-  const deadline =
-    attempt.startedAt.getTime() + attempt.test.durationMinutes * 60 * 1000;
+  // The deadline follows the snapshot taken at start: editing a test must not move the clock
+  // on an attempt already in flight.
+  const attemptMinutes = attempt.ruleDurationMinutes ?? attempt.test.durationMinutes;
+  const deadline = attempt.startedAt.getTime() + attemptMinutes * 60 * 1000;
 
   return (
     <TestRunner

@@ -24,17 +24,36 @@ export async function startAttemptAction(testId: string) {
     orderBy: { startedAt: "desc" },
   });
 
+  // Snapshot the rule at the moment the attempt starts, so a later edit to the test cannot
+  // rewrite how this attempt was graded. An attempt started before the snapshot existed gets
+  // backfilled from the live test rather than being regraded from scratch.
+  const rule = {
+    ruleMarksPerQuestion: test.marksPerQuestion,
+    ruleNegativeMarking: test.negativeMarking,
+    ruleDurationMinutes: test.durationMinutes,
+  };
+
   const attemptId =
-    existing?.id ??
-    (
-      await prisma.testAttempt.create({
-        data: {
-          userId: user.id,
-          testId,
-          maxScore: test._count.questions * test.marksPerQuestion,
-        },
-      })
-    ).id;
+    existing
+      ? (
+          await prisma.testAttempt.update({
+            where: { id: existing.id },
+            data:
+              existing.ruleMarksPerQuestion === null
+                ? { ...rule, maxScore: test._count.questions * test.marksPerQuestion }
+                : {},
+          })
+        ).id
+      : (
+          await prisma.testAttempt.create({
+            data: {
+              userId: user.id,
+              testId,
+              maxScore: test._count.questions * test.marksPerQuestion,
+              ...rule,
+            },
+          })
+        ).id;
 
   redirect(`/attempts/${attemptId}`);
 }
