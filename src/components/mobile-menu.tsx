@@ -4,24 +4,35 @@ import { useState } from "react";
 import Link from "next/link";
 import { type CurrentUser } from "@/lib/auth";
 import { logoutAction } from "@/app/actions/auth";
+import { cn } from "@/lib/utils";
+import { textLangProps, type Lang } from "@/lib/i18n";
+import { t, type UiKey } from "@/lib/ui-strings";
 
-const nav = [
-  { href: "/today", label: "Today's quiz" },
-  { href: "/mocks", label: "Weekly mocks" },
-  { href: "/current-affairs", label: "Current affairs" },
-  { href: "/exams", label: "Exams" },
-  { href: "/notes", label: "Study Notes" },
-  { href: "/dashboard", label: "Dashboard" },
+const nav: Array<{ href: string; label: UiKey }> = [
+  { href: "/today", label: "nav.todayQuiz" },
+  { href: "/mocks", label: "nav.mocks" },
+  { href: "/current-affairs", label: "nav.currentAffairs" },
+  { href: "/exams", label: "nav.exams" },
+  { href: "/notes", label: "nav.notes" },
+  { href: "/dashboard", label: "nav.dashboard" },
 ];
 
-export function MobileMenu({ user }: { user: CurrentUser | null }) {
+const itemClass =
+  "rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-ink-100";
+
+/**
+ * The language arrives as a prop from the server header; this client component
+ * never reads the `ep_lang` cookie itself.
+ */
+export function MobileMenu({ user, lang }: { user: CurrentUser | null; lang: Lang }) {
   const [open, setOpen] = useState(false);
+  const L = textLangProps(lang);
 
   return (
     <div className="lg:hidden">
       <button
         type="button"
-        aria-label="Toggle menu"
+        aria-label={t(lang, "nav.openMenu")}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className="grid h-9 w-9 place-items-center rounded-lg border border-ink-200 text-ink-600"
@@ -43,18 +54,20 @@ export function MobileMenu({ user }: { user: CurrentUser | null }) {
                 key={item.href}
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-ink-100"
+                {...L}
+                className={cn(L.className, itemClass)}
               >
-                {item.label}
+                {t(lang, item.label)}
               </Link>
             ))}
             {user?.role === "ADMIN" ? (
               <Link
                 href="/admin"
                 onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-ink-100"
+                {...L}
+                className={cn(L.className, itemClass)}
               >
-                Admin
+                {t(lang, "nav.admin")}
               </Link>
             ) : null}
             <div className="mt-2 border-t border-ink-100 pt-2">
@@ -62,9 +75,10 @@ export function MobileMenu({ user }: { user: CurrentUser | null }) {
                 <form action={logoutAction}>
                   <button
                     type="submit"
-                    className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-ink-700 hover:bg-ink-100"
+                    {...L}
+                    className={cn(L.className, "w-full text-left", itemClass)}
                   >
-                    Log out
+                    {t(lang, "nav.logout")}
                   </button>
                 </form>
               ) : (
@@ -72,16 +86,18 @@ export function MobileMenu({ user }: { user: CurrentUser | null }) {
                   <Link
                     href="/login"
                     onClick={() => setOpen(false)}
-                    className="block rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-ink-100"
+                    {...L}
+                    className={cn(L.className, "block", itemClass)}
                   >
-                    Log in
+                    {t(lang, "nav.login")}
                   </Link>
                   <Link
                     href="/signup"
                     onClick={() => setOpen(false)}
-                    className="block rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-ink-100"
+                    {...L}
+                    className={cn(L.className, "block", itemClass)}
                   >
-                    Create account
+                    {t(lang, "nav.createAccount")}
                   </Link>
                 </>
               )}

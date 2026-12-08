@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { getExamCards } from "@/lib/queries";
+import { getLang } from "@/lib/lang";
 import { Badge, SectionHeading } from "@/components/ui";
-import { CATEGORY_LABEL, categoryTone } from "@/lib/utils";
+import { categoryTone, cn } from "@/lib/utils";
+import { textLangProps } from "@/lib/i18n";
+import { categoryLabel, t, type UiKey } from "@/lib/ui-strings";
 
 export const metadata = { title: "Exams" };
 
@@ -11,15 +14,24 @@ export const metadata = { title: "Exams" };
 // no database exists yet.
 export const dynamic = "force-dynamic";
 
+const cardStats: Array<{ key: "questions" | "tests" | "notes"; label: UiKey }> = [
+  { key: "questions", label: "exams.cardQuestions" },
+  { key: "tests", label: "exams.cardMocks" },
+  { key: "notes", label: "exams.cardNotes" },
+];
+
 export default async function ExamsPage() {
   const exams = await getExamCards();
+  const lang = getLang();
+  const L = textLangProps(lang);
 
   return (
     <div className="container-page py-12">
       <SectionHeading
-        eyebrow="Exam catalogue"
-        title="All exam tracks"
-        description="Choose your examination to see its mock tests, question bank and study notes."
+        eyebrow={t(lang, "exams.eyebrow")}
+        title={t(lang, "exams.title")}
+        description={t(lang, "exams.description")}
+        lang={lang}
       />
 
       <div className="mt-9 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -32,7 +44,7 @@ export default async function ExamsPage() {
               className="group card flex flex-col p-6 transition hover:-translate-y-0.5 hover:shadow-lift"
             >
               <div className="flex items-center justify-between">
-                <Badge tone={tone}>{CATEGORY_LABEL[exam.category] ?? exam.category}</Badge>
+                <Badge tone={tone}>{categoryLabel(exam.category, lang)}</Badge>
                 <span className="text-xs font-semibold text-ink-400">{exam.shortName}</span>
               </div>
               <h3 className="mt-4 text-lg font-extrabold leading-snug tracking-tight text-ink-900">
@@ -42,18 +54,17 @@ export default async function ExamsPage() {
                 {exam.description}
               </p>
               <div className="mt-5 grid grid-cols-3 gap-2 border-t border-ink-100 pt-4 text-center">
-                <div>
-                  <p className="text-base font-extrabold text-ink-900">{exam._count.questions}</p>
-                  <p className="text-[11px] text-ink-400">Questions</p>
-                </div>
-                <div>
-                  <p className="text-base font-extrabold text-ink-900">{exam._count.tests}</p>
-                  <p className="text-[11px] text-ink-400">Mocks</p>
-                </div>
-                <div>
-                  <p className="text-base font-extrabold text-ink-900">{exam._count.notes}</p>
-                  <p className="text-[11px] text-ink-400">Notes</p>
-                </div>
+                {cardStats.map((stat) => (
+                  <div key={stat.key}>
+                    <p className="text-base font-extrabold text-ink-900">{exam._count[stat.key]}</p>
+                    <p
+                      {...L}
+                      className={cn(L.className, "text-[11px] text-ink-400")}
+                    >
+                      {t(lang, stat.label)}
+                    </p>
+                  </div>
+                ))}
               </div>
             </Link>
           );

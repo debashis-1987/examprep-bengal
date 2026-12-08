@@ -1,0 +1,300 @@
+import { DEFAULT_LANG, type Lang } from "./i18n";
+
+/**
+ * Interface dictionary (chrome + main pages).
+ *
+ * `UI_STRINGS` is a single exhaustive map: every key MUST carry both an English
+ * and a Bengali value, enforced by `satisfies Record<string, { en: string; bn: string }>`.
+ * Adding a key without a Bengali string is a type error, and `t()` only accepts
+ * keys that exist in the map, so a typo is a compile error too.
+ *
+ * Placeholders use `{name}` and are filled by `tf()`.
+ *
+ * Fallback policy: the dictionary is typed as complete, so a missing Bengali
+ * string should be impossible. If one were ever absent at runtime (e.g. data
+ * loaded from an older build), the UI falls back to English silently rather
+ * than showing a raw key or an empty label.
+ */
+export const UI_STRINGS = {
+  // ---------------------------------------------------------------- header
+  "nav.today": { en: "Today", bn: "আজ" },
+  "nav.currentAffairs": { en: "Current affairs", bn: "সমসাময়িক" },
+  "nav.mocks": { en: "Weekly mocks", bn: "মক টেস্ট" },
+  "nav.exams": { en: "Exams", bn: "পরীক্ষা" },
+  "nav.notes": { en: "Study Notes", bn: "নোটস" },
+  "nav.dashboard": { en: "Dashboard", bn: "ড্যাশবোর্ড" },
+  "nav.todayQuiz": { en: "Today's quiz", bn: "আজকের কুইজ" },
+  "nav.admin": { en: "Admin", bn: "অ্যাডমিন" },
+  "nav.login": { en: "Log in", bn: "লগ ইন" },
+  "nav.logout": { en: "Log out", bn: "লগ আউট" },
+  "nav.getStarted": { en: "Get started", bn: "শুরু করুন" },
+  "nav.createAccount": { en: "Create account", bn: "অ্যাকাউন্ট খুলুন" },
+  "nav.primary": { en: "Primary", bn: "প্রধান মেনু" },
+  "nav.openMenu": { en: "Toggle menu", bn: "মেনু খুলুন বা বন্ধ করুন" },
+  "lang.label": { en: "Language", bn: "ভাষা" },
+  "lang.english": { en: "English", bn: "ইংরেজি" },
+  "lang.bengali": { en: "Bengali", bn: "বাংলা" },
+
+  // ---------------------------------------------------------------- footer
+  "footer.tagline": {
+    en: "Practice smarter for West Bengal civil service, staff selection and bank recruitment exams.",
+    bn: "পশ্চিমবঙ্গের সিভিল সার্ভিস, স্টাফ সিলেকশন ও ব্যাঙ্ক নিয়োগ পরীক্ষার জন্য আরও স্মার্ট প্রস্তুতি।",
+  },
+  "footer.prepare": { en: "Prepare", bn: "প্রস্তুতি" },
+  "footer.todaysQuiz": { en: "Today’s quiz", bn: "আজকের কুইজ" },
+  "footer.weeklyMocks": { en: "Weekly mocks", bn: "সাপ্তাহিক মক টেস্ট" },
+  "footer.currentAffairs": { en: "Current affairs", bn: "সমসাময়িক বিষয়াবলি" },
+  "footer.allExams": { en: "All exams", bn: "সব পরীক্ষা" },
+  "footer.studyNotes": { en: "Study notes", bn: "স্টাডি নোটস" },
+  "footer.myDashboard": { en: "My dashboard", bn: "আমার ড্যাশবোর্ড" },
+  "footer.examTracks": { en: "Exam tracks", bn: "পরীক্ষার ট্র্যাক" },
+  "footer.wbcsPrelims": { en: "WBCS Prelims", bn: "WBCS প্রিলিমিন্স" },
+  "footer.wbsscGroupCD": { en: "WBSSC Group C & D", bn: "WBSSC গ্রুপ C ও D" },
+  "footer.ibpsPoClerk": { en: "IBPS PO / Clerk", bn: "IBPS PO / Clerk" },
+  "footer.account": { en: "Account", bn: "অ্যাকাউন্ট" },
+  "footer.bookmarked": { en: "Bookmarked questions", bn: "বুকমার্ক করা প্রশ্ন" },
+  "footer.createAccount": { en: "Create account", bn: "অ্যাকাউন্ট খুলুন" },
+  "footer.copyright": {
+    en: "© {year} ExamPrep Bengal. A practice platform for aspirants.",
+    bn: "© {year} ExamPrep Bengal. প্রতিযোগী পরীক্ষার্থীদের জন্য একটি প্রস্তুতি প্ল্যাটফর্ম।",
+  },
+  "footer.disclaimer": {
+    en: "Not affiliated with WBPSC, WBSSC or IBPS.",
+    bn: "WBPSC, WBSSC বা IBPS-এর সঙ্গে কোনোভাবে যুক্ত নয়।",
+  },
+
+  // ------------------------------------------------------------------ home
+  "home.badge": { en: "Built for West Bengal aspirants", bn: "পশ্চিমবঙ্গের পরীক্ষার্থীদের জন্য তৈরি" },
+  "home.heroPre": { en: "Prepare for", bn: "প্রস্তুতি নিন" },
+  "home.heroHighlight": { en: "WBCS, WBSSC & Bank", bn: "WBCS, WBSSC ও ব্যাঙ্ক" },
+  "home.heroPost": {
+    en: "exams with real mock tests.",
+    bn: "পরীক্ষার জন্য — আসল মক টেস্টের সঙ্গে।",
+  },
+  "home.heroSub": {
+    en: "Time-bound full-length mocks, sectional practice, detailed solutions and concise study notes — all mapped to the actual exam pattern with negative marking.",
+    bn: "নির্দিষ্ট সময়সীমার পূর্ণাঙ্গ মক টেস্ট, সেকশনভিত্তিক প্র্যাকটিস, বিস্তারিত সমাধান ও সংক্ষিপ্ত স্টাডি নোটস — সবই নেগেটিভ মার্কিং-সহ আসল পরীক্ষার প্যাটার্ন অনুযায়ী সাজানো।",
+  },
+  "home.ctaDashboard": { en: "Go to dashboard", bn: "ড্যাশবোর্ডে যান" },
+  "home.ctaStartFree": { en: "Start practising free", bn: "বিনামূল্যে প্র্যাকটিস শুরু করুন" },
+  "home.ctaBrowseExams": { en: "Browse exams", bn: "পরীক্ষাগুলি দেখুন" },
+  "stat.questions": { en: "Questions", bn: "প্রশ্ন" },
+  "stat.mockTests": { en: "Mock tests", bn: "মক টেস্ট" },
+  "stat.studyNotes": { en: "Study notes", bn: "স্টাডি নোটস" },
+  "exam.questionsShort": { en: "{count} questions", bn: "{count}টি প্রশ্ন" },
+  "exam.mocksShort": { en: "{count} mocks", bn: "{count}টি মক" },
+  "exam.notesShort": { en: "{count} notes", bn: "{count}টি নোট" },
+  "home.tracksEyebrow": { en: "Exam tracks", bn: "পরীক্ষার ট্র্যাক" },
+  "home.tracksTitle": { en: "Pick your examination", bn: "আপনার পরীক্ষা বেছে নিন" },
+  "home.tracksDescription": {
+    en: "Each track carries its own subjects, question bank, mocks and revision notes.",
+    bn: "প্রতিটি ট্র্যাকে রয়েছে নিজস্ব বিষয়, প্রশ্নব্যাংক, মক টেস্ট ও রিভিশন নোটস।",
+  },
+  "home.viewAll": { en: "View all", bn: "সব দেখুন" },
+  "home.whyEyebrow": { en: "Why exam aspirants use it", bn: "কেন পরীক্ষার্থীরা এটি ব্যবহার করেন" },
+  "home.whyTitle": { en: "Practice that mirrors the real paper", bn: "আসল প্রশ্নপত্রের মতোই প্র্যাকটিস" },
+  "home.whyDescription": {
+    en: "Exam-accurate timing, negative marking and instant analytics so you know exactly where you stand.",
+    bn: "পরীক্ষার মতোই সময়, নেগেটিভ মার্কিং আর সঙ্গে সঙ্গে বিশ্লেষণ — কোথায় দাঁড়িয়ে আছেন তা স্পষ্ট বোঝা যায়।",
+  },
+  "home.feature1Title": { en: "Real exam pattern", bn: "আসল পরীক্ষার প্যাটার্ন" },
+  "home.feature1Body": {
+    en: "Negative marking, sectional timing and a question palette just like the actual CBT interface.",
+    bn: "নেগেটিভ মার্কিং, সেকশনভিত্তিক সময় এবং আসল CBT ইন্টারফেসের মতো প্রশ্ন প্যালেট।",
+  },
+  "home.feature2Title": { en: "Instant analytics", bn: "তৎক্ষণাৎ বিশ্লেষণ" },
+  "home.feature2Body": {
+    en: "Accuracy, attempt rate and per-exam history after every submission.",
+    bn: "প্রতিটি জমা দেওয়ার পর নির্ভুলতা, অ্যাটেম্পট রেট ও পরীক্ষাভিত্তিক ইতিহাস।",
+  },
+  "home.feature3Title": { en: "Detailed solutions", bn: "বিস্তারিত সমাধান" },
+  "home.feature3Body": {
+    en: "Every question ships with the correct answer and a clear explanation.",
+    bn: "প্রতিটি প্রশ্নের সঙ্গে থাকে সঠিক উত্তর ও স্পষ্ট ব্যাখ্যা।",
+  },
+  "home.feature4Title": { en: "Curated notes", bn: "বাছাই করা নোটস" },
+  "home.feature4Body": {
+    en: "Short, revision-ready notes for polity, arithmetic, banking awareness and more.",
+    bn: "পলিটি, অঙ্ক, ব্যাঙ্কিং সচেতনতা-সহ বিভিন্ন বিষয়ের সংক্ষিপ্ত, রিভিশনের উপযোগী নোটস।",
+  },
+  "home.ctaTitle": { en: "Your next attempt deserves a smarter mock.", bn: "আপনার পরবর্তী পরীক্ষার জন্য দরকার আরও স্মার্ট মক।" },
+  "home.ctaBody": {
+    en: "Create a free account, take your first full-length test and get a clear read on your strengths.",
+    bn: "বিনামূল্যে অ্যাকাউন্ট খুলুন, প্রথম পূর্ণাঙ্গ টেস্ট দিন এবং নিজের শক্তি-দুর্বলতার স্পষ্ট ধারণা পান।",
+  },
+  "home.ctaTakeMock": { en: "Take a mock test", bn: "মক টেস্ট দিন" },
+  "home.ctaCreateAccount": { en: "Create free account", bn: "বিনামূল্যে অ্যাকাউন্ট খুলুন" },
+  "home.ctaReadNotes": { en: "Read study notes", bn: "স্টাডি নোটস পড়ুন" },
+
+  // ------------------------------------------------------- mock preview card
+  "mock.remaining": { en: "{time} remaining", bn: "{time} বাকি" },
+  "mock.questionOf": { en: "Question {current} of {total}", bn: "প্রশ্ন {current} / {total}" },
+  "mock.subject": { en: "General Studies", bn: "সাধারণ অধ্যয়ন" },
+  "mock.previous": { en: "Previous", bn: "আগের" },
+  "mock.saveNext": { en: "Save & Next", bn: "সেভ করে পরেরটি" },
+  "mock.markForReview": { en: "Mark for review", bn: "রিভিউয়ের জন্য চিহ্নিত করুন" },
+
+  // ----------------------------------------------------------------- exams
+  "exams.eyebrow": { en: "Exam catalogue", bn: "পরীক্ষার তালিকা" },
+  "exams.title": { en: "All exam tracks", bn: "সব পরীক্ষার ট্র্যাক" },
+  "exams.description": {
+    en: "Choose your examination to see its mock tests, question bank and study notes.",
+    bn: "আপনার পরীক্ষা বেছে নিন — তার মক টেস্ট, প্রশ্নব্যাংক ও স্টাডি নোটস দেখুন।",
+  },
+  "exams.cardQuestions": { en: "Questions", bn: "প্রশ্ন" },
+  "exams.cardMocks": { en: "Mocks", bn: "মক" },
+  "exams.cardNotes": { en: "Notes", bn: "নোটস" },
+  "category.PSC": { en: "State PSC", bn: "রাজ্য PSC" },
+  "category.SSC": { en: "Staff Selection", bn: "স্টাফ সিলেকশন" },
+  "category.BANKING": { en: "Banking", bn: "ব্যাঙ্কিং" },
+  "category.RAILWAY": { en: "Railway", bn: "রেলপথ" },
+
+  // ----------------------------------------------------------------- today
+  "today.title": { en: "Today's quiz", bn: "আজকের কুইজ" },
+  "today.description": {
+    en: "Ten questions per exam, chosen automatically and never repeated. Two minutes a day keeps the streak alive.",
+    bn: "প্রতিটি পরীক্ষার জন্য দশটি প্রশ্ন, স্বয়ংক্রিয়ভাবে বাছাই করা এবং কখনও পুনরাবৃত্ত হয় না। দিনে দুই মিনিটেই স্ট্রিক টিকে থাকে।",
+  },
+  "today.streak": { en: "{days}-day streak — don’t break it", bn: "{days} দিনের স্ট্রিক — ছাড়বেন না" },
+  "today.personalBest": { en: "Personal best {days} day(s)", bn: "সর্বোচ্চ {days} দিন" },
+  "today.viewDashboard": { en: "View dashboard →", bn: "ড্যাশবোর্ড দেখুন →" },
+  "today.emptyTitle": { en: "Today's quizzes aren't ready yet", bn: "আজকের কুইজ এখনও তৈরি হয়নি" },
+  "today.emptyDescription": {
+    en: "The daily quiz is generated automatically every morning. Check back shortly, or explore the exam catalogue in the meantime.",
+    bn: "প্রতিদিন সকালে ডেইলি কুইজ স্বয়ংক্রিয়ভাবে তৈরি হয়। কিছুক্ষণ পরে আবার দেখুন, অথবা ততক্ষণে পরীক্ষার তালিকা ঘুরে দেখুন।",
+  },
+  "today.emptyAction": { en: "Browse exams", bn: "পরীক্ষাগুলি দেখুন" },
+  "today.qDuration": { en: "{count} Q · {minutes} min", bn: "{count}টি প্রশ্ন · {minutes} মিনিট" },
+  "today.solvedScore": {
+    en: "You scored {score}/{max} in today's quiz.",
+    bn: "আজকের কুইজে আপনি {score}/{max} পেয়েছেন।",
+  },
+  "today.startHint": {
+    en: "One tap to start. Answers are explained after you submit.",
+    bn: "এক ট্যাপেই শুরু। জমা দেওয়ার পর উত্তরগুলির ব্যাখ্যা পাবেন।",
+  },
+  "today.yesterdayRank": {
+    en: "Yesterday you ranked #{rank} of {total} on this exam.",
+    bn: "গতকাল এই পরীক্ষায় {total}-জনের মধ্যে আপনি #{rank} স্থানে ছিলেন।",
+  },
+  "today.reviewResult": { en: "Review result", bn: "ফলাফল দেখুন" },
+  "today.dashboard": { en: "Dashboard", bn: "ড্যাশবোর্ড" },
+  "today.loginToStart": { en: "Log in to start", bn: "শুরু করতে লগ ইন করুন" },
+  "today.footnote": {
+    en: "Streaks count once per day when you submit a daily quiz or a weekly mock. A new quiz is generated every morning.",
+    bn: "ডেইলি কুইজ বা সাপ্তাহিক মক জমা দিলে দিনে একবার স্ট্রিক গণনা হয়। প্রতিদিন সকালে নতুন কুইজ তৈরি হয়।",
+  },
+
+  // ------------------------------------------------------- exam detail page
+  "examDetail.breadcrumbExams": { en: "Exams", bn: "পরীক্ষা" },
+  "examDetail.statQuestions": { en: "Questions", bn: "প্রশ্ন" },
+  "examDetail.statMockTests": { en: "Mock tests", bn: "মক টেস্ট" },
+  "examDetail.statNotes": { en: "Notes", bn: "নোটস" },
+  "examDetail.statSubjects": { en: "Subjects", bn: "বিষয়" },
+  "examDetail.stagesHeading": { en: "Exam stages", bn: "পরীক্ষার ধাপ" },
+  "examDetail.stageCount": { en: "{count} stage(s)", bn: "{count}টি ধাপ" },
+  "examDetail.duration": { en: "Duration", bn: "সময়" },
+  "examDetail.durationValue": { en: "{minutes} min", bn: "{minutes} মিনিট" },
+  "examDetail.questions": { en: "Questions", bn: "প্রশ্ন" },
+  "examDetail.marksPerQuestion": { en: "Marks/question", bn: "প্রশ্নপ্রতি নম্বর" },
+  "examDetail.negativeMarking": { en: "Negative marking", bn: "নেগেটিভ মার্কিং" },
+  "examDetail.none": { en: "None", bn: "নেই" },
+  "examDetail.topicsHeading": { en: "Topics", bn: "বিষয়" },
+  "examDetail.topicCount": { en: "{count} topics", bn: "{count}টি বিষয়" },
+  "examDetail.mockTests": { en: "Mock tests", bn: "মক টেস্ট" },
+  "examDetail.available": { en: "{count} available", bn: "{count}টি উপলব্ধ" },
+  "examDetail.testQuestions": { en: "{count} questions", bn: "{count}টি প্রশ্ন" },
+  "examDetail.testMinutes": { en: "{minutes} min", bn: "{minutes} মিনিট" },
+  "examDetail.testMarks": { en: "{marks} mark/question", bn: "প্রশ্নপ্রতি {marks} নম্বর" },
+  "examDetail.testNegative": { en: "−{marks} negative", bn: "−{marks} নেগেটিভ" },
+  "examDetail.loginToAttempt": { en: "Log in to attempt", bn: "চেষ্টা করতে লগ ইন করুন" },
+  "examDetail.studyNotes": { en: "Study notes", bn: "স্টাডি নোটস" },
+  "examDetail.allNotes": { en: "All notes", bn: "সব নোটস" },
+  "examDetail.general": { en: "General", bn: "সাধারণ" },
+  "examDetail.minRead": { en: "{count} min read", bn: "{count} মিনিটে পড়ুন" },
+  "examDetail.updated": { en: "Updated {date}", bn: "আপডেট {date}" },
+  "examDetail.examPattern": { en: "Exam pattern", bn: "পরীক্ষার প্যাটার্ন" },
+  "examDetail.notesCount": { en: "{count} notes", bn: "{count}টি নোট" },
+  "examDetail.attemptingMock": { en: "Attempting a mock", bn: "মক দেওয়ার নিয়ম" },
+  "examDetail.attemptingMockBody": {
+    en: "Each test is timed and scored with negative marking. Your answers save as you go, so you can safely refresh or step away.",
+    bn: "প্রতিটি টেস্ট সময়সীমাবদ্ধ এবং নেগেটিভ মার্কিং-সহ স্কোর হয়। উত্তর দেওয়ার সঙ্গে সঙ্গে সেভ হয়ে যায়, তাই নিশ্চিন্তে রিফ্রেশ করতে বা বিরতি নিতে পারেন।",
+  },
+  "examDetail.startTest": { en: "Start test", bn: "টেস্ট শুরু করুন" },
+  "examDetail.starting": { en: "Starting…", bn: "শুরু হচ্ছে…" },
+
+  // ----------------------------------------------------------- auth screens
+  "auth.backHome": { en: "Back to home", bn: "হোমে ফিরুন" },
+  "login.title": { en: "Welcome back", bn: "আবার স্বাগতম" },
+  "login.subtitle": { en: "Log in to continue your preparation.", bn: "প্রস্তুতি চালিয়ে যেতে লগ ইন করুন।" },
+  "login.email": { en: "Email", bn: "ইমেল" },
+  "login.password": { en: "Password", bn: "পাসওয়ার্ড" },
+  "login.submit": { en: "Log in", bn: "লগ ইন" },
+  "login.newHere": { en: "New here?", bn: "নতুন ব্যবহারকারী?" },
+  "login.createAccount": { en: "Create an account", bn: "অ্যাকাউন্ট খুলুন" },
+  "login.demoAccounts": { en: "Demo accounts", bn: "ডেমো অ্যাকাউন্ট" },
+  "login.demoStudent": { en: "Student — student@examprep.in / student1234", bn: "শিক্ষার্থী — student@examprep.in / student1234" },
+  "login.demoAdmin": { en: "Admin — admin@examprep.in / admin1234", bn: "অ্যাডমিন — admin@examprep.in / admin1234" },
+  "signup.title": { en: "Create your account", bn: "আপনার অ্যাকাউন্ট তৈরি করুন" },
+  "signup.subtitle": {
+    en: "Free to start — take mock tests and track your progress.",
+    bn: "শুরু করা সম্পূর্ণ বিনামূল্যে — মক টেস্ট দিন এবং নিজের অগ্রগতি ট্র্যাক করুন।",
+  },
+  "signup.name": { en: "Full name", bn: "পুরো নাম" },
+  "signup.namePlaceholder": { en: "Your name", bn: "আপনার নাম" },
+  "signup.passwordPlaceholder": { en: "At least 6 characters", bn: "কমপক্ষে ৬ অক্ষর" },
+  "signup.submit": { en: "Create account", bn: "অ্যাকাউন্ট তৈরি করুন" },
+  "signup.haveAccount": { en: "Already have an account?", bn: "ইতিমধ্যে অ্যাকাউন্ট আছে?" },
+  "signup.login": { en: "Log in", bn: "লগ ইন" },
+  "auth.errName": { en: "Please enter your name", bn: "আপনার নাম লিখুন" },
+  "auth.errEmail": { en: "Enter a valid email address", bn: "সঠিক ইমেল ঠিকানা লিখুন" },
+  "auth.errPasswordMin": { en: "Password must be at least 6 characters", bn: "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে" },
+  "auth.errPasswordRequired": { en: "Enter your password", bn: "পাসওয়ার্ড লিখুন" },
+  "auth.errInvalid": { en: "Invalid details", bn: "তথ্য সঠিক নয়" },
+  "auth.errEmailExists": {
+    en: "An account with this email already exists.",
+    bn: "এই ইমেল দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট আছে।",
+  },
+  "auth.errInvalidCredentials": { en: "Invalid email or password.", bn: "ইমেল বা পাসওয়ার্ড ভুল।" },
+  "auth.errThrottled": {
+    en: "Too many failed attempts. Please try again in 15 minutes.",
+    bn: "অনেকবার ভুল চেষ্টা হয়েছে। ১৫ মিনিট পরে আবার চেষ্টা করুন।",
+  },
+} as const satisfies Record<string, { en: string; bn: string }>;
+
+export type UiKey = keyof typeof UI_STRINGS;
+
+/** Every key present in the dictionary (used by tests/verification). */
+export const UI_KEYS = Object.keys(UI_STRINGS) as UiKey[];
+
+export function isUiKey(value: unknown): value is UiKey {
+  return typeof value === "string" && value in UI_STRINGS;
+}
+
+/**
+ * Translate a UI key. Falls back to English silently if a Bengali string is
+ * missing at runtime — impossible for the typed dictionary above, which is
+ * exhaustive by construction.
+ */
+export function t(lang: Lang, key: UiKey): string {
+  const entry: Partial<Record<Lang, string>> = UI_STRINGS[key];
+  return entry[lang] ?? entry[DEFAULT_LANG] ?? key;
+}
+
+/** Translate and interpolate `{name}` placeholders. */
+export function tf(
+  lang: Lang,
+  key: UiKey,
+  vars: Record<string, string | number>
+): string {
+  return t(lang, key).replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in vars ? String(vars[name]) : match
+  );
+}
+
+/** Category badge label for an exam category, in the active language. */
+export function categoryLabel(category: string, lang: Lang): string {
+  return isUiKey(`category.${category}`)
+    ? t(lang, `category.${category}` as UiKey)
+    : category;
+}

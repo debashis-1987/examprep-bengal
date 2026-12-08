@@ -4,6 +4,7 @@ import { useFormStatus } from "react-dom";
 import { setLangAction } from "@/app/actions/auth";
 import type { Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/ui-strings";
 
 function Switch({ target, active, label, title }: { target: Lang; active: Lang; label: string; title: string }) {
   const { pending } = useFormStatus();
@@ -34,9 +35,11 @@ function Switch({ target, active, label, title }: { target: Lang; active: Lang; 
 export function LanguageToggle({ lang }: { lang: Lang }) {
   return (
     <form action={setLangAction} className="flex items-center rounded-lg border border-ink-200 p-0.5">
-      <span className="sr-only">Language</span>
-      <Switch target="en" active={lang} label="EN" title="English" />
-      <Switch target="bn" active={lang} label="বাং" title="বাংলা" />
+      <span className="sr-only" lang={lang}>
+        {t(lang, "lang.label")}
+      </span>
+      <Switch target="en" active={lang} label="EN" title={t(lang, "lang.english")} />
+      <Switch target="bn" active={lang} label="বাং" title={t(lang, "lang.bengali")} />
     </form>
   );
 }

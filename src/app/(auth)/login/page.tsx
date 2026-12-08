@@ -1,6 +1,10 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { getLang } from "@/lib/lang";
 import { LoginForm } from "@/components/login-form";
+import { cn } from "@/lib/utils";
+import { textLangProps } from "@/lib/i18n";
+import { t } from "@/lib/ui-strings";
 
 export const metadata = { title: "Log in" };
 
@@ -8,20 +12,36 @@ export default async function LoginPage() {
   const user = await getCurrentUser();
   if (user) redirect("/dashboard");
 
+  const lang = getLang();
+  const L = textLangProps(lang);
+
   return (
     <div className="w-full max-w-md">
       <div className="card p-7 sm:p-8">
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink-900">Welcome back</h1>
-        <p className="mt-1.5 text-sm text-ink-500">Log in to continue your preparation.</p>
+        <h1
+          {...L}
+          className={cn(L.className, "text-2xl font-extrabold tracking-tight text-ink-900")}
+        >
+          {t(lang, "login.title")}
+        </h1>
+        <p {...L} className={cn(L.className, "mt-1.5 text-sm text-ink-500")}>
+          {t(lang, "login.subtitle")}
+        </p>
         <div className="mt-6">
-          <LoginForm />
+          <LoginForm lang={lang} />
         </div>
       </div>
 
       <div className="mt-4 rounded-xl border border-dashed border-ink-200 bg-white/60 px-4 py-3 text-xs text-ink-500">
-        <p className="font-semibold text-ink-600">Demo accounts</p>
-        <p className="mt-1">Student — student@examprep.in / student1234</p>
-        <p>Admin — admin@examprep.in / admin1234</p>
+        <p {...L} className={cn(L.className, "font-semibold text-ink-600")}>
+          {t(lang, "login.demoAccounts")}
+        </p>
+        <p {...L} className={cn(L.className, "mt-1")}>
+          {t(lang, "login.demoStudent")}
+        </p>
+        <p {...L} className={L.className}>
+          {t(lang, "login.demoAdmin")}
+        </p>
       </div>
     </div>
   );

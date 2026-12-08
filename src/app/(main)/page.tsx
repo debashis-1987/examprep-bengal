@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { getExamCards } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/auth";
+import { getLang } from "@/lib/lang";
 import { Badge, SectionHeading } from "@/components/ui";
-import { CATEGORY_LABEL, categoryTone } from "@/lib/utils";
+import { categoryTone, cn } from "@/lib/utils";
+import { textLangProps, type Lang } from "@/lib/i18n";
+import { categoryLabel, t, tf, type UiKey } from "@/lib/ui-strings";
 
 // Home reads session + catalogue, so it is always rendered per request; this
 // also keeps `next build` from touching the database on a fresh clone.
@@ -10,9 +13,54 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [exams, user] = await Promise.all([getExamCards(), getCurrentUser()]);
+  const lang = getLang();
+  const L = textLangProps(lang);
   const totalQuestions = exams.reduce((s, e) => s + e._count.questions, 0);
   const totalTests = exams.reduce((s, e) => s + e._count.tests, 0);
   const totalNotes = exams.reduce((s, e) => s + e._count.notes, 0);
+
+  const stats: Array<{ key: string; label: UiKey; value: number }> = [
+    { key: "questions", label: "stat.questions", value: totalQuestions },
+    { key: "tests", label: "stat.mockTests", value: totalTests },
+    { key: "notes", label: "stat.studyNotes", value: totalNotes },
+  ];
+
+  const features: Array<{ key: string; title: UiKey; body: UiKey; icon: React.ReactNode }> = [
+    {
+      key: "pattern",
+      title: "home.feature1Title",
+      body: "home.feature1Body",
+      icon: (
+        <path d="M12 8v4l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      ),
+    },
+    {
+      key: "analytics",
+      title: "home.feature2Title",
+      body: "home.feature2Body",
+      icon: (
+        <path d="M4 19V9m5 10V5m5 14v-7m5 7V8" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+      ),
+    },
+    {
+      key: "solutions",
+      title: "home.feature3Title",
+      body: "home.feature3Body",
+      icon: (
+        <path d="M9 12h6m-6 4h6M8 4h8a2 2 0 0 1 2 2v14l-6-3-6 3V6a2 2 0 0 1 2-2Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+      ),
+    },
+    {
+      key: "notes",
+      title: "home.feature4Title",
+      body: "home.feature4Body",
+      icon: (
+        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+      ),
+    },
+  ];
+
+  const heroLead = t(lang, "home.heroPre");
 
   return (
     <>
@@ -26,45 +74,72 @@ export default async function HomePage() {
             <div className="animate-rise">
               <Badge tone="brand" className="mb-5">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                Built for West Bengal aspirants
+                <span {...L} className={L.className}>
+                  {t(lang, "home.badge")}
+                </span>
               </Badge>
-              <h1 className="text-4xl font-extrabold leading-[1.1] tracking-tight text-ink-900 sm:text-5xl">
-                Prepare for{" "}
+              <h1
+                {...L}
+                className={cn(
+                  L.className,
+                  "text-4xl font-extrabold leading-[1.1] tracking-tight text-ink-900 sm:text-5xl"
+                )}
+              >
+                {heroLead ? `${heroLead} ` : null}
                 <span className="bg-gradient-to-r from-brand-600 to-brand-400 bg-clip-text text-transparent">
-                  WBCS, WBSSC &amp; Bank
+                  {t(lang, "home.heroHighlight")}
                 </span>{" "}
-                exams with real mock tests.
+                {t(lang, "home.heroPost")}
               </h1>
-              <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-ink-500 sm:text-base">
-                Time-bound full-length mocks, sectional practice, detailed
-                solutions and concise study notes — all mapped to the actual exam
-                pattern with negative marking.
+              <p
+                {...L}
+                className={cn(
+                  L.className,
+                  "mt-5 max-w-xl text-[15px] leading-relaxed text-ink-500 sm:text-base"
+                )}
+              >
+                {t(lang, "home.heroSub")}
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 {user ? (
-                  <Link href="/dashboard" className="btn-primary px-6 py-3">
-                    Go to dashboard
+                  <Link
+                    href="/dashboard"
+                    {...L}
+                    className={cn(L.className, "btn-primary px-6 py-3")}
+                  >
+                    {t(lang, "home.ctaDashboard")}
                   </Link>
                 ) : (
-                  <Link href="/signup" className="btn-primary px-6 py-3">
-                    Start practising free
+                  <Link
+                    href="/signup"
+                    {...L}
+                    className={cn(L.className, "btn-primary px-6 py-3")}
+                  >
+                    {t(lang, "home.ctaStartFree")}
                   </Link>
                 )}
-                <Link href="/exams" className="btn-secondary px-6 py-3">
-                  Browse exams
+                <Link
+                  href="/exams"
+                  {...L}
+                  className={cn(L.className, "btn-secondary px-6 py-3")}
+                >
+                  {t(lang, "home.ctaBrowseExams")}
                 </Link>
               </div>
 
               <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4">
-                {[
-                  { label: "Questions", value: totalQuestions },
-                  { label: "Mock tests", value: totalTests },
-                  { label: "Study notes", value: totalNotes },
-                ].map((stat) => (
-                  <div key={stat.label}>
-                    <dt className="text-xs font-medium uppercase tracking-wide text-ink-400">
-                      {stat.label}
+                {stats.map((stat) => (
+                  <div key={stat.key}>
+                    <dt
+                      {...L}
+                      className={cn(
+                        L.className,
+                        "text-xs font-medium text-ink-400",
+                        lang === "bn" ? undefined : "uppercase tracking-wide"
+                      )}
+                    >
+                      {t(lang, stat.label)}
                     </dt>
                     <dd className="mt-0.5 text-2xl font-extrabold text-ink-900">
                       {stat.value}
@@ -75,7 +150,7 @@ export default async function HomePage() {
             </div>
 
             <div className="animate-rise [animation-delay:120ms]">
-              <MockPreview />
+              <MockPreview lang={lang} />
             </div>
           </div>
         </div>
@@ -84,12 +159,17 @@ export default async function HomePage() {
       <section className="container-page py-16">
         <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
           <SectionHeading
-            eyebrow="Exam tracks"
-            title="Pick your examination"
-            description="Each track carries its own subjects, question bank, mocks and revision notes."
+            eyebrow={t(lang, "home.tracksEyebrow")}
+            title={t(lang, "home.tracksTitle")}
+            description={t(lang, "home.tracksDescription")}
+            lang={lang}
           />
-          <Link href="/exams" className="btn-secondary">
-            View all
+          <Link
+            href="/exams"
+            {...L}
+            className={cn(L.className, "btn-secondary")}
+          >
+            {t(lang, "home.viewAll")}
           </Link>
         </div>
 
@@ -103,7 +183,7 @@ export default async function HomePage() {
               <div className="flex items-start justify-between">
                 <div>
                   <Badge tone={categoryTone(exam.category)}>
-                    {CATEGORY_LABEL[exam.category] ?? exam.category}
+                    {categoryLabel(exam.category, lang)}
                   </Badge>
                   <h3 className="mt-4 text-xl font-extrabold tracking-tight text-ink-900">
                     {exam.shortName}
@@ -118,12 +198,18 @@ export default async function HomePage() {
               <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-500">
                 {exam.description}
               </p>
-              <div className="mt-5 flex items-center gap-4 border-t border-ink-100 pt-4 text-xs font-medium text-ink-500">
-                <span>{exam._count.questions} questions</span>
+              <div
+                {...L}
+                className={cn(
+                  L.className,
+                  "mt-5 flex items-center gap-4 border-t border-ink-100 pt-4 text-xs font-medium text-ink-500"
+                )}
+              >
+                <span>{tf(lang, "exam.questionsShort", { count: exam._count.questions })}</span>
                 <span className="h-1 w-1 rounded-full bg-ink-300" />
-                <span>{exam._count.tests} mocks</span>
+                <span>{tf(lang, "exam.mocksShort", { count: exam._count.tests })}</span>
                 <span className="h-1 w-1 rounded-full bg-ink-300" />
-                <span>{exam._count.notes} notes</span>
+                <span>{tf(lang, "exam.notesShort", { count: exam._count.notes })}</span>
               </div>
             </Link>
           ))}
@@ -132,50 +218,32 @@ export default async function HomePage() {
 
       <section className="container-page py-12">
         <SectionHeading
-          eyebrow="Why exam aspirants use it"
-          title="Practice that mirrors the real paper"
-          description="Exam-accurate timing, negative marking and instant analytics so you know exactly where you stand."
+          eyebrow={t(lang, "home.whyEyebrow")}
+          title={t(lang, "home.whyTitle")}
+          description={t(lang, "home.whyDescription")}
           align="center"
+          lang={lang}
         />
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              title: "Real exam pattern",
-              body: "Negative marking, sectional timing and a question palette just like the actual CBT interface.",
-              icon: (
-                <path d="M12 8v4l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-              ),
-            },
-            {
-              title: "Instant analytics",
-              body: "Accuracy, attempt rate and per-exam history after every submission.",
-              icon: (
-                <path d="M4 19V9m5 10V5m5 14v-7m5 7V8" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
-              ),
-            },
-            {
-              title: "Detailed solutions",
-              body: "Every question ships with the correct answer and a clear explanation.",
-              icon: (
-                <path d="M9 12h6m-6 4h6M8 4h8a2 2 0 0 1 2 2v14l-6-3-6 3V6a2 2 0 0 1 2-2Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-              ),
-            },
-            {
-              title: "Curated notes",
-              body: "Short, revision-ready notes for polity, arithmetic, banking awareness and more.",
-              icon: (
-                <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
-              ),
-            },
-          ].map((feature) => (
-            <div key={feature.title} className="card p-6">
+          {features.map((feature) => (
+            <div key={feature.key} className="card p-6">
               <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-600">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
                   {feature.icon}
                 </svg>
               </span>
-              <h3 className="mt-4 text-base font-bold text-ink-900">{feature.title}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-ink-500">{feature.body}</p>
+              <h3
+                {...L}
+                className={cn(L.className, "mt-4 text-base font-bold text-ink-900")}
+              >
+                {t(lang, feature.title)}
+              </h3>
+              <p
+                {...L}
+                className={cn(L.className, "mt-1.5 text-sm leading-relaxed text-ink-500")}
+              >
+                {t(lang, feature.body)}
+              </p>
             </div>
           ))}
         </div>
@@ -188,19 +256,44 @@ export default async function HomePage() {
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_80%_at_50%_0%,rgba(99,85,241,0.35),transparent_70%)]"
           />
           <div className="relative">
-            <h2 className="mx-auto max-w-2xl text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-              Your next attempt deserves a smarter mock.
+            <h2
+              {...L}
+              className={cn(
+                L.className,
+                "mx-auto max-w-2xl text-3xl font-extrabold tracking-tight text-white sm:text-4xl"
+              )}
+            >
+              {t(lang, "home.ctaTitle")}
             </h2>
-            <p className="mx-auto mt-3 max-w-lg text-[15px] leading-relaxed text-white/60">
-              Create a free account, take your first full-length test and get a
-              clear read on your strengths.
+            <p
+              {...L}
+              className={cn(
+                L.className,
+                "mx-auto mt-3 max-w-lg text-[15px] leading-relaxed text-white/60"
+              )}
+            >
+              {t(lang, "home.ctaBody")}
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link href={user ? "/exams" : "/signup"} className="btn bg-white px-6 py-3 text-ink-900 hover:bg-ink-100">
-                {user ? "Take a mock test" : "Create free account"}
+              <Link
+                href={user ? "/exams" : "/signup"}
+                {...L}
+                className={cn(
+                  L.className,
+                  "btn bg-white px-6 py-3 text-ink-900 hover:bg-ink-100"
+                )}
+              >
+                {user ? t(lang, "home.ctaTakeMock") : t(lang, "home.ctaCreateAccount")}
               </Link>
-              <Link href="/notes" className="btn border border-white/20 px-6 py-3 text-white hover:bg-white/10">
-                Read study notes
+              <Link
+                href="/notes"
+                {...L}
+                className={cn(
+                  L.className,
+                  "btn border border-white/20 px-6 py-3 text-white hover:bg-white/10"
+                )}
+              >
+                {t(lang, "home.ctaReadNotes")}
               </Link>
             </div>
           </div>
@@ -210,7 +303,10 @@ export default async function HomePage() {
   );
 }
 
-function MockPreview() {
+function MockPreview({ lang }: { lang: Lang }) {
+  const L = textLangProps(lang);
+  // Sample question and options are placeholder question content and stay in
+  // English, like real question text until Bengali `QuestionText` rows exist.
   const opts = [
     { key: "A", text: "Rajasthan" },
     { key: "B", text: "Madhya Pradesh" },
@@ -225,16 +321,26 @@ function MockPreview() {
           <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
         </div>
-        <span className="rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-ink-500 shadow-sm">
-          11:42 remaining
+        <span
+          {...L}
+          className={cn(
+            L.className,
+            "rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-ink-500 shadow-sm"
+          )}
+        >
+          {tf(lang, "mock.remaining", { time: "11:42" })}
         </span>
       </div>
       <div className="p-6">
         <div className="flex items-center justify-between text-xs font-medium text-ink-400">
-          <span>Question 7 of 12</span>
-          <span className="chip bg-brand-50 text-brand-700">General Studies</span>
+          <span {...L} className={L.className}>
+            {tf(lang, "mock.questionOf", { current: 7, total: 12 })}
+          </span>
+          <span {...L} className={cn(L.className, "chip bg-brand-50 text-brand-700")}>
+            {t(lang, "mock.subject")}
+          </span>
         </div>
-        <p className="mt-3 text-[15px] font-semibold leading-relaxed text-ink-900">
+        <p className="mt-3 text-[15px] font-semibold leading-relaxed text-ink-900" lang="en">
           The Tropic of Cancer does NOT pass through which of the following
           Indian states?
         </p>
@@ -242,6 +348,7 @@ function MockPreview() {
           {opts.map((o) => (
             <div
               key={o.key}
+              lang="en"
               className={
                 "flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm transition " +
                 (o.selected
@@ -265,10 +372,25 @@ function MockPreview() {
         </div>
         <div className="mt-5 flex items-center justify-between border-t border-ink-100 pt-4">
           <div className="flex gap-2">
-            <span className="btn-secondary !px-3 !py-1.5 text-xs">Previous</span>
-            <span className="btn-primary !px-3 !py-1.5 text-xs">Save &amp; Next</span>
+            <span
+              {...L}
+              className={cn(L.className, "btn-secondary !px-3 !py-1.5 text-xs")}
+            >
+              {t(lang, "mock.previous")}
+            </span>
+            <span
+              {...L}
+              className={cn(L.className, "btn-primary !px-3 !py-1.5 text-xs")}
+            >
+              {t(lang, "mock.saveNext")}
+            </span>
           </div>
-          <span className="text-xs font-medium text-ink-400">Mark for review</span>
+          <span
+            {...L}
+            className={cn(L.className, "text-xs font-medium text-ink-400")}
+          >
+            {t(lang, "mock.markForReview")}
+          </span>
         </div>
       </div>
     </div>

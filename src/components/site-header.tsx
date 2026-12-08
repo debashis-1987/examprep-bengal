@@ -2,20 +2,22 @@ import Link from "next/link";
 import { Logo } from "./logo";
 import { logoutAction } from "@/app/actions/auth";
 import { type CurrentUser } from "@/lib/auth";
-import { initials } from "@/lib/utils";
+import { cn, initials } from "@/lib/utils";
 import { MobileMenu } from "./mobile-menu";
 import { LanguageToggle } from "./language-toggle";
-import type { Lang } from "@/lib/i18n";
+import { textLangProps, type Lang } from "@/lib/i18n";
+import { t, type UiKey } from "@/lib/ui-strings";
 
-const nav = [
-  { href: "/today", label: "Today" },
-  { href: "/current-affairs", label: "Current affairs" },
-  { href: "/mocks", label: "Weekly mocks" },
-  { href: "/exams", label: "Exams" },
-  { href: "/notes", label: "Study Notes" },
+const nav: Array<{ href: string; label: UiKey }> = [
+  { href: "/today", label: "nav.today" },
+  { href: "/current-affairs", label: "nav.currentAffairs" },
+  { href: "/mocks", label: "nav.mocks" },
+  { href: "/exams", label: "nav.exams" },
+  { href: "/notes", label: "nav.notes" },
 ];
 
 export function SiteHeader({ user, lang }: { user: CurrentUser | null; lang: Lang }) {
+  const L = textLangProps(lang);
   return (
     <header className="sticky top-0 z-40 border-b border-ink-200/70 bg-white/80 backdrop-blur-md">
       {/* Single desktop breakpoint (lg = 1024px). Below it the nav collapses into
@@ -24,14 +26,18 @@ export function SiteHeader({ user, lang }: { user: CurrentUser | null; lang: Lan
       <div className="container-page flex h-16 items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-6">
           <Logo />
-          <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
+          <nav className="hidden items-center gap-1 lg:flex" aria-label={t(lang, "nav.primary")}>
             {nav.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-ink-600 transition hover:bg-ink-100 hover:text-ink-900"
+                {...L}
+                className={cn(
+                  L.className,
+                  "whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-ink-600 transition hover:bg-ink-100 hover:text-ink-900"
+                )}
               >
-                {item.label}
+                {t(lang, item.label)}
               </Link>
             ))}
           </nav>
@@ -53,26 +59,42 @@ export function SiteHeader({ user, lang }: { user: CurrentUser | null; lang: Lan
                 </span>
               </Link>
               {user.role === "ADMIN" ? (
-                <Link href="/admin" className="btn-secondary hidden lg:inline-flex">
-                  Admin
+                <Link
+                  href="/admin"
+                  {...L}
+                  className={cn(L.className, "btn-secondary hidden lg:inline-flex")}
+                >
+                  {t(lang, "nav.admin")}
                 </Link>
               ) : null}
               <form action={logoutAction} className="hidden lg:block">
-                <button type="submit" className="btn-ghost">
-                  Log out
+                <button
+                  type="submit"
+                  {...L}
+                  className={cn(L.className, "btn-ghost")}
+                >
+                  {t(lang, "nav.logout")}
                 </button>
               </form>
-              <MobileMenu user={user} />
+              <MobileMenu user={user} lang={lang} />
             </>
           ) : (
             <>
-              <Link href="/login" className="btn-ghost hidden lg:inline-flex">
-                Log in
+              <Link
+                href="/login"
+                {...L}
+                className={cn(L.className, "btn-ghost hidden lg:inline-flex")}
+              >
+                {t(lang, "nav.login")}
               </Link>
-              <Link href="/signup" className="btn-primary hidden lg:inline-flex">
-                Get started
+              <Link
+                href="/signup"
+                {...L}
+                className={cn(L.className, "btn-primary hidden lg:inline-flex")}
+              >
+                {t(lang, "nav.getStarted")}
               </Link>
-              <MobileMenu user={null} />
+              <MobileMenu user={null} lang={lang} />
             </>
           )}
         </div>

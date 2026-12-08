@@ -8,21 +8,33 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { createSession, destroySession } from "@/lib/auth";
-import { LANG_COOKIE, isLang } from "@/lib/i18n";
+import { LANG_COOKIE, isLang, type Lang } from "@/lib/i18n";
+import { getLang } from "@/lib/lang";
+import { isUiKey, t } from "@/lib/ui-strings";
 import { authenticate } from "@/lib/credentials";
 
 export type AuthState = { error?: string; throttled?: boolean };
 
+/**
+ * Validation messages are dictionary keys, translated at the point where the
+ * error is returned so the form receives text in the language of the request.
+ */
 const signupSchema = z.object({
-  name: z.string().trim().min(2, "Please enter your name").max(60),
-  email: z.string().trim().toLowerCase().email("Enter a valid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  name: z.string().trim().min(2, "auth.errName").max(60, "auth.errInvalid"),
+  email: z.string().trim().toLowerCase().email("auth.errEmail"),
+  password: z.string().min(6, "auth.errPasswordMin"),
 });
 
 const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email("Enter a valid email address"),
-  password: z.string().min(1, "Enter your password"),
+  email: z.string().trim().toLowerCase().email("auth.errEmail"),
+  password: z.string().min(1, "auth.errPasswordRequired"),
 });
+
+/** Translate the first Zod issue, which carries a dictionary key as its message. */
+function firstIssueMessage(errors: z.ZodIssue[], lang: Lang): string {
+  const message = errors[0]?.message;
+  return isUiKey(message) ? t(lang, message) : t(lang, "auth.errInvalid");
+}
 
 function clientIp() {
   const h = headers();
@@ -35,6 +47,7 @@ export async function signupAction(
   _prev: AuthState,
   formData: FormData
 ): Promise<AuthState> {
+  const lang = getLang();
   const parsed = signupSchema.safeParse({
     name: formData.get("name"),
     email: formData.get("email"),
@@ -42,14 +55,14 @@ export async function signupAction(
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.errors[0]?.message ?? "Invalid details" };
+    return { error: firstIssueMessage(parsed.error.errors, lang) };
   }
 
   const { name, email, password } = parsed.data;
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
-    return { error: "An account with this email already exists." };
+    return { error: t(lang, "auth.errEmailExists") };
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
@@ -65,20 +78,27 @@ export async function loginAction(
   _prev: AuthState,
   formData: FormData
 ): Promise<AuthState> {
+  const lang = getLang();
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.errors[0]?.message ?? "Invalid details" };
+    return { error: firstIssueMessage(parsed.error.errors, lang) };
   }
 
   const { email, password } = parsed.data;
   const result = await authenticate(email, password, clientIp());
 
   if (!result.ok) {
-    return { error: result.error, throttled: result.throttled };
+    return {
+      error: t(
+        lang,
+        result.throttled ? "auth.errThrottled" : "auth.errInvalidCredentials"
+      ),
+      throttled: result.throttled,
+    };
   }
 
   await createSession(result.userId);
