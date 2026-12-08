@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { Logo } from "@/components/logo";
 import { logoutAction } from "@/app/actions/auth";
+import { AdminNav } from "@/components/admin/admin-nav";
 
 const nav = [
   { href: "/admin", label: "Overview", exact: true },
@@ -44,17 +45,7 @@ export default async function AdminLayout({
 
       <div className="container-page grid gap-8 py-8 lg:grid-cols-[13rem_1fr]">
         <aside>
-          <nav className="flex gap-1 overflow-x-auto lg:flex-col">
-            {nav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium text-ink-600 transition hover:bg-white hover:text-ink-900 hover:shadow-card"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
+          <AdminNav items={nav} />
         </aside>
         <div className="min-w-0">{children}</div>
       </div>

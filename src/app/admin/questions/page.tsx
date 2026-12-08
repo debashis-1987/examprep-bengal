@@ -39,7 +39,9 @@ export default async function AdminQuestionsPage({
   const page = Math.max(1, Number.parseInt(searchParams.page ?? "1", 10) || 1);
 
   const where: Prisma.QuestionWhereInput = {};
-  if (q) where.texts = { some: { stem: { contains: q } } };
+// Postgres `contains` is case-sensitive; SQLite has no `mode` option, so it is only added there.
+const searchMode = process.env.DATABASE_PROVIDER === "postgresql" ? ({ mode: "insensitive" } as const) : {};
+  if (q) where.texts = { some: { stem: { contains: q, ...searchMode } } };
   if (examId) where.examId = examId;
   if (subjectId) where.subjectId = subjectId;
   if (topicId) where.topicId = topicId;
