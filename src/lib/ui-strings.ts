@@ -204,6 +204,16 @@ export const UI_STRINGS = {
   "examDetail.topicCount": { en: "{count} topics", bn: "{count}টি বিষয়" },
   "examDetail.syllabusLink": { en: "Syllabus & pattern", bn: "সিলেবাস ও ধরন" },
 
+  // ---------------------------------------------------------------- info pages
+  "info.updated": { en: "Last updated", bn: "শেষ হালনাগাদ" },
+  "info.contact": { en: "Contact", bn: "যোগাযোগ" },
+  "footer.about": { en: "About", bn: "সম্পর্কে" },
+  "footer.contact": { en: "Contact", bn: "যোগাযোগ" },
+  "footer.privacy": { en: "Privacy", bn: "গোপনীয়তা" },
+  "footer.terms": { en: "Terms", bn: "শর্তাবলি" },
+  "footer.faq": { en: "FAQ", bn: "প্রশ্নোত্তর" },
+  "footer.siteLinks": { en: "Site information", bn: "সাইটের তথ্য" },
+
   // ---------------------------------------------------------------- notes
   "notes.practiceHeading": { en: "Practice what you read", bn: "যা পড়লে, তার প্র্যাকটিস" },
   "notes.practiceBody": {

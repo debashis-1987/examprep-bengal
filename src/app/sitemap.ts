@@ -30,6 +30,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/current-affairs`, changeFrequency: "daily", priority: 0.9 },
     { url: `${BASE}/exams`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE}/notes`, changeFrequency: "weekly", priority: 0.7 },
+    // Trust pages: static, never change except when the policy text is revised.
+    ...["about", "contact", "privacy", "terms", "faq"].map((page) => ({
+      url: `${BASE}/${page}`,
+      changeFrequency: "yearly" as const,
+      priority: 0.3,
+    })),
   ];
 
   const examUrls: MetadataRoute.Sitemap = exams.flatMap((e) => [
