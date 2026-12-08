@@ -25,7 +25,7 @@ export type AuthState = { error?: string; success?: string; throttled?: boolean 
 const signupSchema = z.object({
   name: z.string().trim().min(2, "auth.errName").max(60, "auth.errInvalid"),
   email: z.string().trim().toLowerCase().email("auth.errEmail"),
-  password: z.string().min(6, "auth.errPasswordMin"),
+  password: z.string().min(8, "auth.errPasswordMin"),
 });
 
 const loginSchema = z.object({

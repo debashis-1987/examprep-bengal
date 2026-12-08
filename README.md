@@ -1,6 +1,6 @@
 # ExamPrep Bengal
 
-An exam-preparation portal for West Bengal civil-service, staff-selection and bank-exam aspirants. Students browse exam tracks, read study notes, take timed mock tests scored with negative marking, and track their progress. Admins manage the question bank, mock tests and notes.
+An exam-preparation portal for West Bengal staff-selection and Railway recruitment aspirants. Students browse exam tracks, read study notes, take timed mock tests scored with negative marking, and track their progress. Admins manage the question bank, mock tests and notes.
 
 A full-stack [Next.js 14](https://nextjs.org) application with server-rendered pages, Server Actions and a Prisma database — SQLite for local development, PostgreSQL 16 in production.
 
@@ -8,11 +8,12 @@ A full-stack [Next.js 14](https://nextjs.org) application with server-rendered p
 
 | Track | Category | Coverage |
 | --- | --- | --- |
-| **WBCS** — West Bengal Civil Service | PSC | GS, Polity, Aptitude, Reasoning, English |
 | **WBSSC** — Staff Selection, Group C & D | SSC | GK, Mathematics, Reasoning, English |
-| **IBPS** — PO / Clerk & Banking | Banking | Quant, Reasoning, English, GA, Computer |
+| **RRB NTPC** | Railway | Mathematics, Reasoning, General Awareness |
+| **RRB Group D** | Railway | Mathematics, Reasoning, General Science, General Awareness |
+| **RRB ALP** | Railway | Mathematics, Reasoning, General Science |
 
-Each track ships with its own subjects, question bank, sectional + full mock tests, and revision notes.
+Each track ships with its own subjects, question bank, sectional + full mock tests and revision notes. WBCS and IBPS rows still exist in the database but are hidden (`isActive = false`) and out of scope.
 
 ## Features
 
@@ -164,4 +165,4 @@ src/
 
 ## Notes
 
-This is an independent practice platform, not affiliated with WBPSC, WBSSC or IBPS. Seeded questions are illustrative and meant to demonstrate the platform, not to reproduce real papers.
+This is an independent practice platform, not affiliated with WBSSC or the Railway Recruitment Boards. Seed questions are illustrative and meant to demonstrate the platform, not to reproduce real papers.

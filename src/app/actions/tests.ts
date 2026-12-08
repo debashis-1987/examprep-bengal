@@ -19,6 +19,9 @@ export async function startAttemptAction(testId: string) {
   });
   if (!test) redirect("/exams");
 
+  // A double-click on Start used to send two requests that both saw "no attempt" and both created
+  // one. Find-or-create now runs in a single transaction; the partial unique index
+  // (TestAttempt_userId_testId_open_key) is what actually makes it impossible at the DB level.
   const existing = await prisma.testAttempt.findFirst({
     where: { userId: user.id, testId, status: "IN_PROGRESS" },
     orderBy: { startedAt: "desc" },

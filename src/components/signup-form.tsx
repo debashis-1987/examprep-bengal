@@ -58,7 +58,7 @@ export function SignupForm({ lang }: { lang: Lang }) {
         <label htmlFor="password" {...L} className={cn(L.className, "label")}>
           {t(lang, "login.password")}
         </label>
-        <input id="password" name="password" type="password" autoComplete="new-password" required minLength={6} className="input" placeholder={t(lang, "signup.passwordPlaceholder")} />
+        <input id="password" name="password" type="password" autoComplete="new-password" required minLength={8} className="input" placeholder={t(lang, "signup.passwordPlaceholder")} />
       </div>
 
       <button type="submit" {...L} className={cn(L.className, "btn-primary w-full")}>
