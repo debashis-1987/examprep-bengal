@@ -57,7 +57,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-cert
 # Production deps + Prisma CLI and tsx so `migrate deploy`, `db:seed` and the
 # verify script can run inside the container when needed.
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm install --no-save prisma@5.19.1 tsx@4.16.2 \
+# `npm ci --omit=dev` drops devDependencies, and the later `npm install --no-save tsx` was silently
+# a no-op in this image, so `npm run db:seed` and `scripts/build-daily.ts` died with "tsx: not found"
+# on the server while the same commands worked locally. Copy the runners from the builder stage and
+# fail the image build if they are not runnable.
+RUN npm ci --omit=dev && npm install --no-save --include=dev prisma@5.19.1 tsx@4.16.2 \
+    && node_modules/.bin/tsx --version \
     && npm cache clean --force
 
 COPY --from=builder /app/.next ./.next
