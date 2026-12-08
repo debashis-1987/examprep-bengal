@@ -4,35 +4,49 @@ import { getWeeklyMocks } from "@/lib/engagement-queries";
 import { Badge, EmptyState, SectionHeading } from "@/components/ui";
 import { StartTestButton } from "@/components/start-test-button";
 import { Countdown } from "@/components/countdown";
-import { formatDateTime } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
+import { textLangProps } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
+import { t, tf, splitAt } from "@/lib/ui-strings";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Weekly mocks",
-  description: "An auto-built weekly mock for every exam, following the real exam pattern.",
-};
+export function generateMetadata() {
+  const lang = getLang();
+  return {
+    title: t(lang, "meta.mocks.title"),
+    description: t(lang, "meta.mocks.description"),
+  };
+}
 
 export default async function MocksPage() {
   const user = await getCurrentUser();
   const lang = getLang();
+  const L = textLangProps(lang);
+  const cls = (base: string) => cn(L.className, base);
+  const [closesBefore, closesAfter] = splitAt(lang, "mocks.closesIn", "time");
   const { cards, past } = await getWeeklyMocks(user?.id ?? null);
 
   return (
     <div className="container-page py-10">
       <SectionHeading
-        eyebrow="Auto-built each week"
-        title="Weekly mocks"
-        description="One full-length mock per exam per week, assembled to the real paper pattern — section counts, difficulty mix, duration and negative marking."
+        eyebrow={t(lang, "mocks.eyebrow")}
+        title={t(lang, "mocks.title")}
+        description={t(lang, "mocks.description")}
+        lang={lang}
       />
 
       {cards.length === 0 ? (
         <div className="mt-9">
           <EmptyState
-            title="No weekly mocks yet"
-            description="Weekly mocks are generated at the start of each week. Browse exams to practise in the meantime."
-            action={<Link href="/exams" className="btn-primary">Browse exams</Link>}
+            title={t(lang, "mocks.emptyTitle")}
+            description={t(lang, "mocks.emptyBody")}
+            lang={lang}
+            action={
+              <Link href="/exams" className="btn-primary">
+                {t(lang, "dashboard.browseExams")}
+              </Link>
+            }
           />
         </div>
       ) : (
@@ -42,14 +56,18 @@ export default async function MocksPage() {
               <div className="flex items-center justify-between">
                 <Badge tone="brand">{card.exam.shortName}</Badge>
                 <Badge tone={card.isCurrent ? "emerald" : "ink"}>
-                  {card.isCurrent ? `Week ${card.isoWeek}` : "Not yet built"}
+                  {card.isCurrent
+                    ? tf(lang, "mocks.week", { week: card.isoWeek })
+                    : t(lang, "mocks.notBuilt")}
                 </Badge>
               </div>
               <h3 className="mt-3 text-lg font-extrabold tracking-tight text-ink-900">
                 {card.exam.name}
               </h3>
-              <p className="mt-1 text-sm text-ink-500">
-                {card.stageName ? `${card.stageName} pattern` : "Weekly pattern"}
+              <p {...L} className={cls("mt-1 text-sm text-ink-500")}>
+                {card.stageName
+                  ? tf(lang, "mocks.stagePattern", { stage: card.stageName })
+                  : t(lang, "mocks.weeklyPattern")}
               </p>
 
               <div className="mt-4 flex flex-wrap gap-1.5">
@@ -63,11 +81,15 @@ export default async function MocksPage() {
               <div className="mt-4 grid grid-cols-3 gap-2 border-t border-ink-100 pt-4 text-center">
                 <div>
                   <p className="text-base font-extrabold text-ink-900">{card.totalQuestions}</p>
-                  <p className="text-[11px] text-ink-400">Questions</p>
+                  <p {...L} className={cls("text-[11px] text-ink-400")}>
+                    {t(lang, "mocks.questions")}
+                  </p>
                 </div>
                 <div>
                   <p className="text-base font-extrabold text-ink-900">{card.durationMinutes}</p>
-                  <p className="text-[11px] text-ink-400">Minutes</p>
+                  <p {...L} className={cls("text-[11px] text-ink-400")}>
+                    {t(lang, "mocks.minutes")}
+                  </p>
                 </div>
                 <div>
                   <p
@@ -77,9 +99,13 @@ export default async function MocksPage() {
                         : "text-base font-extrabold text-emerald-600"
                     }
                   >
-                    {card.negativeMarking > 0 ? `−${card.negativeMarking}` : "None"}
+                    {card.negativeMarking > 0
+                      ? `−${card.negativeMarking}`
+                      : t(lang, "mocks.none")}
                   </p>
-                  <p className="text-[11px] text-ink-400">Negative</p>
+                  <p {...L} className={cls("text-[11px] text-ink-400")}>
+                    {t(lang, "mocks.negative")}
+                  </p>
                 </div>
               </div>
 
@@ -88,11 +114,15 @@ export default async function MocksPage() {
                   <path d="M12 8v4l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
                 </svg>
                 {card.isCurrent ? (
-                  <span>
-                    Closes in <Countdown targetIso={card.closesAt} />
+                  <span {...L} className={cls("")}>
+                    {closesBefore}
+                    <Countdown targetIso={card.closesAt} closedLabel={t(lang, "common.closed")} />
+                    {closesAfter}
                   </span>
                 ) : (
-                  <span>Next weekly mock builds at the start of the week</span>
+                  <span {...L} className={cls("")}>
+                    {t(lang, "mocks.nextBuild")}
+                  </span>
                 )}
               </div>
 
@@ -100,18 +130,18 @@ export default async function MocksPage() {
                 {card.testId ? (
                   card.attempt?.status === "SUBMITTED" ? (
                     <Link href={`/attempts/${card.attempt.id}/result`} className="btn-secondary w-full">
-                      Review result
+                      {t(lang, "today.reviewResult")}
                     </Link>
                   ) : user ? (
                     <StartTestButton testId={card.testId} lang={lang} />
                   ) : (
                     <Link href="/login?next=/mocks" className="btn-primary w-full">
-                      Log in to start
+                      {t(lang, "today.loginToStart")}
                     </Link>
                   )
                 ) : (
                   <Link href={`/exams/${card.exam.slug}`} className="btn-secondary w-full">
-                    Practise this exam
+                    {t(lang, "mocks.practiseExam")}
                   </Link>
                 )}
               </div>
@@ -121,12 +151,12 @@ export default async function MocksPage() {
       )}
 
       <section className="mt-12">
-        <h2 className="mb-4 text-xl font-extrabold tracking-tight text-ink-900">Past weekly results</h2>
+        <h2 {...L} className={cls("mb-4 text-xl font-extrabold tracking-tight text-ink-900")}>
+          {t(lang, "mocks.pastResults")}
+        </h2>
         {past.length === 0 ? (
-          <p className="text-sm text-ink-500">
-            {user
-              ? "Submit a weekly mock and your results will appear here."
-              : "Log in to see your past weekly mock results."}
+          <p {...L} className={cls("text-sm text-ink-500")}>
+            {user ? t(lang, "mocks.pastEmpty") : t(lang, "mocks.pastEmptyAnon")}
           </p>
         ) : (
           <div className="card divide-y divide-ink-100 overflow-hidden">
@@ -140,7 +170,7 @@ export default async function MocksPage() {
                   <p className="truncate text-sm font-bold text-ink-900">{p.title}</p>
                   <p className="mt-0.5 text-xs text-ink-400">
                     {p.examShortName}
-                    {p.isoWeek ? ` · ISO week ${p.isoWeek}` : ""}
+                    {p.isoWeek ? ` · ${tf(lang, "mocks.isoWeek", { week: p.isoWeek })}` : ""}
                     {p.submittedAt ? ` · ${formatDateTime(p.submittedAt)}` : ""}
                   </p>
                 </div>

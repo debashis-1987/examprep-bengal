@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { saveAnswerAction, submitAttemptAction } from "@/app/actions/tests";
-import { formatDuration } from "@/lib/utils";
+import { cn, formatDuration } from "@/lib/utils";
 import { OPTION_KEYS, type OptionKey } from "@/lib/scoring";
-import type { Lang } from "@/lib/i18n";
+import { textLangProps, type Lang } from "@/lib/i18n";
+import { t, tf } from "@/lib/ui-strings";
 
 type Question = {
   textLang: "en" | "bn";
@@ -40,8 +41,13 @@ export function TestRunner({
   deadline: number;
   marksPerQuestion: number;
   negativeMarking: number;
+  /** Interface language at page load. The in-test switch changes it locally. */
   lang: Lang;
 }) {
+  // Interface language only. The question paper comes from `questions` and is
+  // never re-resolved here — switching the chrome must not touch the paper, the
+  // timer or the answers.
+  const [uiLang, setUiLang] = useState<Lang>(lang);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, AnswerState>>(() => {
     const base: Record<string, AnswerState> = {};
@@ -58,7 +64,7 @@ export function TestRunner({
   const [pending, startTransition] = useTransition();
   const [timeUp, setTimeUp] = useState(false);
   const [saveState, setSaveState] = useState<Record<string, SaveState>>({});
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState(false);
   const submittedRef = useRef(false);
 
   // Monotonic sequence per question: only the latest selection may win.
@@ -74,6 +80,27 @@ export function TestRunner({
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const current = questions[index];
+
+  const UI = textLangProps(uiLang);
+  const cls = (base: string) => cn(UI.className, base);
+
+  /**
+   * Switch the interface language in place. Deliberately a plain fetch to a
+   * route handler instead of the `setLangAction` server action: an action
+   * re-renders the route, which would re-resolve the question text from the new
+   * cookie. This writes the same `ep_lang` cookie, so the choice survives a
+   * refresh, without touching component state.
+   */
+  const switchLang = useCallback((next: Lang) => {
+    setUiLang(next);
+    if (typeof document !== "undefined") document.documentElement.lang = next;
+    void fetch("/api/lang", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ lang: next }),
+      keepalive: true,
+    }).catch(() => undefined);
+  }, []);
 
   const stats = useMemo(() => {
     let answered = 0;
@@ -134,7 +161,7 @@ export function TestRunner({
     (questionId: string, state: AnswerState): Promise<void> => {
       pendingRef.current[questionId] = state;
       setSaveState((prev) => ({ ...prev, [questionId]: "saving" }));
-      setSaveError(null);
+      setSaveError(false);
 
       // If a save loop is already running for this question, it will pick up the
       // new pending payload; return the existing promise so callers can await it.
@@ -158,7 +185,7 @@ export function TestRunner({
             } catch {
               if (retries >= MAX_RETRIES) {
                 setSaveState((prev) => ({ ...prev, [questionId]: "failed" }));
-                setSaveError("Could not save an answer. Check your connection — we will retry.");
+                setSaveError(true);
                 break;
               }
               await new Promise((r) => setTimeout(r, RETRY_BASE_MS * 2 ** retries));
@@ -262,27 +289,29 @@ export function TestRunner({
   // Coarse, polite announcements: 10 min, 5 min, 1 min, time up. Kept out of the
   // per-second tick so assistive tech isn't flooded.
   const announcement = useMemo(() => {
-    if (timeUp || remaining <= 0) return "Time is up. Your test is being submitted.";
-    if (remaining <= 60) return "One minute remaining.";
-    if (remaining <= 300 && remaining > 299) return "Five minutes remaining.";
-    if (remaining <= 600 && remaining > 599) return "Ten minutes remaining.";
+    if (timeUp || remaining <= 0) return t(uiLang, "runner.announceTimeUp");
+    if (remaining <= 60) return t(uiLang, "runner.announceOneMinute");
+    if (remaining <= 300 && remaining > 299) return t(uiLang, "runner.announceFiveMinutes");
+    if (remaining <= 600 && remaining > 599) return t(uiLang, "runner.announceTenMinutes");
     return "";
-  }, [remaining, timeUp]);
+  }, [remaining, timeUp, uiLang]);
 
   const currentSave = timeUp ? "idle" : saveState[current.id] ?? "idle";
 
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 border-b border-ink-200 bg-white">
-        <div className="container-page flex h-16 items-center justify-between gap-4">
+        <div className="container-page flex h-16 items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-ink-900">{title}</p>
-            <p className="text-xs text-ink-400">{examName} · {stats.total} questions</p>
+            <p {...UI} className={cls("text-xs text-ink-400")}>
+              {tf(uiLang, "runner.examMeta", { exam: examName, count: stats.total })}
+            </p>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <div
               className={
-                "flex items-center gap-2 rounded-xl px-3.5 py-2 font-mono text-base font-bold tabular-nums " +
+                "flex items-center gap-2 rounded-xl px-3 py-2 font-mono text-base font-bold tabular-nums " +
                 (lowTime ? "bg-rose-50 text-rose-600" : "bg-ink-100 text-ink-800")
               }
             >
@@ -290,8 +319,37 @@ export function TestRunner({
                 <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
                 <path d="M12 7.5V12l3 2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
               </svg>
-              <span className="sr-only">Time remaining</span>
+              <span {...UI} className={cls("sr-only")}>
+                {t(uiLang, "runner.timeRemaining")}
+              </span>
               {formatDuration(remaining)}
+            </div>
+            {/* Interface-language switch. Chrome only: the paper, the timer and
+                the answers are untouched, and the choice is kept in `ep_lang`. */}
+            <div
+              className="flex items-center rounded-lg border border-ink-200 p-0.5"
+              role="group"
+              aria-label={t(uiLang, "runner.langToggle")}
+              title={t(uiLang, "runner.langHint")}
+            >
+              {(["en", "bn"] as const).map((target) => (
+                <button
+                  key={target}
+                  type="button"
+                  lang={target}
+                  aria-pressed={uiLang === target}
+                  onClick={() => switchLang(target)}
+                  className={
+                    "rounded-md px-2 py-1 text-xs font-semibold transition " +
+                    (target === "bn" ? "bn " : "") +
+                    (uiLang === target
+                      ? "bg-brand-600 text-white"
+                      : "text-ink-500 hover:bg-ink-100 hover:text-ink-800")
+                  }
+                >
+                  {target === "en" ? "EN" : "বাং"}
+                </button>
+              ))}
             </div>
             {/* Timer is announced politely at coarse milestones only (not every
                 second) so screen readers aren't spammed. */}
@@ -303,14 +361,14 @@ export function TestRunner({
               onClick={() => setConfirmSubmit(true)}
               className="btn-primary hidden sm:inline-flex"
             >
-              Submit test
+              {t(uiLang, "runner.submitTest")}
             </button>
             <button
               type="button"
               onClick={() => setShowPalette((v) => !v)}
               className="btn-secondary lg:hidden"
             >
-              {showPalette ? "Close" : "Palette"}
+              {showPalette ? t(uiLang, "runner.close") : t(uiLang, "runner.palette")}
             </button>
           </div>
         </div>
@@ -318,14 +376,16 @@ export function TestRunner({
 
       {timeUp ? (
         <div className="border-b border-amber-200 bg-amber-50">
-          <p className="container-page py-2.5 text-sm font-semibold text-amber-800">
-            Time up — answers after the deadline were not accepted.
+          <p {...UI} className={cls("container-page py-2.5 text-sm font-semibold text-amber-800")}>
+            {t(uiLang, "runner.timeUpBanner")}
           </p>
         </div>
       ) : null}
       {saveError ? (
         <div className="border-b border-rose-200 bg-rose-50">
-          <p className="container-page py-2.5 text-sm font-semibold text-rose-700">{saveError}</p>
+          <p {...UI} className={cls("container-page py-2.5 text-sm font-semibold text-rose-700")}>
+            {t(uiLang, "runner.saveError")}
+          </p>
         </div>
       ) : null}
 
@@ -333,11 +393,14 @@ export function TestRunner({
         <div className="grid gap-6 lg:grid-cols-[1fr_17rem]">
           <div className="card flex flex-col p-6 sm:p-8">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-ink-400">
-                Question {index + 1} of {questions.length}
+              <span {...UI} className={cls("text-sm font-semibold text-ink-400")}>
+                {tf(uiLang, "runner.questionOf", {
+                  current: index + 1,
+                  total: questions.length,
+                })}
               </span>
               <div className="flex items-center gap-2">
-                <SaveIndicator state={currentSave} />
+                <SaveIndicator state={currentSave} lang={uiLang} />
                 <span className="chip bg-brand-50 text-brand-700">{current.subject}</span>
               </div>
             </div>
@@ -356,7 +419,7 @@ export function TestRunner({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={current.imageUrl}
-                alt="Question figure"
+                alt={t(uiLang, "runner.questionFigure")}
                 className="mt-4 max-h-72 w-auto max-w-full rounded-xl border border-ink-200 bg-white object-contain"
               />
             ) : null}
@@ -364,7 +427,7 @@ export function TestRunner({
             <div
               className="mt-5 space-y-2.5"
               role="radiogroup"
-              aria-label={`Options for question ${index + 1}`}
+              aria-label={tf(uiLang, "runner.optionsFor", { current: index + 1 })}
             >
               {OPTION_KEYS.map((key, i) => {
                 const selected = answers[current.id]?.selected === key;
@@ -414,7 +477,7 @@ export function TestRunner({
                 disabled={index === 0}
                 className="btn-secondary disabled:opacity-40"
               >
-                Previous
+                {t(uiLang, "runner.previous")}
               </button>
               <button
                 type="button"
@@ -422,10 +485,10 @@ export function TestRunner({
                 disabled={index === questions.length - 1}
                 className="btn-primary disabled:opacity-40"
               >
-                Save &amp; Next
+                {t(uiLang, "runner.saveNext")}
               </button>
               <button type="button" onClick={clear} disabled={timeUp} className="btn-ghost disabled:opacity-40">
-                Clear
+                {t(uiLang, "runner.clear")}
               </button>
               <button
                 type="button"
@@ -438,7 +501,9 @@ export function TestRunner({
                     : "border border-ink-200 bg-white text-ink-600 hover:bg-ink-50")
                 }
               >
-                {answers[current.id]?.marked ? "Marked" : "Mark for review"}
+                {answers[current.id]?.marked
+                  ? t(uiLang, "runner.marked")
+                  : t(uiLang, "runner.markForReview")}
               </button>
             </div>
           </div>
@@ -446,9 +511,14 @@ export function TestRunner({
           <aside className={(showPalette ? "block" : "hidden") + " lg:block"}>
             <div className="card p-5">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-ink-900">Question palette</h3>
-                <span className="text-xs font-semibold text-ink-400">
-                  {stats.answered}/{stats.total} answered
+                <h3 {...UI} className={cls("text-sm font-bold text-ink-900")}>
+                  {t(uiLang, "runner.questionPalette")}
+                </h3>
+                <span {...UI} className={cls("text-xs font-semibold text-ink-400")}>
+                  {tf(uiLang, "runner.answeredOf", {
+                    answered: stats.answered,
+                    total: stats.total,
+                  })}
                 </span>
               </div>
 
@@ -458,20 +528,26 @@ export function TestRunner({
                   const isCurrent = i === index;
                   const answered = Boolean(a?.selected);
                   const marked = a?.marked;
-                  let cls =
+                  let tone =
                     "border-ink-200 bg-white text-ink-500 hover:border-ink-300";
-                  if (answered) cls = "border-emerald-300 bg-emerald-50 text-emerald-700";
-                  if (marked) cls = "border-amber-300 bg-amber-50 text-amber-700";
+                  if (answered) tone = "border-emerald-300 bg-emerald-50 text-emerald-700";
+                  if (marked) tone = "border-amber-300 bg-amber-50 text-amber-700";
+                  const ariaParts = [
+                    tf(uiLang, "runner.paletteAria", { number: i + 1 }),
+                    answered ? t(uiLang, "runner.ariaAnswered") : "",
+                    marked ? t(uiLang, "runner.ariaMarked") : "",
+                    isCurrent ? t(uiLang, "runner.ariaCurrent") : "",
+                  ].filter(Boolean);
                   return (
                     <button
                       key={q.id}
                       type="button"
                       onClick={() => goTo(i)}
                       aria-current={isCurrent ? "true" : undefined}
-                      aria-label={`Question ${i + 1}${answered ? ", answered" : ""}${marked ? ", marked for review" : ""}${isCurrent ? ", current" : ""}`}
+                      aria-label={ariaParts.join(", ")}
                       className={
                         "relative grid h-9 w-9 place-items-center rounded-lg border text-xs font-bold transition " +
-                        cls +
+                        tone +
                         (isCurrent ? " ring-2 ring-brand-400 ring-offset-1" : "")
                       }
                     >
@@ -482,13 +558,30 @@ export function TestRunner({
               </div>
 
               <div className="mt-5 space-y-2 border-t border-ink-100 pt-4 text-xs text-ink-500">
-                <LegendRow color="bg-emerald-400" label={`Answered (${stats.answered})`} />
-                <LegendRow color="bg-amber-400" label={`Marked (${stats.marked})`} />
-                <LegendRow color="bg-ink-200" label={`Not answered (${stats.total - stats.answered})`} />
+                <LegendRow
+                  color="bg-emerald-400"
+                  label={tf(uiLang, "runner.legendAnswered", { count: stats.answered })}
+                  lang={uiLang}
+                />
+                <LegendRow
+                  color="bg-amber-400"
+                  label={tf(uiLang, "runner.legendMarked", { count: stats.marked })}
+                  lang={uiLang}
+                />
+                <LegendRow
+                  color="bg-ink-200"
+                  label={tf(uiLang, "runner.legendNotAnswered", {
+                    count: stats.total - stats.answered,
+                  })}
+                  lang={uiLang}
+                />
               </div>
 
-              <div className="mt-5 rounded-xl bg-ink-50 px-3.5 py-3 text-xs text-ink-500">
-                +{marksPerQuestion} for correct · −{negativeMarking} for wrong
+              <div {...UI} className={cls("mt-5 rounded-xl bg-ink-50 px-3.5 py-3 text-xs text-ink-500")}>
+                {tf(uiLang, "runner.marking", {
+                  marks: marksPerQuestion,
+                  negative: negativeMarking,
+                })}
               </div>
 
               <button
@@ -496,7 +589,7 @@ export function TestRunner({
                 onClick={() => setConfirmSubmit(true)}
                 className="btn-primary mt-4 w-full"
               >
-                Submit test
+                {t(uiLang, "runner.submitTest")}
               </button>
             </div>
           </aside>
@@ -506,28 +599,38 @@ export function TestRunner({
       {confirmSubmit ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-ink-900/50 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-lift">
-            <h3 className="text-lg font-extrabold text-ink-900">Submit this test?</h3>
-            <p className="mt-2 text-sm leading-relaxed text-ink-500">
-              You have answered <strong className="text-ink-800">{stats.answered}</strong> of{" "}
-              {stats.total} questions. Once submitted you cannot change your answers.
+            <h3 {...UI} className={cls("text-lg font-extrabold text-ink-900")}>
+              {t(uiLang, "runner.submitTitle")}
+            </h3>
+            <p {...UI} className={cls("mt-2 text-sm leading-relaxed text-ink-500")}>
+              {tf(uiLang, "runner.submitBody", {
+                answered: stats.answered,
+                total: stats.total,
+              })}
             </p>
             <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-ink-50 p-3 text-center text-xs">
               <div>
                 <p className="text-base font-bold text-emerald-600">{stats.answered}</p>
-                <p className="text-ink-400">Answered</p>
+                <p {...UI} className={cls("text-ink-400")}>
+                  {t(uiLang, "runner.dialogAnswered")}
+                </p>
               </div>
               <div>
                 <p className="text-base font-bold text-amber-600">{stats.marked}</p>
-                <p className="text-ink-400">Marked</p>
+                <p {...UI} className={cls("text-ink-400")}>
+                  {t(uiLang, "runner.dialogMarked")}
+                </p>
               </div>
               <div>
                 <p className="text-base font-bold text-ink-600">{stats.total - stats.answered}</p>
-                <p className="text-ink-400">Skipped</p>
+                <p {...UI} className={cls("text-ink-400")}>
+                  {t(uiLang, "runner.dialogSkipped")}
+                </p>
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setConfirmSubmit(false)} className="btn-secondary">
-                Keep going
+                {t(uiLang, "runner.keepGoing")}
               </button>
               <button
                 type="button"
@@ -535,7 +638,7 @@ export function TestRunner({
                 disabled={pending}
                 className="btn-primary"
               >
-                {pending ? "Saving & submitting…" : "Submit now"}
+                {pending ? t(uiLang, "runner.submitting") : t(uiLang, "runner.submitNow")}
               </button>
             </div>
           </div>
@@ -545,24 +648,40 @@ export function TestRunner({
   );
 }
 
-function SaveIndicator({ state }: { state: SaveState }) {
+function SaveIndicator({ state, lang }: { state: SaveState; lang: Lang }) {
+  const U = textLangProps(lang);
   if (state === "saving") {
-    return <span className="text-xs font-semibold text-ink-400">Saving…</span>;
+    return (
+      <span {...U} className={cn(U.className, "text-xs font-semibold text-ink-400")}>
+        {t(lang, "runner.saving")}
+      </span>
+    );
   }
   if (state === "saved") {
-    return <span className="text-xs font-semibold text-emerald-600">Saved</span>;
+    return (
+      <span {...U} className={cn(U.className, "text-xs font-semibold text-emerald-600")}>
+        {t(lang, "runner.saved")}
+      </span>
+    );
   }
   if (state === "failed") {
-    return <span className="text-xs font-semibold text-rose-600">Not saved — retrying</span>;
+    return (
+      <span {...U} className={cn(U.className, "text-xs font-semibold text-rose-600")}>
+        {t(lang, "runner.notSaved")}
+      </span>
+    );
   }
   return null;
 }
 
-function LegendRow({ color, label }: { color: string; label: string }) {
+function LegendRow({ color, label, lang }: { color: string; label: string; lang: Lang }) {
+  const U = textLangProps(lang);
   return (
     <div className="flex items-center gap-2">
       <span className={"h-2.5 w-2.5 rounded-sm " + color} />
-      {label}
+      <span {...U} className={U.className}>
+        {label}
+      </span>
     </div>
   );
 }

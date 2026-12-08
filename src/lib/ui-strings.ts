@@ -301,6 +301,252 @@ export const UI_STRINGS = {
     en: "Too many failed attempts. Please try again in 15 minutes.",
     bn: "অনেকবার ভুল চেষ্টা হয়েছে। ১৫ মিনিট পরে আবার চেষ্টা করুন।",
   },
+
+  // --------------------------------------------------------- shared snippets
+  "common.explanation": { en: "Explanation", bn: "ব্যাখ্যা" },
+  "common.source": { en: "Source", bn: "সূত্র" },
+  "common.closed": { en: "closed", bn: "বন্ধ" },
+  "common.questionsCount": { en: "{count} questions", bn: "{count}টি প্রশ্ন" },
+
+  // ------------------------------------------------------------- dashboard
+  "dashboard.welcome": { en: "Welcome back", bn: "আবার স্বাগতম" },
+  "dashboard.title": { en: "{name}’s dashboard", bn: "{name}-এর ড্যাশবোর্ড" },
+  "dashboard.takeMock": { en: "Take a mock test", bn: "মক টেস্ট দিন" },
+  "dashboard.testsTaken": { en: "Tests taken", bn: "দেওয়া টেস্ট" },
+  "dashboard.testsTakenHint": { en: "Submitted attempts", bn: "জমা দেওয়া পরীক্ষা" },
+  "dashboard.avgScore": { en: "Average score", bn: "গড় নম্বর" },
+  "dashboard.avgScoreHint": { en: "Across all mocks", bn: "সব মক মিলিয়ে" },
+  "dashboard.bestScore": { en: "Best score", bn: "সর্বোচ্চ নম্বর" },
+  "dashboard.bestScoreHint": { en: "Personal best", bn: "ব্যক্তিগত সেরা" },
+  "dashboard.streak": { en: "Streak", bn: "স্ট্রিক" },
+  "dashboard.longestHint": { en: "Longest {days} day(s)", bn: "টানা সর্বোচ্চ {days} দিন" },
+  "dashboard.startStreak": {
+    en: "Start a streak today — take the daily quiz",
+    bn: "আজই স্ট্রিক শুরু করুন — ডেইলি কুইজ দিন",
+  },
+  "dashboard.weeklyMock": { en: "Weekly mock", bn: "সাপ্তাহিক মক" },
+  "dashboard.recent": { en: "Recent attempts", bn: "সাম্প্রতিক পরীক্ষা" },
+  "dashboard.emptyTitle": { en: "No attempts yet", bn: "এখনও কোনো পরীক্ষা দেননি" },
+  "dashboard.emptyBody": {
+    en: "Take your first mock test to see your scores and analytics here.",
+    bn: "প্রথম মক টেস্ট দিন — আপনার নম্বর ও বিশ্লেষণ এখানে দেখা যাবে।",
+  },
+  "dashboard.browseExams": { en: "Browse exams", bn: "পরীক্ষাগুলি দেখুন" },
+  "dashboard.inProgress": { en: "In progress", bn: "চলছে" },
+  "dashboard.unfinished": { en: "You have an unfinished test", bn: "একটি অসমাপ্ত পরীক্ষা রয়েছে" },
+  "dashboard.unfinishedBody": {
+    en: "Resume “{title}” and submit it to record your score.",
+    bn: "“{title}” আবার শুরু করে জমা দিন, তবেই নম্বর হিসাব হবে।",
+  },
+  "dashboard.resume": { en: "Resume test", bn: "টেস্ট চালিয়ে যান" },
+  "dashboard.accuracyBreakdown": { en: "Accuracy breakdown", bn: "নির্ভুলতার বিশ্লেষণ" },
+  "dashboard.correctAnswers": { en: "Correct answers", bn: "সঠিক উত্তর" },
+  "dashboard.wrongAnswers": { en: "Wrong answers", bn: "ভুল উত্তর" },
+  "dashboard.accuracyLine": {
+    en: "Accuracy across all submitted attempts: {pct}%",
+    bn: "সব জমা দেওয়া পরীক্ষায় নির্ভুলতা: {pct}%",
+  },
+  "dashboard.quickLinks": { en: "Quick links", bn: "দ্রুত লিঙ্ক" },
+  "dashboard.linkExams": { en: "Browse exam tracks", bn: "পরীক্ষার ট্র্যাক দেখুন" },
+  "dashboard.linkNotes": { en: "Read study notes", bn: "স্টাডি নোটস পড়ুন" },
+  "dashboard.linkBookmarks": { en: "Bookmarked questions", bn: "বুকমার্ক করা প্রশ্ন" },
+  "dashboard.tip": { en: "Tip", bn: "টিপস" },
+  "dashboard.tipBody": {
+    en: "Attempt at least one full-length mock each week. Review every wrong answer the same day — that is where the real improvement happens.",
+    bn: "সপ্তাহে অন্তত একটি পূর্ণাঙ্গ মক দিন। ভুল উত্তরগুলি একই দিনে দেখে নিন — আসল উন্নতি সেখানেই হয়।",
+  },
+
+  // ---------------------------------------------------------- weekly mocks
+  "mocks.eyebrow": { en: "Auto-built each week", bn: "প্রতি সপ্তাহে স্বয়ংক্রিয়ভাবে তৈরি" },
+  "mocks.title": { en: "Weekly mocks", bn: "সাপ্তাহিক মক টেস্ট" },
+  "mocks.description": {
+    en: "One full-length mock per exam per week, assembled to the real paper pattern — section counts, difficulty mix, duration and negative marking.",
+    bn: "প্রতি সপ্তাহে প্রতিটি পরীক্ষার জন্য একটি পূর্ণাঙ্গ মক — আসল প্রশ্নপত্রের প্যাটার্ন অনুযায়ী সেকশন সংখ্যা, কাঠিন্যের মিশ্রণ, সময় ও নেগেটিভ মার্কিং মিলিয়ে সাজানো।",
+  },
+  "mocks.emptyTitle": { en: "No weekly mocks yet", bn: "এখনও সাপ্তাহিক মক তৈরি হয়নি" },
+  "mocks.emptyBody": {
+    en: "Weekly mocks are generated at the start of each week. Browse exams to practise in the meantime.",
+    bn: "প্রতি সপ্তাহের শুরুতে সাপ্তাহিক মক তৈরি হয়। ততক্ষণে পরীক্ষার তালিকা থেকে প্র্যাকটিস করুন।",
+  },
+  "mocks.week": { en: "Week {week}", bn: "সপ্তাহ {week}" },
+  "mocks.notBuilt": { en: "Not yet built", bn: "এখনও তৈরি হয়নি" },
+  "mocks.stagePattern": { en: "{stage} pattern", bn: "{stage} প্যাটার্ন" },
+  "mocks.weeklyPattern": { en: "Weekly pattern", bn: "সাপ্তাহিক প্যাটার্ন" },
+  "mocks.questions": { en: "Questions", bn: "প্রশ্ন" },
+  "mocks.minutes": { en: "Minutes", bn: "মিনিট" },
+  "mocks.negative": { en: "Negative", bn: "নেগেটিভ" },
+  "mocks.none": { en: "None", bn: "নেই" },
+  "mocks.closesIn": { en: "Closes in {time}", bn: "{time} পরে বন্ধ হবে" },
+  "mocks.nextBuild": {
+    en: "Next weekly mock builds at the start of the week",
+    bn: "পরবর্তী সাপ্তাহিক মক সপ্তাহের শুরুতে তৈরি হবে",
+  },
+  "mocks.practiseExam": { en: "Practise this exam", bn: "এই পরীক্ষার প্র্যাকটিস করুন" },
+  "mocks.pastResults": { en: "Past weekly results", bn: "আগের সাপ্তাহিক ফলাফল" },
+  "mocks.pastEmpty": {
+    en: "Submit a weekly mock and your results will appear here.",
+    bn: "একটি সাপ্তাহিক মক জমা দিন, ফলাফল এখানে দেখা যাবে।",
+  },
+  "mocks.pastEmptyAnon": {
+    en: "Log in to see your past weekly mock results.",
+    bn: "আগের সাপ্তাহিক মকের ফলাফল দেখতে লগ ইন করুন।",
+  },
+  "mocks.isoWeek": { en: "ISO week {week}", bn: "ISO সপ্তাহ {week}" },
+
+  // -------------------------------------------------------- current affairs
+  "ca.eyebrow": { en: "Updated daily", bn: "প্রতিদিন আপডেট" },
+  "ca.title": { en: "Current affairs", bn: "সমসাময়িক বিষয়" },
+  "ca.description": {
+    en: "A digest of what matters this week, with the headlines you should remember and questions to test yourself.",
+    bn: "এই সপ্তাহের গুরুত্বপূর্ণ ঘটনাগুলির ডাইজেস্ট — মনে রাখার মতো শিরোনাম আর নিজেকে যাচাই করার প্রশ্ন।",
+  },
+  "ca.allMonths": { en: "All months", bn: "সব মাস" },
+  "ca.rss": { en: "RSS feed", bn: "RSS ফিড" },
+  "ca.emptyTitle": { en: "No digests yet", bn: "এখনও কোনো ডাইজেস্ট তৈরি হয়নি" },
+  "ca.emptyBody": {
+    en: "Current-affairs digests will appear here as they are published.",
+    bn: "প্রকাশিত হলে সমসাময়িকের ডাইজেস্ট এখানেই দেখা যাবে।",
+  },
+  "ca.badge": { en: "Current affairs", bn: "সমসাময়িক" },
+  "ca.readDigest": { en: "Read digest", bn: "ডাইজেস্ট পড়ুন" },
+  "ca.topHeadlines": { en: "Top headlines", bn: "প্রধান শিরোনাম" },
+  "ca.sourceWith": { en: "Source: {source}", bn: "সূত্র: {source}" },
+  "ca.linkedQuiz": { en: "Linked quiz", bn: "সংযুক্ত কুইজ" },
+  "ca.keepStreak": { en: "Keep the streak going", bn: "স্ট্রিক চালিয়ে যান" },
+  "ca.keepStreakBody": {
+    en: "Take today’s 10-question quiz for your exam.",
+    bn: "আপনার পরীক্ষার আজকের ১০ প্রশ্নের কুইজ দিন।",
+  },
+  "ca.goToday": { en: "Go to today’s quiz →", bn: "আজকের কুইজে যান →" },
+  "ca.noLinked": {
+    en: "No linked questions for this digest yet.",
+    bn: "এই ডাইজেস্টের সঙ্গে এখনও কোনো প্রশ্ন যুক্ত হয়নি।",
+  },
+  "ca.showAnswer": { en: "Answer", bn: "উত্তর" },
+  "ca.hideAnswer": { en: "Hide", bn: "লুকান" },
+
+  // ------------------------------------------------------------ test runner
+  "runner.examMeta": { en: "{exam} · {count} questions", bn: "{exam} · {count}টি প্রশ্ন" },
+  "runner.timeRemaining": { en: "Time remaining", bn: "বাকি সময়" },
+  "runner.submitTest": { en: "Submit test", bn: "টেস্ট জমা দিন" },
+  "runner.palette": { en: "Palette", bn: "প্যালেট" },
+  "runner.close": { en: "Close", bn: "বন্ধ" },
+  "runner.timeUpBanner": {
+    en: "Time up — answers after the deadline were not accepted.",
+    bn: "সময় শেষ — নির্ধারিত সময়ের পরে দেওয়া উত্তর গ্রহণ করা হয়নি।",
+  },
+  "runner.saveError": {
+    en: "Could not save an answer. Check your connection — we will retry.",
+    bn: "একটি উত্তর সেভ করা যায়নি। ইন্টারনেট সংযোগ দেখুন — আবার চেষ্টা করা হচ্ছে।",
+  },
+  "runner.questionOf": { en: "Question {current} of {total}", bn: "প্রশ্ন {current} / {total}" },
+  "runner.saving": { en: "Saving…", bn: "সেভ হচ্ছে…" },
+  "runner.saved": { en: "Saved", bn: "সেভ হয়েছে" },
+  "runner.notSaved": { en: "Not saved — retrying", bn: "সেভ হয়নি — আবার চেষ্টা চলছে" },
+  "runner.questionFigure": { en: "Question figure", bn: "প্রশ্নের চিত্র" },
+  "runner.optionsFor": { en: "Options for question {current}", bn: "প্রশ্ন {current}-এর অপশন" },
+  "runner.previous": { en: "Previous", bn: "আগের" },
+  "runner.saveNext": { en: "Save & Next", bn: "সেভ করে পরের প্রশ্ন" },
+  "runner.clear": { en: "Clear", bn: "মুছুন" },
+  "runner.markForReview": { en: "Mark for review", bn: "রিভিউয়ের জন্য চিহ্নিত করুন" },
+  "runner.marked": { en: "Marked", bn: "চিহ্নিত" },
+  "runner.questionPalette": { en: "Question palette", bn: "প্রশ্ন প্যালেট" },
+  "runner.answeredOf": {
+    en: "{answered}/{total} answered",
+    bn: "{answered}/{total}টির উত্তর দেওয়া হয়েছে",
+  },
+  "runner.paletteAria": { en: "Question {number}", bn: "প্রশ্ন {number}" },
+  "runner.ariaAnswered": { en: "answered", bn: "উত্তর দেওয়া হয়েছে" },
+  "runner.ariaMarked": { en: "marked for review", bn: "রিভিউয়ের জন্য চিহ্নিত" },
+  "runner.ariaCurrent": { en: "current", bn: "বর্তমান" },
+  "runner.legendAnswered": { en: "Answered ({count})", bn: "উত্তর দেওয়া ({count})" },
+  "runner.legendMarked": { en: "Marked ({count})", bn: "চিহ্নিত ({count})" },
+  "runner.legendNotAnswered": {
+    en: "Not answered ({count})",
+    bn: "উত্তর দেওয়া হয়নি ({count})",
+  },
+  "runner.marking": {
+    en: "+{marks} for correct · −{negative} for wrong",
+    bn: "সঠিক উত্তরে +{marks} · ভুল উত্তরে −{negative}",
+  },
+  "runner.submitTitle": { en: "Submit this test?", bn: "এই টেস্ট জমা দেবেন?" },
+  "runner.submitBody": {
+    en: "You have answered {answered} of {total} questions. Once submitted you cannot change your answers.",
+    bn: "আপনি {total}টি প্রশ্নের মধ্যে {answered}টির উত্তর দিয়েছেন। জমা দেওয়ার পরে উত্তর আর বদলানো যাবে না।",
+  },
+  "runner.dialogAnswered": { en: "Answered", bn: "উত্তর দেওয়া" },
+  "runner.dialogMarked": { en: "Marked", bn: "চিহ্নিত" },
+  "runner.dialogSkipped": { en: "Skipped", bn: "বাদ দেওয়া" },
+  "runner.keepGoing": { en: "Keep going", bn: "চালিয়ে যান" },
+  "runner.submitNow": { en: "Submit now", bn: "এখনই জমা দিন" },
+  "runner.submitting": { en: "Saving & submitting…", bn: "সেভ করে জমা দেওয়া হচ্ছে…" },
+  "runner.announceTimeUp": {
+    en: "Time is up. Your test is being submitted.",
+    bn: "সময় শেষ। আপনার টেস্ট জমা দেওয়া হচ্ছে।",
+  },
+  "runner.announceOneMinute": { en: "One minute remaining.", bn: "আর এক মিনিট বাকি।" },
+  "runner.announceFiveMinutes": { en: "Five minutes remaining.", bn: "আর পাঁচ মিনিট বাকি।" },
+  "runner.announceTenMinutes": { en: "Ten minutes remaining.", bn: "আর দশ মিনিট বাকি।" },
+  "runner.langToggle": { en: "Interface language", bn: "ইন্টারফেসের ভাষা" },
+  "runner.langHint": {
+    en: "Changes the buttons and labels only — the question paper stays as it is.",
+    bn: "শুধু বোতাম ও লেবেলের ভাষা বদলায় — প্রশ্নপত্র আগের মতোই থাকে।",
+  },
+
+  // ----------------------------------------------------------- result screen
+  "result.breadcrumb": { en: "Result", bn: "ফলাফল" },
+  "result.scoreCaption": { en: "score", bn: "স্কোর" },
+  "result.strong": { en: "Strong performance", bn: "দুর্দান্ত ফলাফল" },
+  "result.keepPushing": { en: "Keep pushing", bn: "আরও এগিয়ে যান" },
+  "result.needsPractice": { en: "Needs practice", bn: "আরও প্র্যাকটিস দরকার" },
+  "result.metaLine": {
+    en: "{exam} · {count} questions · {minutes} min",
+    bn: "{exam} · {count}টি প্রশ্ন · {minutes} মিনিট",
+  },
+  "result.retake": { en: "Retake / other mocks", bn: "আবার দিন / অন্য মক" },
+  "result.backToDashboard": { en: "Back to dashboard", bn: "ড্যাশবোর্ডে ফিরুন" },
+  "result.score": { en: "Score", bn: "নম্বর" },
+  "result.correct": { en: "Correct", bn: "সঠিক" },
+  "result.wrong": { en: "Wrong", bn: "ভুল" },
+  "result.unattempted": { en: "Unattempted", bn: "উত্তর দেওয়া হয়নি" },
+  "result.accuracy": { en: "Accuracy (of attempted)", bn: "নির্ভুলতা (উত্তর দেওয়া প্রশ্নের ভিত্তিতে)" },
+  "result.attemptedLine": {
+    en: "You attempted {attempted} of {total} questions ({pct}%).",
+    bn: "আপনি {total}টি প্রশ্নের মধ্যে {attempted}টির উত্তর দিয়েছেন ({pct}%)।",
+  },
+  "result.answerReview": { en: "Answer review", bn: "উত্তর পর্যালোচনা" },
+  "result.skipped": { en: "Skipped", bn: "বাদ দেওয়া" },
+  "result.correctMark": { en: "correct", bn: "সঠিক" },
+  "result.yourPick": { en: "your pick", bn: "আপনার উত্তর" },
+  "bookmark.add": { en: "Bookmark", bn: "বুকমার্ক" },
+  "bookmark.saved": { en: "Bookmarked", bn: "বুকমার্ক করা" },
+
+  // -------------------------------------------------------------- metadata
+  "meta.dashboard.title": { en: "Dashboard", bn: "ড্যাশবোর্ড" },
+  "meta.dashboard.description": {
+    en: "Your scores, streaks and recent mock attempts at a glance.",
+    bn: "আপনার নম্বর, স্ট্রিক ও সাম্প্রতিক মক পরীক্ষার সংক্ষিপ্ত চিত্র।",
+  },
+  "meta.mocks.title": { en: "Weekly mocks", bn: "সাপ্তাহিক মক টেস্ট" },
+  "meta.mocks.description": {
+    en: "An auto-built weekly mock for every exam, following the real exam pattern.",
+    bn: "প্রতিটি পরীক্ষার জন্য আসল প্যাটার্ন অনুযায়ী স্বয়ংক্রিয়ভাবে তৈরি সাপ্তাহিক মক।",
+  },
+  "meta.currentAffairs.title": { en: "Current affairs", bn: "সমসাময়িক বিষয়" },
+  "meta.currentAffairs.description": {
+    en: "Daily current-affairs digests for WBSSC and Railway exams — headlines, dates and linked quiz questions.",
+    bn: "WBSSC ও রেলওয়ে পরীক্ষার জন্য প্রতিদিনের সমসাময়িক ডাইজেস্ট — প্রধান শিরোনাম, তারিখ ও সংযুক্ত কুইজ প্রশ্ন।",
+  },
+  "meta.attempt.title": { en: "Mock test", bn: "মক টেস্ট" },
+  "meta.attempt.description": {
+    en: "Attempt the paper in the real exam interface — timer, question palette and negative marking.",
+    bn: "আসল পরীক্ষার ইন্টারফেসে প্রশ্নপত্র দিন — টাইমার, প্রশ্ন প্যালেট ও নেগেটিভ মার্কিং।",
+  },
+  "meta.result.title": { en: "Test result", bn: "পরীক্ষার ফলাফল" },
+  "meta.result.description": {
+    en: "Score, accuracy and a full answer review for this attempt.",
+    bn: "এই পরীক্ষার নম্বর, নির্ভুলতা ও প্রতিটি উত্তরের পর্যালোচনা।",
+  },
 } as const satisfies Record<string, { en: string; bn: string }>;
 
 export type UiKey = keyof typeof UI_STRINGS;
@@ -338,4 +584,18 @@ export function categoryLabel(category: string, lang: Lang): string {
   return isUiKey(`category.${category}`)
     ? t(lang, `category.${category}` as UiKey)
     : category;
+}
+
+/**
+ * Split a `{name}` pattern into the text before and after the placeholder, for
+ * the case where a React component (a ticking countdown) has to sit inside the
+ * sentence. Bengali puts the value in a different position than English, so the
+ * components must come from the dictionary, not from string concatenation.
+ */
+export function splitAt(lang: Lang, key: UiKey, name: string): [string, string] {
+  const pattern = t(lang, key);
+  const token = `{${name}}`;
+  const at = pattern.indexOf(token);
+  if (at === -1) return [pattern, ""];
+  return [pattern.slice(0, at), pattern.slice(at + token.length)];
 }

@@ -4,18 +4,28 @@ import { getCurrentUser } from "@/lib/auth";
 import { getAttemptFull } from "@/lib/queries";
 import { prisma } from "@/lib/prisma";
 import { getLang } from "@/lib/lang";
-import { pickText } from "@/lib/i18n";
-import { percent } from "@/lib/utils";
+import { pickText, textLangProps } from "@/lib/i18n";
+import { cn, percent } from "@/lib/utils";
+import { t, tf } from "@/lib/ui-strings";
 import { Badge, ProgressBar } from "@/components/ui";
 import { BookmarkButton } from "@/components/bookmark-button";
 
-export const metadata = { title: "Test result" };
+export function generateMetadata() {
+  const lang = getLang();
+  return {
+    title: t(lang, "meta.result.title"),
+    description: t(lang, "meta.result.description"),
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function ResultPage({ params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
   const lang = getLang();
+  const L = textLangProps(lang);
+  const cls = (base: string) => cn(L.className, base);
   const attempt = await getAttemptFull(params.id, user.id);
   if (!attempt) notFound();
   if (attempt.status !== "SUBMITTED") redirect(`/attempts/${params.id}`);
@@ -35,9 +45,13 @@ export default async function ResultPage({ params }: { params: { id: string } })
   return (
     <div className="container-page py-10">
       <nav className="mb-6 flex items-center gap-1.5 text-sm text-ink-400">
-        <Link href="/dashboard" className="hover:text-ink-700">Dashboard</Link>
+        <Link href="/dashboard" className="hover:text-ink-700">
+          {t(lang, "nav.dashboard")}
+        </Link>
         <span>/</span>
-        <span className="font-medium text-ink-600">Result</span>
+        <span {...L} className={cls("font-medium text-ink-600")}>
+          {t(lang, "result.breadcrumb")}
+        </span>
       </nav>
 
       <div className="card overflow-hidden">
@@ -58,53 +72,75 @@ export default async function ResultPage({ params }: { params: { id: string } })
             </svg>
             <div className="text-center">
               <p className="text-2xl font-extrabold text-ink-900">{pct}%</p>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-400">score</p>
+              <p
+                {...L}
+                className={cls(
+                  cn(
+                    "text-[10px] font-semibold text-ink-400",
+                    lang === "bn" ? undefined : "uppercase tracking-wide"
+                  )
+                )}
+              >
+                {t(lang, "result.scoreCaption")}
+              </p>
             </div>
           </div>
           <div>
             <Badge tone={pct >= 60 ? "emerald" : pct >= 35 ? "amber" : "rose"}>
-              {pct >= 60 ? "Strong performance" : pct >= 35 ? "Keep pushing" : "Needs practice"}
+              {pct >= 60
+                ? t(lang, "result.strong")
+                : pct >= 35
+                  ? t(lang, "result.keepPushing")
+                  : t(lang, "result.needsPractice")}
             </Badge>
             <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-ink-900">
               {attempt.test.title}
             </h1>
-            <p className="mt-1 text-sm text-ink-500">
-              {attempt.test.exam.shortName} · {attempt.test.questions.length} questions ·{" "}
-              {attempt.test.durationMinutes} min
+            <p {...L} className={cls("mt-1 text-sm text-ink-500")}>
+              {tf(lang, "result.metaLine", {
+                exam: attempt.test.exam.shortName,
+                count: attempt.test.questions.length,
+                minutes: attempt.test.durationMinutes,
+              })}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link href={`/exams/${attempt.test.exam.slug}`} className="btn-secondary">
-                Retake / other mocks
+                {t(lang, "result.retake")}
               </Link>
               <Link href="/dashboard" className="btn-ghost">
-                Back to dashboard
+                {t(lang, "result.backToDashboard")}
               </Link>
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-px border-t border-ink-100 bg-ink-100 sm:grid-cols-4">
-          <Metric label="Score" value={`${attempt.score} / ${attempt.maxScore}`} />
-          <Metric label="Correct" value={attempt.correct} tone="text-emerald-600" />
-          <Metric label="Wrong" value={attempt.wrong} tone="text-rose-600" />
-          <Metric label="Unattempted" value={attempt.unattempted} tone="text-ink-500" />
+          <Metric label={t(lang, "result.score")} value={`${attempt.score} / ${attempt.maxScore}`} lang={lang} />
+          <Metric label={t(lang, "result.correct")} value={attempt.correct} tone="text-emerald-600" lang={lang} />
+          <Metric label={t(lang, "result.wrong")} value={attempt.wrong} tone="text-rose-600" lang={lang} />
+          <Metric label={t(lang, "result.unattempted")} value={attempt.unattempted} tone="text-ink-500" lang={lang} />
         </div>
 
         <div className="border-t border-ink-100 p-6">
           <div className="mb-1.5 flex items-center justify-between text-sm">
-            <span className="font-medium text-ink-600">Accuracy (of attempted)</span>
+            <span {...L} className={cls("font-medium text-ink-600")}>
+              {t(lang, "result.accuracy")}
+            </span>
             <span className="font-bold text-ink-900">{accuracy}%</span>
           </div>
           <ProgressBar value={accuracy} tone={accuracy >= 60 ? "emerald" : accuracy >= 35 ? "amber" : "rose"} />
-          <p className="mt-2 text-xs text-ink-400">
-            You attempted {attempted} of {attempt.test.questions.length} questions
-            ({percent(attempted, attempt.test.questions.length)}%).
+          <p {...L} className={cls("mt-2 text-xs text-ink-400")}>
+            {tf(lang, "result.attemptedLine", {
+              attempted,
+              total: attempt.test.questions.length,
+              pct: percent(attempted, attempt.test.questions.length),
+            })}
           </p>
         </div>
       </div>
 
-      <h2 className="mb-4 mt-10 text-xl font-extrabold tracking-tight text-ink-900">
-        Answer review
+      <h2 {...L} className={cls("mb-4 mt-10 text-xl font-extrabold tracking-tight text-ink-900")}>
+        {t(lang, "result.answerReview")}
       </h2>
 
       <div className="space-y-4">
@@ -134,13 +170,18 @@ export default async function ResultPage({ params }: { params: { id: string } })
                   </span>
                 </p>
                 <Badge tone={status === "correct" ? "emerald" : status === "wrong" ? "rose" : "ink"}>
-                  {status === "correct" ? "Correct" : status === "wrong" ? "Wrong" : "Skipped"}
+                  {status === "correct"
+                    ? t(lang, "result.correct")
+                    : status === "wrong"
+                      ? t(lang, "result.wrong")
+                      : t(lang, "result.skipped")}
                 </Badge>
               </div>
               <div className="-ml-1 mt-1">
                 <BookmarkButton
                   questionId={q.id}
                   initial={bookmarkedIds.has(q.id)}
+                  lang={lang}
                 />
               </div>
 
@@ -148,7 +189,7 @@ export default async function ResultPage({ params }: { params: { id: string } })
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={q.imageUrl}
-                  alt="Question figure"
+                  alt={t(lang, "runner.questionFigure")}
                   className="mt-4 max-h-72 w-auto max-w-full rounded-xl border border-ink-200 bg-white object-contain"
                 />
               ) : null}
@@ -157,26 +198,36 @@ export default async function ResultPage({ params }: { params: { id: string } })
                 {options.map((o) => {
                   const isAnswer = o.key === q.correctOption;
                   const isSelected = o.key === selected;
-                  let cls = "border-ink-200 text-ink-600";
-                  if (isAnswer) cls = "border-emerald-300 bg-emerald-50 text-emerald-900";
-                  else if (isSelected) cls = "border-rose-300 bg-rose-50 text-rose-900";
+                  let tone = "border-ink-200 text-ink-600";
+                  if (isAnswer) tone = "border-emerald-300 bg-emerald-50 text-emerald-900";
+                  else if (isSelected) tone = "border-rose-300 bg-rose-50 text-rose-900";
                   return (
-                    <div key={o.key} className={"flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm " + cls}>
+                    <div key={o.key} className={"flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm " + tone}>
                       <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-current/30 text-xs font-bold">
                         {o.key}
                       </span>
                       <span lang={(text?.lang ?? lang) as "en" | "bn"} className={(text?.lang ?? lang) === "bn" ? "bn flex-1" : "flex-1"}>
                         {o.text}
                       </span>
-                      {isAnswer ? <span className="text-[11px] font-bold">✓ correct</span> : null}
-                      {isSelected && !isAnswer ? <span className="text-[11px] font-bold">your pick</span> : null}
+                      {isAnswer ? (
+                        <span {...L} className={cls("text-[11px] font-bold")}>
+                          ✓ {t(lang, "result.correctMark")}
+                        </span>
+                      ) : null}
+                      {isSelected && !isAnswer ? (
+                        <span {...L} className={cls("text-[11px] font-bold")}>
+                          {t(lang, "result.yourPick")}
+                        </span>
+                      ) : null}
                     </div>
                   );
                 })}
               </div>
 
               <div className="mt-4 rounded-xl bg-ink-50 px-4 py-3 text-sm leading-relaxed text-ink-600">
-                <span className="font-semibold text-ink-800">Explanation: </span>
+                <span {...L} className={cls("font-semibold text-ink-800")}>
+                  {t(lang, "common.explanation")}:{" "}
+                </span>
                 <span lang={(text?.lang ?? lang) as "en" | "bn"} className={(text?.lang ?? lang) === "bn" ? "bn" : undefined}>
                   {text?.explanation}
                 </span>
@@ -189,10 +240,30 @@ export default async function ResultPage({ params }: { params: { id: string } })
   );
 }
 
-function Metric({ label, value, tone }: { label: string; value: React.ReactNode; tone?: string }) {
+function Metric({
+  label,
+  value,
+  tone,
+  lang,
+}: {
+  label: string;
+  value: React.ReactNode;
+  tone?: string;
+  lang?: "en" | "bn";
+}) {
+  const U: { lang?: "en" | "bn"; className?: string } = lang ? textLangProps(lang) : {};
   return (
     <div className="bg-white px-5 py-5">
-      <p className="text-xs font-medium uppercase tracking-wide text-ink-400">{label}</p>
+      <p
+        {...U}
+        className={cn(
+          U.className,
+          "text-xs font-medium text-ink-400",
+          lang === "bn" ? undefined : "uppercase tracking-wide"
+        )}
+      >
+        {label}
+      </p>
       <p className={"mt-1 text-xl font-extrabold " + (tone ?? "text-ink-900")}>{value}</p>
     </div>
   );

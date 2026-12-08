@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { DEFAULT_LANG, textLangProps, type Lang } from "@/lib/i18n";
+import { t } from "@/lib/ui-strings";
 
 export type CaQuestion = {
   id: string;
@@ -14,11 +16,21 @@ export type CaQuestion = {
 };
 
 /** Five linked questions with click-to-reveal answers (not part of a scored test). */
-export function CaQuestionList({ questions }: { questions: CaQuestion[] }) {
+export function CaQuestionList({
+  questions,
+  lang = DEFAULT_LANG,
+}: {
+  questions: CaQuestion[];
+  /** Language of the surrounding chrome — never of the question text itself. */
+  lang?: Lang;
+}) {
   const [open, setOpen] = useState<string | null>(null);
+  const UI = textLangProps(lang);
 
   if (questions.length === 0) {
-    return <p className="text-sm text-ink-500">No linked questions for this digest yet.</p>;
+    return <p {...UI} className={"text-sm text-ink-500" + (UI.className ? ` ${UI.className}` : "")}>
+      {t(lang, "ca.noLinked")}
+    </p>;
   }
 
   return (
@@ -48,7 +60,7 @@ export function CaQuestionList({ questions }: { questions: CaQuestion[] }) {
                 className="shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold text-brand-600 hover:bg-brand-50"
                 aria-expanded={revealed}
               >
-                {revealed ? "Hide" : "Answer"}
+                {revealed ? t(lang, "ca.hideAnswer") : t(lang, "ca.showAnswer")}
               </button>
             </div>
 
@@ -81,7 +93,9 @@ export function CaQuestionList({ questions }: { questions: CaQuestion[] }) {
                 lang={q.textLang}
                 className={`mt-3 rounded-lg bg-ink-50 px-3 py-2 text-sm leading-relaxed text-ink-600${q.textLang === "bn" ? " bn" : ""}`}
               >
-                <span className="font-semibold text-ink-800">Explanation: </span>
+                <span lang={lang} className={"font-semibold text-ink-800" + (lang === "bn" ? " bn" : "")}>
+                  {t(lang, "common.explanation")}:{" "}
+                </span>
                 {q.explanation}
               </p>
             ) : null}
