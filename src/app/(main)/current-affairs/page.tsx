@@ -81,13 +81,13 @@ export default async function CurrentAffairsPage({
                   lang={bnTitle ? "bn" : "en"}
                   className={`mt-3 text-[15px] font-bold leading-snug text-ink-900 group-hover:text-brand-700${bnTitle ? " bn" : ""}`}
                 >
-                  {d.titleBn || d.title}
+                  {bnTitle ? d.titleBn : d.title}
                 </h3>
                 <p
                   lang={bnSummary ? "bn" : "en"}
                   className={`mt-1.5 line-clamp-3 flex-1 text-sm leading-relaxed text-ink-500${bnSummary ? " bn" : ""}`}
                 >
-                  {d.summaryBn || d.summary}
+                  {bnSummary ? d.summaryBn : d.summary}
                 </p>
                 <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-brand-600">
                   Read digest

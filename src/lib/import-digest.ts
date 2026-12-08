@@ -186,6 +186,10 @@ export function parseDigest(
     const parsed = new Date(String(rec.publishedAt));
     if (Number.isNaN(parsed.getTime())) {
       problems.push("digest.publishedAt must be an ISO timestamp");
+    } else if (parsed.getTime() > Date.now() + 24 * 60 * 60 * 1000) {
+      // The site hides anything dated in the future, so a bad clock upstream would publish a
+      // digest that no reader can see. Refuse rather than accept an invisible row.
+      problems.push("digest.publishedAt is more than 24h in the future");
     } else {
       publishedAt = parsed;
     }
