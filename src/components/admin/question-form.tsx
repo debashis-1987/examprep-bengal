@@ -27,6 +27,9 @@ export function QuestionForm({ exams }: { exams: Exam[] }) {
   useEffect(() => {
     if (state.success) {
       formRef.current?.reset();
+      // form.reset() puts the selects back to their first option; the state has to follow, or the
+      // exam picker looks stuck on the old exam while the DOM shows the first one.
+      setExamId(exams[0]?.id ?? "");
       setTab("en");
       setImageKey((k) => k + 1);
     }
