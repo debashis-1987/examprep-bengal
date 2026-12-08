@@ -13,7 +13,7 @@ export default async function AdminOverviewPage() {
       prisma.exam.count(),
       prisma.question.count(),
       prisma.test.count(),
-      prisma.note.count(),
+      prisma.note.count({ where: { kind: "NOTE" } }),
       prisma.user.count(),
       prisma.testAttempt.count(),
       prisma.importBatch.findMany({ orderBy: { createdAt: "desc" }, take: 8 }),
@@ -40,7 +40,7 @@ export default async function AdminOverviewPage() {
         <Stat label="Exams" value={examCount} />
         <Stat label="Questions" value={questionCount} />
         <Stat label="Mock tests" value={testCount} />
-        <Stat label="Notes" value={noteCount} />
+        <Stat label="Study notes" value={noteCount} />
         <Stat label="Users" value={userCount} />
         <Stat label="Attempts" value={attemptCount} />
       </div>
