@@ -71,6 +71,7 @@ export const UI_STRINGS = {
     en: "exams with real mock tests.",
     bn: "পরীক্ষার জন্য — আসল মক টেস্টের সঙ্গে।",
   },
+  "home.sampleLabel": { en: "Sample", bn: "নমুনা" },
   "home.heroSub": {
     en: "Time-bound full-length mocks, sectional practice, detailed solutions and concise study notes — all mapped to the actual exam pattern with negative marking.",
     bn: "নির্দিষ্ট সময়সীমার পূর্ণাঙ্গ মক টেস্ট, সেকশনভিত্তিক প্র্যাকটিস, বিস্তারিত সমাধান ও সংক্ষিপ্ত স্টাডি নোটস — সবই নেগেটিভ মার্কিং-সহ আসল পরীক্ষার প্যাটার্ন অনুযায়ী সাজানো।",

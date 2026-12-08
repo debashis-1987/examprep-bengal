@@ -17,7 +17,8 @@
     "texts:translate": "tsx scripts/translate-texts.ts",
     "daily:build": "tsx scripts/build-daily.ts",
     "weekly:build": "tsx scripts/build-weekly-mock.ts",
-    "streak:notify": "tsx scripts/notify-streak.ts"
+    "streak:notify": "tsx scripts/notify-streak.ts",
+    "mocks:practice": "tsx scripts/build-practice-mocks.ts"
   },
   "prisma": {
     "seed": "node scripts/prisma.mjs generate && tsx prisma/seed.ts && tsx scripts/migrate-texts.ts"
