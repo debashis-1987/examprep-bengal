@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 
-const SAFE_URL = /^(https?:\/\/|\/|#|mailto:)/i;
+// `//host` is protocol-relative, i.e. an off-site link wearing a path's clothes, so a bare "/" is
+// only accepted when it is not followed by another slash.
+const SAFE_URL = /^(https?:\/\/|\/(?!\/)|#|mailto:)/i;
 
 function isSafeUrl(url: string) {
   return SAFE_URL.test(url.trim());

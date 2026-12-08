@@ -322,7 +322,7 @@ export const UI_STRINGS = {
   "signup.login": { en: "Log in", bn: "লগ ইন" },
   "auth.errName": { en: "Please enter your name", bn: "আপনার নাম লিখুন" },
   "auth.errEmail": { en: "Enter a valid email address", bn: "সঠিক ইমেল ঠিকানা লিখুন" },
-  "auth.errPasswordMin": { en: "Password must be at least 6 characters", bn: "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে" },
+  "auth.errPasswordMin": { en: "Password must be at least 8 characters", bn: "পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে" },
   "auth.errPasswordRequired": { en: "Enter your password", bn: "পাসওয়ার্ড লিখুন" },
   "auth.errInvalid": { en: "Invalid details", bn: "তথ্য সঠিক নয়" },
   "auth.signupCheckInbox": {
