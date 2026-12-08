@@ -84,6 +84,25 @@ export function SiteFooter({ signedIn = false, lang }: { signedIn?: boolean; lan
       </div>
 
       <div className="border-t border-ink-200/70">
+        <nav
+          aria-label={t(lang, "footer.siteLinks")}
+          {...L}
+          className={cn(L.className, "container-page flex flex-wrap items-center gap-x-5 gap-y-1 pt-4 text-xs text-ink-500")}
+        >
+          {(
+            [
+              ["/about", "footer.about"],
+              ["/contact", "footer.contact"],
+              ["/privacy", "footer.privacy"],
+              ["/terms", "footer.terms"],
+              ["/faq", "footer.faq"],
+            ] as Array<[string, UiKey]>
+          ).map(([href, label]) => (
+            <Link key={href} href={href} className="hover:text-brand-700">
+              {t(lang, label)}
+            </Link>
+          ))}
+        </nav>
         <div className="container-page flex flex-col items-center justify-between gap-2 py-5 text-xs text-ink-400 sm:flex-row">
           <p {...L} className={L.className}>
             {tf(lang, "footer.copyright", { year: new Date().getFullYear() })}
