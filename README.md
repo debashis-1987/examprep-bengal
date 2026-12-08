@@ -82,8 +82,8 @@ flow. See [docs/deployment.md](./docs/deployment.md).
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Student | `student@examprep.in` | `student1234` |
-| Admin | `admin@examprep.in` | `admin1234` |
+| Student | `student@examprep.in` | `SEED_DEMO_PASSWORD` |
+| Admin | `admin@examprep.in` | `SEED_DEMO_PASSWORD` |
 
 > Change or remove these before any real deployment.
 
