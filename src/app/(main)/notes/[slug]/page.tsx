@@ -7,6 +7,7 @@ import { Markdown } from "@/components/markdown";
 import { getLang } from "@/lib/lang";
 import { textLangProps } from "@/lib/i18n";
 import { t } from "@/lib/ui-strings";
+import { PrintButton } from "@/components/print-button";
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
   const note = await getNoteBySlug(params.slug);
@@ -57,6 +58,9 @@ export default async function NoteDetailPage({ params }: { params: { slug: strin
           <p {...L} className={L.className + " mt-3 text-[15px] leading-relaxed text-ink-500"}>
             {summary}
           </p>
+          <div className="mt-4">
+            <PrintButton lang={lang} />
+          </div>
 
           <div className="card mt-7 p-6 sm:p-8">
             <div {...L} className={L.className}>

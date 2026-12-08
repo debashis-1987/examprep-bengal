@@ -378,6 +378,7 @@ export const UI_STRINGS = {
   // --------------------------------------------------------- shared snippets
   "common.explanation": { en: "Explanation", bn: "ব্যাখ্যা" },
   "common.source": { en: "Source", bn: "সূত্র" },
+  "common.print": { en: "Print / save PDF", bn: "প্রিন্ট / PDF সেভ" },
   "common.closed": { en: "closed", bn: "বন্ধ" },
   "common.questionsCount": { en: "{count} questions", bn: "{count}টি প্রশ্ন" },
 

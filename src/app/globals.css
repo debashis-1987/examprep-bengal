@@ -132,3 +132,39 @@ body {
 .animate-rise {
   animation: rise 0.5s ease both;
 }
+
+/* ---------------------------------------------------------------- print
+   A result or a note is worth keeping: print/save-as-PDF gives a correct Bengali document because
+   the browser does the shaping. Anything marked .no-print (nav, footer, action buttons) is hidden,
+   and a question card is never split across pages. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  header nav,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #fff !important;
+  }
+
+  .card,
+  article > section {
+    break-inside: avoid;
+    box-shadow: none !important;
+    border: 1px solid #d8dbe3 !important;
+  }
+
+  a[href]::after {
+    content: "";
+  }
+
+  .container-page {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+}
