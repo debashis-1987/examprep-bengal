@@ -441,3 +441,35 @@ export async function dismissReportsAction(formData: FormData) {
   revalidatePath("/admin/reports");
   redirect("/admin/reports");
 }
+
+
+/** Current-affairs digests: they publish themselves, so admin only needs pull/push/delete. */
+export async function setDigestPublishedAction(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const publish = String(formData.get("publish") ?? "") === "1";
+  if (id) {
+    await prisma.note.update({
+      where: { id },
+      data: { publishedAt: publish ? new Date() : null },
+    }).catch(() => undefined);
+  }
+  revalidatePath("/admin/current-affairs");
+  revalidatePath("/current-affairs");
+  revalidateTag("notes");
+  redirect("/admin/current-affairs");
+}
+
+export async function deleteDigestAction(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  if (id) {
+    // Deleting the note unlinks its quiz (Question.caDigestId is ON DELETE SET NULL), it does
+    // not delete the questions themselves.
+    await prisma.note.delete({ where: { id } }).catch(() => undefined);
+  }
+  revalidatePath("/admin/current-affairs");
+  revalidatePath("/current-affairs");
+  revalidateTag("notes");
+  redirect("/admin/current-affairs");
+}
