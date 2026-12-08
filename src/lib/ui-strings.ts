@@ -38,7 +38,7 @@ export const UI_STRINGS = {
   // ---------------------------------------------------------------- footer
   "footer.tagline": {
     en: "Practice smarter for WBSSC and Railway recruitment exams.",
-    bn: "পশ্চিমবঙ্গের সিভিল সার্ভিস, স্টাফ সিলেকশন ও ব্যাঙ্ক নিয়োগ পরীক্ষার জন্য আরও স্মার্ট প্রস্তুতি।",
+    bn: "WBSSC ও রেলওয়ে নিয়োগ পরীক্ষার জন্য আরও স্মার্ট প্রস্তুতি।",
   },
   "footer.prepare": { en: "Prepare", bn: "প্রস্তুতি" },
   "footer.todaysQuiz": { en: "Today’s quiz", bn: "আজকের কুইজ" },
@@ -152,8 +152,8 @@ export const UI_STRINGS = {
   // ----------------------------------------------------------------- today
   "today.title": { en: "Today's quiz", bn: "আজকের কুইজ" },
   "today.description": {
-    en: "Ten questions per exam, chosen automatically and never repeated. Two minutes a day keeps the streak alive.",
-    bn: "প্রতিটি পরীক্ষার জন্য দশটি প্রশ্ন, স্বয়ংক্রিয়ভাবে বাছাই করা এবং কখনও পুনরাবৃত্ত হয় না। দিনে দুই মিনিটেই স্ট্রিক টিকে থাকে।",
+    en: "A short set per exam, chosen automatically and never repeated. A couple of minutes a day keeps the streak alive.",
+    bn: "প্রতিটি পরীক্ষার জন্য কিছু প্রশ্ন, স্বয়ংক্রিয়ভাবে বাছাই করা এবং কখনও পুনরাবৃত্ত হয় না। দিনে দুই মিনিটেই স্ট্রিক টিকে থাকে।",
   },
   "today.streak": { en: "{days}-day streak — don’t break it", bn: "{days} দিনের স্ট্রিক — ছাড়বেন না" },
   "today.personalBest": { en: "Personal best {days} day(s)", bn: "সর্বোচ্চ {days} দিন" },

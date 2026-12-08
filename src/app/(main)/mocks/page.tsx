@@ -70,7 +70,13 @@ export default async function MocksPage() {
                   <p className="text-[11px] text-ink-400">Minutes</p>
                 </div>
                 <div>
-                  <p className="text-base font-extrabold text-rose-600">
+                  <p
+                    className={
+                      card.negativeMarking > 0
+                        ? "text-base font-extrabold text-rose-600"
+                        : "text-base font-extrabold text-emerald-600"
+                    }
+                  >
                     {card.negativeMarking > 0 ? `−${card.negativeMarking}` : "None"}
                   </p>
                   <p className="text-[11px] text-ink-400">Negative</p>

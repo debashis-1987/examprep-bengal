@@ -10,9 +10,19 @@ import { pickText } from "@/lib/i18n";
 
 export const metadata = { title: "Admin · Tests" };
 
-export default async function AdminTestsPage() {
+const PICKER_PER_EXAM = 150; // bounded, but sampled per exam so no exam is starved
+const PICKER_SEARCH_LIMIT = 300;
+
+export default async function AdminTestsPage({
+  searchParams,
+}: {
+  searchParams: { exam?: string; q?: string };
+}) {
   await requireAdminPage();
-  const [exams, questions, tests, testTotal] = await Promise.all([
+  const q = (searchParams.q ?? "").trim();
+  const examFilter = searchParams.exam ?? "";
+
+  const [exams, tests, testTotal] = await Promise.all([
     prisma.exam.findMany({
       orderBy: { createdAt: "asc" },
       take: 100,
@@ -31,18 +41,6 @@ export default async function AdminTestsPage() {
         },
       },
     }),
-    // Cap the picker so the page never loads an unbounded question bank.
-    prisma.question.findMany({
-      where: { isActive: true },
-      orderBy: { createdAt: "desc" },
-      take: 500,
-      select: {
-        id: true,
-        exam: { select: { id: true, shortName: true } },
-        subject: { select: { name: true } },
-        texts: { select: { lang: true, stem: true, optionA: true, optionB: true, optionC: true, optionD: true, explanation: true } },
-      },
-    }),
     prisma.test.findMany({
       orderBy: { createdAt: "desc" },
       take: 200,
@@ -58,12 +56,88 @@ export default async function AdminTestsPage() {
     prisma.test.count(),
   ]);
 
+  // The picker used to fetch 500 rows globally and filter in the browser: ~89% of WBSSC/NTPC
+  // questions were invisible and the two hidden exams could not be built into a mock at all.
+  // Now search runs on the server, and the unfiltered view is a per-exam sample instead of a
+  // global newest-500.
+  const questionSelect = {
+    id: true,
+    exam: { select: { id: true, shortName: true } },
+    subject: { select: { name: true } },
+    texts: {
+      select: {
+        lang: true,
+        stem: true,
+        optionA: true,
+        optionB: true,
+        optionC: true,
+        optionD: true,
+        explanation: true,
+      },
+    },
+  } as const;
+
+  const searching = Boolean(q || examFilter);
+  const questions = searching
+    ? await prisma.question.findMany({
+        where: {
+          isActive: true,
+          ...(examFilter ? { examId: examFilter } : {}),
+          ...(q ? { texts: { some: { stem: { contains: q } } } } : {}),
+        },
+        orderBy: { createdAt: "desc" },
+        take: PICKER_SEARCH_LIMIT,
+        select: questionSelect,
+      })
+    : (
+        await Promise.all(
+          exams.map((e) =>
+            prisma.question.findMany({
+              where: { isActive: true, examId: e.id },
+              orderBy: { createdAt: "desc" },
+              take: PICKER_PER_EXAM,
+              select: questionSelect,
+            })
+          )
+        )
+      ).flat();
+
   return (
     <div>
       <h1 className="text-2xl font-extrabold tracking-tight text-ink-900">Mock tests</h1>
       <p className="mt-1 text-sm text-ink-500">Assemble questions from the bank into timed tests.</p>
 
-      <div className="mt-6">
+      <form method="get" className="mt-6 flex flex-wrap items-end gap-3">
+        <div className="min-w-[220px] flex-1">
+          <label htmlFor="q" className="label">
+            Search question text
+          </label>
+          <input id="q" name="q" defaultValue={q} className="input" placeholder="e.g. fundamental rights" />
+        </div>
+        <div>
+          <label htmlFor="exam" className="label">
+            Exam
+          </label>
+          <select id="exam" name="exam" defaultValue={examFilter} className="input">
+            <option value="">All exams</option>
+            {exams.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.shortName}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button type="submit" className="btn btn-primary">
+          Search
+        </button>
+        <p className="w-full text-xs text-ink-400">
+          {searching
+            ? `${questions.length} match(es), newest first (max ${PICKER_SEARCH_LIMIT}).`
+            : `Showing up to ${PICKER_PER_EXAM} newest questions per exam (${questions.length} in total) — use search for anything else.`}
+        </p>
+      </form>
+
+      <div className="mt-4">
         <TestForm
           exams={exams.map((e) => ({
             id: e.id,

@@ -9,12 +9,14 @@ import { t } from "@/lib/ui-strings";
 
 const initial: AuthState = {};
 
-export function LoginForm({ lang }: { lang: Lang }) {
+export function LoginForm({ lang, next }: { lang: Lang; next?: string }) {
   const [state, formAction] = useFormState(loginAction, initial);
   const L = textLangProps(lang);
 
   return (
     <form action={formAction} className="space-y-4">
+      {/* Carried through the POST so the action can honour ?next= after a successful login. */}
+      <input type="hidden" name="next" value={next ?? ""} />
       {state?.error ? (
         <p
           {...L}

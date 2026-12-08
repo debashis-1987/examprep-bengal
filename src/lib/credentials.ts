@@ -37,7 +37,7 @@ export function loginErrorCode(userExists: boolean, passwordOk: boolean): string
 }
 
 export type AuthenticateResult =
-  | { ok: true; userId: string }
+  | { ok: true; userId: string; role: string }
   | { ok: false; error: string; throttled: boolean };
 
 /**
@@ -70,6 +70,6 @@ export async function authenticate(
   }
 
   await prisma.loginAttempt.deleteMany({ where: { email, ip, succeeded: false } });
-  return { ok: true, userId: user.id };
+  return { ok: true, userId: user.id, role: user.role };
 }
 

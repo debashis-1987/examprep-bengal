@@ -11,6 +11,7 @@ const EXAM_TRACKS: Array<{ slug: string; label: string }> = [
   { slug: "wbssc-ssc", label: "WBSSC Group C & D" },
   { slug: "rrb-ntpc", label: "RRB NTPC" },
   { slug: "rrb-group-d", label: "RRB Group D" },
+  { slug: "rrb-alp", label: "RRB ALP" },
 ];
 
 export function SiteFooter({ signedIn = false, lang }: { signedIn?: boolean; lang: Lang }) {
