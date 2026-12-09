@@ -88,6 +88,19 @@ export async function POST(request: Request) {
   }
   const ext = EXTENSIONS[sniffed]!;
 
+  // Serverless deployments (Vercel) have a read-only bundle: a write would either fail or vanish
+  // with the instance. Refuse explicitly instead of storing a URL that 404s tomorrow.
+  if (process.env.VERCEL || process.env.UPLOADS_DISABLED === "1") {
+    return NextResponse.json(
+      {
+        error:
+          "Image uploads need a writable disk or object storage. This deployment is read-only; " +
+          "add the image to public/questions in the repo, or set BLOB_READ_WRITE_TOKEN.",
+      },
+      { status: 501 }
+    );
+  }
+
   const dir = path.join(process.cwd(), "public", "questions");
   await mkdir(dir, { recursive: true });
 
