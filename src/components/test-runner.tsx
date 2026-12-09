@@ -738,6 +738,16 @@ export function TestRunner({
             <h3 {...UI} className={cls("text-lg font-extrabold text-ink-900")}>
               {t(uiLang, "runner.submitTitle")}
             </h3>
+            {stats.answered === 0 ? (
+              <p
+                {...UI}
+                className={cls(
+                  "mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium leading-relaxed text-amber-900"
+                )}
+              >
+                {t(uiLang, "runner.submitNone")}
+              </p>
+            ) : null}
             <p {...UI} className={cls("mt-2 text-sm leading-relaxed text-ink-500")}>
               {tf(uiLang, "runner.submitBody", {
                 answered: stats.answered,

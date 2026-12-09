@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getTodayQuizzes } from "@/lib/engagement-queries";
 import { Badge, EmptyState, SectionHeading } from "@/components/ui";
 import { StartTestButton } from "@/components/start-test-button";
+import { VerifyBanner } from "@/components/account-forms";
 import { cn } from "@/lib/utils";
 import { textLangProps } from "@/lib/i18n";
 import { t, tf } from "@/lib/ui-strings";
@@ -34,6 +35,11 @@ export default async function TodayPage() {
 
   return (
     <div className="container-page py-10">
+      {user && !user.emailVerifiedAt ? (
+        <div className="mb-6">
+          <VerifyBanner lang={lang} />
+        </div>
+      ) : null}
       <SectionHeading
         eyebrow={today}
         title={t(lang, "today.title")}

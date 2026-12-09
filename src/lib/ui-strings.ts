@@ -560,6 +560,10 @@ export const UI_STRINGS = {
     bn: "সঠিক উত্তরে +{marks} · ভুল উত্তরে −{negative}",
   },
   "runner.submitTitle": { en: "Submit this test?", bn: "এই টেস্ট জমা দেবেন?" },
+  "runner.submitNone": {
+    en: "You have not answered a single question. Submitting now scores zero — go back if that was a mis-tap.",
+    bn: "আপনি একটি প্রশ্নেরও উত্তর দেননি। এখন জমা দিলে স্কোর শূন্য হবে — ভুলে চাপ দিয়ে থাকলে ফিরে যান।",
+  },
   "runner.submitBody": {
     en: "You have answered {answered} of {total} questions. Once submitted you cannot change your answers.",
     bn: "আপনি {total}টি প্রশ্নের মধ্যে {answered}টির উত্তর দিয়েছেন। জমা দেওয়ার পরে উত্তর আর বদলানো যাবে না।",

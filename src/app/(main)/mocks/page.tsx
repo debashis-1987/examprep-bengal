@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getWeeklyMocks } from "@/lib/engagement-queries";
 import { Badge, EmptyState, SectionHeading } from "@/components/ui";
 import { StartTestButton } from "@/components/start-test-button";
+import { VerifyBanner } from "@/components/account-forms";
 import { Countdown } from "@/components/countdown";
 import { cn, formatDateTime } from "@/lib/utils";
 import { textLangProps } from "@/lib/i18n";
@@ -31,6 +32,11 @@ export default async function MocksPage() {
 
   return (
     <div className="container-page py-10">
+      {user && !user.emailVerifiedAt ? (
+        <div className="mb-6">
+          <VerifyBanner lang={lang} />
+        </div>
+      ) : null}
       <SectionHeading
         eyebrow={t(lang, "mocks.eyebrow")}
         title={t(lang, "mocks.title")}
