@@ -132,8 +132,11 @@ Two layers:
   `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()`.
 - No CSP yet: Next injects inline bootstrap scripts, and a wrong policy fails silently. The plan is
   report-only first, tighten from evidence.
-- `/_next/image` is refused (404): nothing in the app uses `next/image`, and several 2026 advisories
-  are RCE/DoS inside that endpoint.
+- `/_next/image` is refused: nothing in the app uses `next/image`, and several 2026 advisories are
+  RCE/DoS inside that endpoint. nginx returns 404 on the VPS; `images.unoptimized` makes Next itself
+  answer 400 on Vercel (a cached entry from an older deployment may still serve for a while); the
+  proxy answers 404 on any host without a fronting proxy. Requests with a remote `url=` are rejected
+  outright, so the endpoint cannot be used as an SSRF probe.
 - `images: { unoptimized: true }` keeps the optimiser out of the build entirely.
 - The legacy host sends `X-Robots-Tag: noindex, nofollow`; `examprep.in.net` is the canonical domain.
 

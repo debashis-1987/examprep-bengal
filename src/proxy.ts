@@ -12,8 +12,9 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // The image optimizer is never used by this app (question figures go through /questions/...), and
-  // several 2026 Next advisories are RCE/DoS inside that endpoint. On the VPS nginx refuses it; this
-  // covers hosts where nginx is not in front (Vercel).
+  // several 2026 Next advisories are RCE/DoS inside that endpoint. nginx refuses it on the VPS and
+  // `images.unoptimized` makes Next answer 400 on Vercel; this covers a plain `next start` host
+  // with no proxy in front.
   if (pathname === "/_next/image") {
     return new NextResponse("Not found", { status: 404 });
   }
