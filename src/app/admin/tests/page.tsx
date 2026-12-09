@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireAdminPage } from "@/lib/auth";
 import { TestForm } from "@/components/admin/test-form";
@@ -181,6 +182,12 @@ export default async function AdminTestsPage({
               </p>
             </div>
             <div className="flex items-center gap-2">
+              <Link
+                href={`/admin/tests/${t.id}/edit`}
+                className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink-600 hover:bg-ink-100"
+              >
+                Edit
+              </Link>
               <form action={toggleTestPublishAction}>
                 <input type="hidden" name="id" value={t.id} />
                 <button type="submit" className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink-600 hover:bg-ink-100">

@@ -312,6 +312,95 @@ export async function createNoteAction(
   return { success: "Note published." };
 }
 
+const noteEditSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().trim().min(3),
+  summary: z.string().trim().min(3),
+  content: z.string().trim().min(10),
+  readMinutes: z.coerce.number().min(1).max(120),
+  published: z.coerce.boolean().optional(),
+});
+
+/** Edit an existing note. The pipeline owns generated notes, but a typo must be fixable by hand. */
+export async function updateNoteAction(_prev: AdminState, formData: FormData): Promise<AdminState> {
+  await requireAdmin();
+
+  const parsed = noteEditSchema.safeParse({
+    id: formData.get("id"),
+    title: formData.get("title"),
+    summary: formData.get("summary"),
+    content: formData.get("content"),
+    readMinutes: formData.get("readMinutes") ?? 5,
+    published: formData.get("published") === "on",
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.errors[0]?.message ?? "Please check all fields." };
+  }
+
+  const { id, published, ...data } = parsed.data;
+  const existing = await prisma.note.findUnique({ where: { id }, select: { publishedAt: true } });
+  if (!existing) return { error: "Note not found." };
+
+  await prisma.note.update({
+    where: { id },
+    data: {
+      ...data,
+      // Keep the original publish date when it is already public; set it on first publish.
+      publishedAt: published ? existing.publishedAt ?? new Date() : null,
+    },
+  });
+  await audit("NOTE_UPDATE", "Note", id);
+
+  revalidatePath("/admin/notes");
+  revalidatePath("/notes");
+  revalidateTag("notes");
+  revalidateTag("exams");
+  return { success: "Note updated." };
+}
+
+const testEditSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().trim().min(3),
+  description: z.string().trim().default(""),
+  durationMinutes: z.coerce.number().min(1).max(300),
+  negativeMarking: z.coerce.number().min(0).max(1),
+  published: z.coerce.boolean().optional(),
+});
+
+/**
+ * Edit a test's metadata. Deliberately not the question list: composition is a bigger change and is
+ * still done through the import path, which keeps the pattern honest in one place.
+ */
+export async function updateTestAction(_prev: AdminState, formData: FormData): Promise<AdminState> {
+  await requireAdmin();
+
+  const parsed = testEditSchema.safeParse({
+    id: formData.get("id"),
+    title: formData.get("title"),
+    description: formData.get("description") ?? "",
+    durationMinutes: formData.get("durationMinutes"),
+    negativeMarking: formData.get("negativeMarking"),
+    published: formData.get("published") === "on",
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.errors[0]?.message ?? "Please check all fields." };
+  }
+
+  const { id, ...data } = parsed.data;
+  const existing = await prisma.test.findUnique({ where: { id }, select: { id: true } });
+  if (!existing) return { error: "Test not found." };
+
+  await prisma.test.update({ where: { id }, data });
+  await audit("TEST_UPDATE", "Test", id);
+
+  revalidatePath("/admin/tests");
+  revalidatePath("/mocks");
+  revalidateTag("exams");
+  return { success: "Test updated." };
+}
+
 export async function deleteNoteAction(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");

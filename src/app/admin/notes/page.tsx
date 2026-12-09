@@ -74,6 +74,12 @@ export default async function AdminNotesPage({
             </div>
             <div className="flex items-center gap-2">
               <Badge tone="brand">/notes/{n.slug.slice(0, 18)}…</Badge>
+              <Link
+                href={`/admin/notes/${n.id}/edit`}
+                className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink-600 hover:bg-ink-100"
+              >
+                Edit
+              </Link>
               <form action={deleteNoteAction}>
                 <input type="hidden" name="id" value={n.id} />
                 <button type="submit" className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50">
