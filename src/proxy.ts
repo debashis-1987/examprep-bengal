@@ -1,8 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+/*
+ * Next 16 renamed the `middleware` file convention to `proxy`: the same request-time boundary, but
+ * it now runs on the Node.js runtime instead of Edge (the `runtime` option is not allowed here).
+ * Nothing else changed — NextResponse, cookies and the matcher all behave as before.
+ */
+
 const PROTECTED = ["/dashboard", "/attempts", "/bookmarks", "/admin"];
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // The image optimizer is never used by this app (question figures go through /questions/...), and
