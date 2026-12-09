@@ -20,6 +20,16 @@ const nextConfig = {
    */
   async headers() {
     return [
+      // Crawlers fetch these two first and give up on slow answers; the routes stay dynamic (a
+      // build-time prerender would bake an empty catalogue in CI), so the edge cache does the work.
+      {
+        source: "/sitemap.xml",
+        headers: [{ key: "Cache-Control", value: "public, s-maxage=600, stale-while-revalidate=86400" }],
+      },
+      {
+        source: "/robots.txt",
+        headers: [{ key: "Cache-Control", value: "public, s-maxage=600, stale-while-revalidate=86400" }],
+      },
       {
         source: "/:path*",
         headers: [
