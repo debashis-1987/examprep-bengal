@@ -33,7 +33,7 @@ export const getExamCards = unstable_cache(
           select: {
             questions: { where: { isActive: true } },
             tests: { where: { published: true, kind: "MANUAL" } },
-            notes: { where: { kind: "NOTE" } },
+            notes: { where: { kind: "NOTE", publishedAt: { not: null } } },
           },
         },
       },
@@ -95,7 +95,7 @@ export const getExamBySlug = cache(
             },
           },
           notes: {
-            where: { kind: "NOTE" },
+            where: { kind: "NOTE", publishedAt: { not: null } },
             orderBy: { updatedAt: "desc" },
             take: 60,
             select: {
@@ -124,7 +124,7 @@ const getNotesPageCached = unstable_cache(
     const [notes, total] = await Promise.all([
       prisma.note.findMany({
         // Hidden exams (WBCS, IBPS) must not leak here just because their notes exist.
-        where: { kind: "NOTE", exam: { isActive: true } },
+        where: { kind: "NOTE", publishedAt: { not: null }, exam: { isActive: true } },
         orderBy: { updatedAt: "desc" },
         skip,
         take: NOTES_PAGE_SIZE,
@@ -138,7 +138,7 @@ const getNotesPageCached = unstable_cache(
           subject: { select: { name: true } },
         },
       }),
-      prisma.note.count({ where: { kind: "NOTE", exam: { isActive: true } } }),
+      prisma.note.count({ where: { kind: "NOTE", publishedAt: { not: null }, exam: { isActive: true } } }),
     ]);
     const pageCount = Math.max(1, Math.ceil(total / NOTES_PAGE_SIZE));
     return { notes, total, page, pageCount };
@@ -158,7 +158,7 @@ export const getNoteBySlug = cache(
   unstable_cache(
     async (slug: string) => {
       return prisma.note.findFirst({
-        where: { slug, kind: "NOTE" },
+        where: { slug, kind: "NOTE", publishedAt: { not: null } },
         select: {
           id: true,
           slug: true,
