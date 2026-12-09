@@ -1,19 +1,18 @@
 import { NextResponse } from "next/server";
-import { readFile, stat } from "fs/promises";
 import path from "path";
+import { readImage } from "@/lib/storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-/**
- * Serve question images from disk.
- *
- * `next start` serves the `public/` directory it built the image with; a file written into
- * `public/questions` at runtime (an admin upload, which lives on a Docker volume) 404s. This route
- * reads the same directory on every request, so uploads appear immediately and survive a redeploy
- * with the volume mounted.
- */
-const DIR = path.join(process.cwd(), "public", "questions");
 
+/**
+ * Serve question images.
+ *
+ * `next start` only serves the `public/` directory it built the image with, so a file written into
+ * `public/questions` at runtime (an admin upload on a Docker volume) 404s. This route reads that
+ * directory on every request and falls back to object storage, which is what a read-only
+ * deployment (Vercel) needs: the bytes live in the bucket, the URL stays `/questions/<name>`.
+ */
 const TYPES: Record<string, string> = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
@@ -34,24 +33,19 @@ export async function GET(_request: Request, { params }: { params: { file: strin
   const type = TYPES[ext];
   if (!type) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const full = path.join(DIR, name);
-  try {
-    const info = await stat(full);
-    if (!info.isFile()) throw new Error("not a file");
-    const body = await readFile(full);
-    // Uint8Array: a Node Buffer is not a BodyInit under the app-router types.
-    return new NextResponse(new Uint8Array(body), {
-      headers: {
-        "Content-Type": type,
-        "Content-Length": String(info.size),
-        // Content-addressed-ish names (timestamp + random hex), so a long cache is safe.
-        "Cache-Control": "public, max-age=31536000, immutable",
-        "X-Content-Type-Options": "nosniff",
-        // An SVG is scriptable; never let it run in our origin if it is opened directly.
-        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
-      },
-    });
-  } catch {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
+  const body = await readImage(name);
+  if (!body) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  // Blob keeps the byte offset correct when the view does not cover the whole buffer.
+  return new NextResponse(new Blob([body], { type }), {
+    headers: {
+      "Content-Type": type,
+      "Content-Length": String(body.byteLength),
+      // Content-addressed-ish names (timestamp + random hex), so a long cache is safe.
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "X-Content-Type-Options": "nosniff",
+      // An SVG is scriptable; never let it run in our origin if it is opened directly.
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    },
+  });
 }
