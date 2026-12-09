@@ -4,6 +4,14 @@ const PROTECTED = ["/dashboard", "/attempts", "/bookmarks", "/admin"];
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // The image optimizer is never used by this app (question figures go through /questions/...), and
+  // several 2026 Next advisories are RCE/DoS inside that endpoint. On the VPS nginx refuses it; this
+  // covers hosts where nginx is not in front (Vercel).
+  if (pathname === "/_next/image") {
+    return new NextResponse("Not found", { status: 404 });
+  }
+
   const isProtected = PROTECTED.some(
     (p) => pathname === p || pathname.startsWith(`${p}/`)
   );
@@ -20,5 +28,11 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/attempts/:path*", "/bookmarks/:path*", "/admin/:path*"],
+  matcher: [
+    "/dashboard/:path*",
+    "/attempts/:path*",
+    "/bookmarks/:path*",
+    "/admin/:path*",
+    "/_next/image",
+  ],
 };

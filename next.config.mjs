@@ -5,6 +5,30 @@ const nextConfig = {
       bodySizeLimit: "2mb",
     },
   },
+
+  /**
+   * Security headers live here as well as in nginx.
+   *
+   * nginx adds them on the VPS, but the Vercel deployment has no nginx in front of it, so the same
+   * set is declared once for the framework to emit on every response. Deliberately no CSP: Next
+   * injects inline bootstrap scripts and a wrong policy breaks the app silently.
+   */
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), payment=()",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
