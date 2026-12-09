@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getExamBySlug } from "@/lib/queries";
 import { SYLLABUS } from "@/data/syllabus";
 import { JsonLd, examJsonLd } from "@/components/json-ld";
@@ -14,12 +14,7 @@ import { StartTestButton } from "@/components/start-test-button";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const exam = await getExamBySlug(slug);
-  if (!exam) {
-    // The redirect below is applied in the streamed payload (the root layout has a loading
-    // boundary), so the status stays 200. noindex is what actually keeps a hidden or typo'd
-    // exam out of search results.
-    return { title: "Exams", robots: { index: false, follow: false } };
-  }
+  if (!exam) return { title: "Exams", robots: { index: false, follow: false } };
   return { title: exam.shortName };
 }
 
@@ -27,10 +22,11 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ slu
   const { slug } = await params;
   const [exam, user] = await Promise.all([getExamBySlug(slug), getCurrentUser()]);
   const lang = await getLang();
-  // A hidden or unknown exam has no page. `redirect` rather than `notFound()`: the response
-  // shell has already flushed by the time data resolves, so notFound() answered 200 with an
-  // empty document (a soft 404 that search engines happily index).
-  if (!exam) redirect("/exams");
+  // A hidden or unknown exam has no page. This used to `redirect("/exams")` because a streamed
+  // response had already flushed 200 headers by the time the data resolved, so notFound() produced a
+  // soft 404. With the root loading boundary gone the page is not streamed before the lookup, and a
+  // real 404 is what a typo'd or hidden slug deserves.
+  if (!exam) notFound();
 
   const L = textLangProps(lang);
   const tone = categoryTone(exam.category);

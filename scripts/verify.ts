@@ -119,11 +119,30 @@ async function main() {
     const res = await get(r);
     check(`GET ${r} → 200`, res.status === 200, `status ${res.status}`);
   }
-  for (const e of await prisma.exam.findMany({ select: { slug: true } })) {
+  // Only live content is expected to render. Since unpublished notes and hidden exams must 404,
+  // asserting 200 for every row made the suite pass only because streamed notFound() used to leak a
+  // 200 status: the raw rows and the public surface are two different things.
+  const liveExams = await prisma.exam.findMany({ where: { isActive: true }, select: { slug: true } });
+  const hiddenExams = await prisma.exam.findMany({ where: { isActive: false }, select: { slug: true } });
+  for (const e of liveExams) {
     check(`GET /exams/${e.slug} → 200`, (await get(`/exams/${e.slug}`)).status === 200);
   }
-  for (const n of await prisma.note.findMany({ where: { kind: "NOTE" }, select: { slug: true } })) {
+  for (const e of hiddenExams) {
+    check(`GET /exams/${e.slug} → 404 (inactive)`, (await get(`/exams/${e.slug}`)).status === 404);
+  }
+  const liveNotes = await prisma.note.findMany({
+    where: { kind: "NOTE", publishedAt: { not: null } },
+    select: { slug: true },
+  });
+  const draftNotes = await prisma.note.findMany({
+    where: { kind: "NOTE", publishedAt: null },
+    select: { slug: true },
+  });
+  for (const n of liveNotes) {
     check(`GET /notes/${n.slug} → 200`, (await get(`/notes/${n.slug}`)).status === 200);
+  }
+  for (const n of draftNotes) {
+    check(`GET /notes/${n.slug} → 404 (unpublished)`, (await get(`/notes/${n.slug}`)).status === 404);
   }
 
   console.log("\n== B. 404 handling ==");

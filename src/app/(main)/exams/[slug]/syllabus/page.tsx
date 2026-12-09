@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getExamBySlug } from "@/lib/queries";
 import { getLang } from "@/lib/lang";
 import { SYLLABUS } from "@/data/syllabus";
@@ -22,9 +22,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function SyllabusPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const exam = await getExamBySlug(slug);
-  // `redirect`, not `notFound()`: the streamed shell has already sent 200 by this point, so a
-  // hidden or typo'd slug would answer 200 with an empty document (a soft 404 engines index).
-  if (!exam) redirect("/exams");
+  // A hidden or typo'd exam has no syllabus page and deserves a real 404. This used to redirect
+  // because the streamed shell had already sent 200; the root loading boundary that caused it is gone.
+  if (!exam) notFound();
   const syllabus = SYLLABUS[exam.slug];
   if (!syllabus) redirect(`/exams/${exam.slug}`);
 
