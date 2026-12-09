@@ -1,5 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // No next/image anywhere in the app, so the optimizer has nothing to serve: turning it off removes
+  // the endpoint's parsing path (several 2026 advisories are RCE/DoS inside it) and the per-image
+  // transformation quota along with it.
+  images: { unoptimized: true },
+
   experimental: {
     serverActions: {
       bodySizeLimit: "2mb",
