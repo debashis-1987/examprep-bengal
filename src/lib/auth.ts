@@ -54,7 +54,10 @@ export async function getCurrentUser() {
 
   if (!session) return null;
   if (session.expiresAt < new Date()) {
-    await prisma.session.delete({ where: { id: session.id } }).catch(() => undefined);
+    // deleteMany, not delete: two requests arriving with the same expired cookie both try to reap
+    // it, and only one of them can. `delete` turns that race into a P2025 error in the log for a
+    // situation that is completely normal.
+    await prisma.session.deleteMany({ where: { id: session.id } }).catch(() => undefined);
     return null;
   }
   return session.user;

@@ -234,7 +234,7 @@ export async function deleteQuestionAction(formData: FormData) {
       .update({ where: { id }, data: { isActive: false } })
       .catch(() => undefined);
   } else {
-    await prisma.question.delete({ where: { id } }).catch(() => undefined);
+    await prisma.question.deleteMany({ where: { id } }).catch(() => undefined);
   }
   await audit(usedInTest > 0 ? "QUESTION_SOFT_DELETE" : "QUESTION_DELETE", "Question", id);
   revalidatePath("/admin/questions");
@@ -405,7 +405,7 @@ export async function deleteNoteAction(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
   if (id) {
-    await prisma.note.delete({ where: { id } }).catch(() => undefined);
+    await prisma.note.deleteMany({ where: { id } }).catch(() => undefined);
     await audit("NOTE_DELETE", "Note", id);
   }
   revalidatePath("/admin/notes");
@@ -492,7 +492,7 @@ export async function deleteTestAction(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
   if (id) {
-    await prisma.test.delete({ where: { id } }).catch(() => undefined);
+    await prisma.test.deleteMany({ where: { id } }).catch(() => undefined);
     await audit("TEST_DELETE", "Test", id);
   }
   revalidatePath("/admin/tests");
@@ -570,7 +570,7 @@ export async function deleteDigestAction(formData: FormData) {
   if (id) {
     // Deleting the note unlinks its quiz (Question.caDigestId is ON DELETE SET NULL), it does
     // not delete the questions themselves.
-    await prisma.note.delete({ where: { id } }).catch(() => undefined);
+    await prisma.note.deleteMany({ where: { id } }).catch(() => undefined);
   }
   revalidatePath("/admin/current-affairs");
   revalidatePath("/current-affairs");

@@ -98,7 +98,7 @@ export async function toggleBookmarkAction(questionId: string) {
   });
 
   if (existing) {
-    await prisma.bookmark.delete({ where: { id: existing.id } });
+    await prisma.bookmark.deleteMany({ where: { id: existing.id } });
     revalidatePath("/bookmarks");
     return { bookmarked: false };
   }
