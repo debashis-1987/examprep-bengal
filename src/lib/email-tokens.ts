@@ -46,12 +46,33 @@ export async function issueToken(userId: string, kind: TokenKind): Promise<strin
  * Consume a token. Returns the userId, or null when the token is unknown, expired, already used,
  * or of the wrong kind. Marking it used and reading it happen in one updateMany so two concurrent
  * clicks cannot both succeed.
+ *
+ * `replayMinutes` exists because of mail scanners. Outlook/Hotmail Safe Links and corporate filters
+ * open every link in a message before the human sees it, which burns a single-use token: the person
+ * then clicks and is told their link is invalid while their address is already verified. For VERIFY
+ * only — never for RESET — a token whose `usedAt` is inside the window may be presented again, and
+ * only if the address really is verified. Reproducing the link from the inbox is no more access than
+ * the first click already granted.
  */
-export async function consumeToken(raw: string, kind: TokenKind): Promise<string | null> {
+export async function consumeToken(
+  raw: string,
+  kind: TokenKind,
+  opts: { replayMinutes?: number } = {}
+): Promise<string | null> {
   if (!raw || raw.length < 20) return null;
   const tokenHash = hashEmailToken(raw);
   const row = await prisma.emailToken.findUnique({ where: { tokenHash } });
-  if (!row || row.kind !== kind || row.usedAt || row.expiresAt < new Date()) return null;
+  if (!row || row.kind !== kind || row.expiresAt < new Date()) return null;
+
+  if (row.usedAt) {
+    if (kind !== "VERIFY" || !opts.replayMinutes) return null;
+    if (Date.now() - row.usedAt.getTime() > opts.replayMinutes * 60_000) return null;
+    const user = await prisma.user.findUnique({
+      where: { id: row.userId },
+      select: { emailVerifiedAt: true },
+    });
+    return user?.emailVerifiedAt ? row.userId : null;
+  }
 
   const claimed = await prisma.emailToken.updateMany({
     where: { id: row.id, usedAt: null },

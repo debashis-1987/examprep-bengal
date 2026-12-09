@@ -369,8 +369,8 @@ export const UI_STRINGS = {
   },
   "auth.verifyOk": { en: "Email verified. You are all set.", bn: "ইমেল যাচাই হয়েছে। সব ঠিক আছে।" },
   "auth.verifyBad": {
-    en: "This verification link is not valid any more. Sign in and ask for a new one.",
-    bn: "এই যাচাই লিংকটি আর কাজ করে না। লগ ইন করে নতুন লিংক চান।",
+    en: "This link has already been used or has expired. If you only just clicked it, your address is probably already verified — sign in. Otherwise sign in and ask for a new link.",
+    bn: "এই লিংকটি আগেই ব্যবহৃত হয়েছে বা মেয়াদ শেষ। এইমাত্র ক্লিক করে থাকলে আপনার ঠিকানাটি সম্ভবত আগেই যাচাই হয়ে গেছে — লগ ইন করুন। না হলে লগ ইন করে নতুন লিংক চান।",
   },
   "auth.verifyBanner": {
     en: "Verify your email so you can reset your password later.",

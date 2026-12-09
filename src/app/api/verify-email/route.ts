@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/verify-email?bad=1", base()));
   }
 
-  const userId = await consumeToken(token, "VERIFY").catch(() => null);
+  const userId = await consumeToken(token, "VERIFY", { replayMinutes: 60 }).catch(() => null);
   if (!userId) {
     return NextResponse.redirect(new URL("/verify-email?bad=1", base()));
   }
