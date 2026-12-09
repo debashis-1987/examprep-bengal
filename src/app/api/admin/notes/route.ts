@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
 import { revalidateTag } from "next/cache";
+import { pingIndexNow } from "@/lib/indexnow";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -223,5 +224,11 @@ export async function POST(request: Request) {
   });
 
   revalidateTag("notes", { expire: 0 });
+  // Fire-and-forget: a publish must not fail because Bing was slow, and the note is already live.
+  const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://chakrabortyenterprise.shop").replace(/\/+$/, "");
+  if (inserted + updated > 0) {
+    void pingIndexNow(prepared.map((p) => `${origin}/notes/${p.slug}`));
+  }
+
   return NextResponse.json({ inserted, updated, slugs: prepared.map((p) => p.slug) });
 }

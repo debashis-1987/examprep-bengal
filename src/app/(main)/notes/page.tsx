@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { getNotesPage } from "@/lib/queries";
 import { Badge, EmptyState, SectionHeading } from "@/components/ui";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Study Notes" };
+export const metadata = pageMetadata({ path: "/notes", title: "Study Notes", description: "Bilingual study notes for WBSSC and Railway exams - one topic, one page, English and Bengali side by side." });
 
 export default async function NotesPage({
   searchParams,

@@ -5,7 +5,9 @@ import { cn } from "@/lib/utils";
 import { textLangProps } from "@/lib/i18n";
 import { t } from "@/lib/ui-strings";
 
-export const metadata = { title: "Reset password" };
+export const metadata = {
+  // A login form has nothing to offer a search result.
+  robots: { index: false, follow: false }, title: "Reset password" };
 
 export default async function ForgotPasswordPage() {
   const lang = await getLang();

@@ -9,14 +9,12 @@ import { StartTestButton } from "@/components/start-test-button";
 import { cn } from "@/lib/utils";
 import { textLangProps } from "@/lib/i18n";
 import { t, tf } from "@/lib/ui-strings";
+import { pageMetadata } from "@/lib/seo";
 
 // Rendered per request: depends on the date, the session and live attempts.
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Today's quiz",
-  description: "A fresh 10-question daily quiz for every exam, built automatically each day.",
-};
+export const metadata = pageMetadata({ path: "/today", title: "Today's quiz", description: "A fresh 10-question daily quiz for every exam, built automatically each day." });
 
 export default async function TodayPage() {
   const user = await getCurrentUser();

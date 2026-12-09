@@ -5,16 +5,18 @@ import { cn, formatDate } from "@/lib/utils";
 import { textLangProps } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
 import { t } from "@/lib/ui-strings";
+import { withCanonical } from "@/lib/seo";
+
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
   const lang = await getLang();
-  return {
+  return withCanonical({
     title: t(lang, "meta.currentAffairs.title"),
     description: t(lang, "meta.currentAffairs.description"),
     alternates: { types: { "application/rss+xml": "/current-affairs/rss.xml" } },
-  };
+  }, "/current-affairs");
 }
 
 export default async function CurrentAffairsPage({

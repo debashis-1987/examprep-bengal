@@ -8,13 +8,23 @@ import { getLang } from "@/lib/lang";
 import { textLangProps } from "@/lib/i18n";
 import { t } from "@/lib/ui-strings";
 import { PrintButton } from "@/components/print-button";
+import { JsonLd } from "@/components/json-ld";
+import { pageMetadata, siteBase, toIso } from "@/lib/seo";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const note = await getNoteBySlug(slug);
   const lang = await getLang();
-  const title = note ? (lang === "bn" && note.titleBn ? note.titleBn : note.title) : "Note";
-  return { title };
+  if (!note) return { title: "Note", robots: { index: false, follow: false } };
+  const title = lang === "bn" && note.titleBn ? note.titleBn : note.title;
+  const summary = (lang === "bn" && note.summaryBn ? note.summaryBn : note.summary) ?? undefined;
+  return pageMetadata({
+    path: `/notes/${note.slug}`,
+    title,
+    description: summary,
+    type: "article",
+    modifiedTime: toIso(note.updatedAt),
+  });
 }
 
 export default async function NoteDetailPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -31,8 +41,37 @@ export default async function NoteDetailPage({ params }: { params: Promise<{ slu
   const summary = hasBn && note.summaryBn ? note.summaryBn : note.summary;
   const body = hasBn && note.contentBn ? note.contentBn : note.content;
 
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "LearningResource",
+      name: title,
+      description: summary,
+      url: `${siteBase()}/notes/${note.slug}`,
+      inLanguage: ["en", "bn"],
+      learningResourceType: "Study guide",
+      educationalLevel: "Competitive exam preparation",
+      about: { "@type": "Thing", name: note.subject?.name ?? note.exam.name },
+      dateModified: toIso(note.updatedAt),
+      isAccessibleForFree: true,
+      publisher: { "@type": "Organization", name: "ExamPrep Bengal", url: siteBase() },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Study notes", item: `${siteBase()}/notes` },
+        { "@type": "ListItem", position: 2, name: note.exam.shortName, item: `${siteBase()}/exams/${note.exam.slug}` },
+        { "@type": "ListItem", position: 3, name: title },
+      ],
+    },
+  ];
+
   return (
     <div className="container-page py-10">
+      {jsonLd.map((data, i) => (
+        <JsonLd key={i} data={data} />
+      ))}
       <nav className="mb-6 flex flex-wrap items-center gap-1.5 text-sm text-ink-400">
         <Link href="/notes" {...L} className={L.className + " hover:text-ink-700"}>
           {t(lang, "nav.notes")}

@@ -5,7 +5,9 @@ import { cn } from "@/lib/utils";
 import { textLangProps } from "@/lib/i18n";
 import { t } from "@/lib/ui-strings";
 
-export const metadata = { title: "New password" };
+export const metadata = {
+  // A login form has nothing to offer a search result.
+  robots: { index: false, follow: false }, title: "New password" };
 
 export default async function ResetPasswordPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { token: rawToken } = await searchParams;

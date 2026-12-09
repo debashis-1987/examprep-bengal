@@ -8,15 +8,17 @@ import { cn, formatDateTime } from "@/lib/utils";
 import { textLangProps } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
 import { t, tf, splitAt } from "@/lib/ui-strings";
+import { withCanonical } from "@/lib/seo";
+
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
   const lang = await getLang();
-  return {
+  return withCanonical({
     title: t(lang, "meta.mocks.title"),
     description: t(lang, "meta.mocks.description"),
-  };
+  }, "/mocks");
 }
 
 export default async function MocksPage() {

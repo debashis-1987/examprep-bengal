@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getExamBySlug } from "@/lib/queries";
 import { SYLLABUS } from "@/data/syllabus";
 import { JsonLd, examJsonLd } from "@/components/json-ld";
+import { pageMetadata } from "@/lib/seo";
 import { getCurrentUser } from "@/lib/auth";
 import { getLang } from "@/lib/lang";
 import { Badge } from "@/components/ui";
@@ -15,7 +16,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const exam = await getExamBySlug(slug);
   if (!exam) return { title: "Exams", robots: { index: false, follow: false } };
-  return { title: exam.shortName };
+  return pageMetadata({
+    path: `/exams/${exam.slug}`,
+    title: `${exam.shortName} — syllabus, pattern and mock tests`,
+    description: exam.description ?? undefined,
+  });
 }
 
 export default async function ExamDetailPage({ params }: { params: Promise<{ slug: string }> }) {

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { pageMetadata, toIso } from "@/lib/seo";
 import { getCaDigestBySlug } from "@/lib/engagement-queries";
 import { Badge } from "@/components/ui";
 import { Markdown } from "@/components/markdown";
@@ -52,10 +53,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   // The title follows the row that is actually rendered, not the request.
   const useBn = lang === "bn" && !!data.digest.titleBn;
   const useBnSummary = lang === "bn" && !!data.digest.summaryBn;
-  return {
+  return pageMetadata({
+    path: `/current-affairs/${slug}`,
     title: useBn ? (data.digest.titleBn as string) : data.digest.title,
     description: useBnSummary ? (data.digest.summaryBn as string) : data.digest.summary,
-  };
+    type: "article",
+    publishedTime: toIso(data.digest.publishedAt),
+  });
 }
 
 export default async function CaDigestPage({ params }: { params: Promise<{ slug: string }> }) {

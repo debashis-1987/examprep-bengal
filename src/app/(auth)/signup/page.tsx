@@ -6,7 +6,9 @@ import { cn } from "@/lib/utils";
 import { textLangProps } from "@/lib/i18n";
 import { t } from "@/lib/ui-strings";
 
-export const metadata = { title: "Create account" };
+export const metadata = {
+  // A login form has nothing to offer a search result.
+  robots: { index: false, follow: false }, title: "Create account" };
 
 export default async function SignupPage() {
   const user = await getCurrentUser();

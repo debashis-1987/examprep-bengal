@@ -5,8 +5,9 @@ import { Badge, SectionHeading } from "@/components/ui";
 import { categoryTone, cn } from "@/lib/utils";
 import { textLangProps } from "@/lib/i18n";
 import { categoryLabel, t, type UiKey } from "@/lib/ui-strings";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Exams" };
+export const metadata = pageMetadata({ path: "/exams", title: "Exams", description: "Every exam on ExamPrep Bengal: WBSSC Group C & D and RRB NTPC, Group D and ALP, with pattern, syllabus and mock tests." });
 
 // Render at request time. The catalog is data-driven and cached at the data
 // layer (tag "exams"), so we never prerender it against a build-time database —

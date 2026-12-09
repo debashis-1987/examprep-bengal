@@ -7,6 +7,9 @@ import { Badge, SectionHeading } from "@/components/ui";
 import { categoryTone, cn } from "@/lib/utils";
 import { textLangProps, type Lang } from "@/lib/i18n";
 import { categoryLabel, t, tf, type UiKey } from "@/lib/ui-strings";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({ path: "/" });
 
 // Home reads session + catalogue, so it is always rendered per request; this
 // also keeps `next build` from touching the database on a fresh clone.
