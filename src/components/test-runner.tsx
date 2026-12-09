@@ -303,7 +303,7 @@ export function TestRunner({
   const currentSave = timeUp ? "idle" : saveState[current.id] ?? "idle";
 
   return (
-    <div className="flex min-h-screen flex-col pb-20 lg:pb-0">
+    <div className="flex min-h-screen flex-col pb-24 lg:pb-0">
       <header className="sticky top-0 z-30 border-b border-ink-200 bg-white">
         <div className="container-page flex h-16 items-center justify-between gap-3">
           <div className="min-w-0">
@@ -701,7 +701,12 @@ export function TestRunner({
 
       {/* Phone action bar: at 360px the header cannot hold the timer, the toggle and submit, and the
           in-card controls are a scroll away from the question being read. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-ink-200 bg-white/95 px-3 py-2.5 backdrop-blur lg:hidden">
+      <div
+        className={
+          "fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-ink-200 bg-white/95 px-3 py-2.5 backdrop-blur lg:hidden" +
+          (showPalette ? " hidden" : "")
+        }
+      >
         <button
           type="button"
           onClick={() => goTo(index - 1)}
