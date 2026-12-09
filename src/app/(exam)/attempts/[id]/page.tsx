@@ -6,8 +6,8 @@ import { pickText } from "@/lib/i18n";
 import { t } from "@/lib/ui-strings";
 import { TestRunner } from "@/components/test-runner";
 
-export function generateMetadata() {
-  const lang = getLang();
+export async function generateMetadata() {
+  const lang = await getLang();
   return {
     title: t(lang, "meta.attempt.title"),
     description: t(lang, "meta.attempt.description"),
@@ -15,14 +15,15 @@ export function generateMetadata() {
   };
 }
 
-export default async function AttemptPage({ params }: { params: { id: string } }) {
+export default async function AttemptPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const lang = getLang();
-  const attempt = await getAttemptFull(params.id, user.id);
+  const lang = await getLang();
+  const attempt = await getAttemptFull(id, user.id);
   if (!attempt) notFound();
-  if (attempt.status === "SUBMITTED") redirect(`/attempts/${params.id}/result`);
+  if (attempt.status === "SUBMITTED") redirect(`/attempts/${id}/result`);
 
   const questions = attempt.test.questions.map((tq) => {
     const text = pickText(tq.question, lang);

@@ -11,8 +11,9 @@ import { textLangProps } from "@/lib/i18n";
 import { categoryLabel, t, tf, type UiKey } from "@/lib/ui-strings";
 import { StartTestButton } from "@/components/start-test-button";
 
-export async function generateMetadata({ params }: { params: { slug: string } }) {
-  const exam = await getExamBySlug(params.slug);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const exam = await getExamBySlug(slug);
   if (!exam) {
     // The redirect below is applied in the streamed payload (the root layout has a loading
     // boundary), so the status stays 200. noindex is what actually keeps a hidden or typo'd
@@ -22,9 +23,10 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   return { title: exam.shortName };
 }
 
-export default async function ExamDetailPage({ params }: { params: { slug: string } }) {
-  const [exam, user] = await Promise.all([getExamBySlug(params.slug), getCurrentUser()]);
-  const lang = getLang();
+export default async function ExamDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const [exam, user] = await Promise.all([getExamBySlug(slug), getCurrentUser()]);
+  const lang = await getLang();
   // A hidden or unknown exam has no page. `redirect` rather than `notFound()`: the response
   // shell has already flushed by the time data resolves, so notFound() answered 200 with an
   // empty document (a soft 404 that search engines happily index).

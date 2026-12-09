@@ -7,8 +7,8 @@ import { t } from "@/lib/ui-strings";
 
 export const metadata = { title: "Reset password" };
 
-export default function ForgotPasswordPage() {
-  const lang = getLang();
+export default async function ForgotPasswordPage() {
+  const lang = await getLang();
   const L = textLangProps(lang);
   return (
     <div className="w-full max-w-md">

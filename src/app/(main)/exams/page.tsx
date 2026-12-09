@@ -22,7 +22,7 @@ const cardStats: Array<{ key: "questions" | "tests" | "notes"; label: UiKey }> =
 
 export default async function ExamsPage() {
   const exams = await getExamCards();
-  const lang = getLang();
+  const lang = await getLang();
   const L = textLangProps(lang);
 
   return (

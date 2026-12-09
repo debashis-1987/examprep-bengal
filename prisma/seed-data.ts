@@ -1048,7 +1048,7 @@ Questions on the Railway Board, first train, and zones are frequent in NTPC GA.`
     shortName: "ALP",
     category: "RAILWAY",
     description:
-      "Railway Recruitment Board Assistant Loco Pilot, Computer Based Test 1 — mathematics, general intelligence & reasoning and general science.",
+      "Railway Recruitment Board Assistant Loco Pilot, Computer Based Test 1 — mathematics, general intelligence & reasoning, general science and general awareness.",
     accent: "sky",
     subjects: ["Mathematics", "Reasoning", "General Science"],
     topics: [
@@ -1063,10 +1063,14 @@ Questions on the Railway Board, first train, and zones are frequent in NTPC GA.`
         totalQuestions: 75,
         marksPerQuestion: 1,
         negativeMarking: 0.3333,
+        // Official RRB ALP CBT-1: Maths 20, Reasoning 25, General Science 20, General Awareness
+        // 10. The seed used to carry GenSci 30 and no GA section, which is the pattern this repo
+        // shipped until the ALP track was corrected.
         sections: [
           { name: "Maths", questions: 20 },
           { name: "Reasoning", questions: 25 },
-          { name: "GenSci", questions: 30 },
+          { name: "GenSci", questions: 20 },
+          { name: "General Awareness", questions: 10 },
         ],
       },
     ],

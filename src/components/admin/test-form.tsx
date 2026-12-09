@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useFormState } from "react-dom";
+import { useEffect, useMemo, useRef, useState, useActionState } from "react";
 import { createTestAction, type AdminState } from "@/app/actions/admin";
 
 type Stage = {
@@ -23,7 +22,7 @@ type Question = {
 const initial: AdminState = {};
 
 export function TestForm({ exams, questions }: { exams: Exam[]; questions: Question[] }) {
-  const [state, formAction] = useFormState(createTestAction, initial);
+  const [state, formAction] = useActionState(createTestAction, initial);
   const formRef = useRef<HTMLFormElement>(null);
   const [examId, setExamId] = useState(exams[0]?.id ?? "");
   const [stageId, setStageId] = useState("");

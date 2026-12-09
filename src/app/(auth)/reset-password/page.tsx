@@ -7,10 +7,11 @@ import { t } from "@/lib/ui-strings";
 
 export const metadata = { title: "New password" };
 
-export default function ResetPasswordPage({ searchParams }: { searchParams: { token?: string } }) {
-  const lang = getLang();
+export default async function ResetPasswordPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
+  const { token: rawToken } = await searchParams;
+  const lang = await getLang();
   const L = textLangProps(lang);
-  const token = typeof searchParams.token === "string" ? searchParams.token : "";
+  const token = typeof rawToken === "string" ? rawToken : "";
 
   return (
     <div className="w-full max-w-md">

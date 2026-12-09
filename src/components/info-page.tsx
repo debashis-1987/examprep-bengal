@@ -11,9 +11,9 @@ import { t } from "@/lib/ui-strings";
  * The Bengali body is used only when it exists, and the lang props follow the text that is
  * actually rendered — an English fallback must not carry the Bengali font.
  */
-export function InfoPage({ slug }: { slug: string }) {
+export async function InfoPage({ slug }: { slug: string }) {
   const page = INFO_PAGES[slug];
-  const lang = getLang();
+  const lang = await getLang();
   const bn = lang === "bn";
   const L = textLangProps(bn ? "bn" : "en");
   const cls = (base: string) => cn(L.className, base);

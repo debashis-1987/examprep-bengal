@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useFormState } from "react-dom";
+import { useEffect, useRef, useState, useActionState } from "react";
 import { createQuestionAction, type AdminState } from "@/app/actions/admin";
 import { ImageField } from "@/components/admin/image-field";
 import { cn } from "@/lib/utils";
@@ -18,7 +17,7 @@ const initial: AdminState = {};
 type LangTab = "en" | "bn";
 
 export function QuestionForm({ exams }: { exams: Exam[] }) {
-  const [state, formAction] = useFormState(createQuestionAction, initial);
+  const [state, formAction] = useActionState(createQuestionAction, initial);
   const formRef = useRef<HTMLFormElement>(null);
   const [examId, setExamId] = useState(exams[0]?.id ?? "");
   const [tab, setTab] = useState<LangTab>("en");

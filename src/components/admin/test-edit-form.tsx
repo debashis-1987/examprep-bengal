@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { updateTestAction, type AdminState } from "@/app/actions/admin";
 
 type Test = {
@@ -17,7 +17,7 @@ type Test = {
 const initial: AdminState = {};
 
 export function TestEditForm({ test }: { test: Test }) {
-  const [state, formAction] = useFormState(updateTestAction, initial);
+  const [state, formAction] = useActionState(updateTestAction, initial);
 
   return (
     <form action={formAction} className="card space-y-4 p-5 sm:p-6">

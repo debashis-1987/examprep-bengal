@@ -7,11 +7,12 @@ import { NoteEditForm } from "@/components/admin/note-edit-form";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Edit note · Admin" };
 
-export default async function EditNotePage({ params }: { params: { id: string } }) {
+export default async function EditNotePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   await requireAdminPage();
 
   const note = await prisma.note.findUnique({
-    where: { id: params.id },
+    where: { id: id },
     select: {
       id: true,
       slug: true,

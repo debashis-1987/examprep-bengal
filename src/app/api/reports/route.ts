@@ -23,28 +23,29 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /**
  * Salt for anonymous reporter keys. A hardcoded fallback makes the hash of an IPv4 address
  * reversible by brute force (2^32 candidates), which would turn "anonymous" reports into a public
- * IP log; a per-process random salt keeps them unlinkable instead. Set REPORT_SALT in .env so the
- * value survives a restart.
+ * IP log. A per-PROCESS random salt is just as wrong on a serverless platform: every instance would
+ * mint its own, so one reporter could produce unlimited "distinct" keys and self-hide a question.
+ *
+ * Order: REPORT_SALT (set it, it is in .env and in the Vercel project) → a stable value derived from
+ * a secret the deployment already has. Never a per-process random value in production.
  */
-const SALT = process.env.REPORT_SALT || randomBytes(16).toString("hex");
+const SALT =
+  process.env.REPORT_SALT?.trim() ||
+  createHash("sha256")
+    .update(`report-salt|${process.env.DATABASE_URL ?? "dev"}`)
+    .digest("hex")
+    .slice(0, 32);
 
-/** Crude flood guard: a script could otherwise insert unlimited report rows. */
+if (!process.env.REPORT_SALT?.trim() && process.env.NODE_ENV === "production") {
+  console.error(
+    "[reports] REPORT_SALT is not set — falling back to a derived value. Set REPORT_SALT so the " +
+      "reporter hashes stay stable across deployments."
+  );
+}
+
+/** Flood guard: a script could otherwise insert unlimited report rows. */
 const RATE_LIMIT = 20;
 const RATE_WINDOW_MS = 60 * 60 * 1000;
-const hits = new Map<string, { count: number; resetAt: number }>();
-
-function tooMany(key: string, now: number): boolean {
-  const entry = hits.get(key);
-  if (!entry || entry.resetAt < now) {
-    hits.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
-    return false;
-  }
-  entry.count += 1;
-  if (hits.size > 5000) {
-    for (const [k, v] of hits) if (v.resetAt < now) hits.delete(k);
-  }
-  return entry.count > RATE_LIMIT;
-}
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -80,10 +81,15 @@ export async function POST(request: Request) {
     user?.id ??
     "ip:" + createHash("sha256").update(`${ip}|${SALT}`).digest("hex").slice(0, 24);
 
-  if (tooMany(reporterKey, Date.now())) {
+  // Rate limit from the database, not from an in-process Map: on Vercel each instance would keep
+  // its own counters, so a script could multiply its allowance by hitting different instances.
+  // QuestionReport already stores the reporter key, so the check is a count over the window.
+  const hourly = await prisma.questionReport.count({
+    where: { reporterKey, createdAt: { gte: new Date(Date.now() - RATE_WINDOW_MS) } },
+  });
+  if (hourly >= RATE_LIMIT) {
     return NextResponse.json({ error: "Too many reports — try again later." }, { status: 429 });
   }
-
   const recent = await prisma.questionReport.findFirst({
     where: { questionId, reporterKey, createdAt: { gte: new Date(Date.now() - DAY_MS) } },
     select: { id: true },

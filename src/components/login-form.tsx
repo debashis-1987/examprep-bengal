@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import Link from "next/link";
 import { loginAction, type AuthState } from "@/app/actions/auth";
 import { cn } from "@/lib/utils";
@@ -10,7 +10,7 @@ import { t } from "@/lib/ui-strings";
 const initial: AuthState = {};
 
 export function LoginForm({ lang, next }: { lang: Lang; next?: string }) {
-  const [state, formAction] = useFormState(loginAction, initial);
+  const [state, formAction] = useActionState(loginAction, initial);
   const L = textLangProps(lang);
 
   return (

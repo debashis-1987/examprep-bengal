@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import Link from "next/link";
 import {
   forgotPasswordAction,
@@ -39,7 +39,7 @@ function Notice({ state, lang, L }: { state: MailState; lang: Lang; L: ReturnTyp
 }
 
 export function ForgotPasswordForm({ lang }: { lang: Lang }) {
-  const [state, action] = useFormState(forgotPasswordAction, initial);
+  const [state, action] = useActionState(forgotPasswordAction, initial);
   const L = textLangProps(lang);
   return (
     <form action={action} className="space-y-4">
@@ -63,7 +63,7 @@ export function ForgotPasswordForm({ lang }: { lang: Lang }) {
 }
 
 export function ResetPasswordForm({ lang, token }: { lang: Lang; token: string }) {
-  const [state, action] = useFormState(resetPasswordAction, initial);
+  const [state, action] = useActionState(resetPasswordAction, initial);
   const L = textLangProps(lang);
   return (
     <form action={action} className="space-y-4">
@@ -92,7 +92,7 @@ export function ResetPasswordForm({ lang, token }: { lang: Lang; token: string }
 }
 
 export function VerifyBanner({ lang }: { lang: Lang }) {
-  const [state, action] = useFormState(resendVerificationFormAction, initial);
+  const [state, action] = useActionState(resendVerificationFormAction, initial);
   const L = textLangProps(lang);
   return (
     <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">

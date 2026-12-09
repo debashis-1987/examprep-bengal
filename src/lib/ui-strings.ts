@@ -84,6 +84,7 @@ export const UI_STRINGS = {
   "stat.studyNotes": { en: "Study notes", bn: "স্টাডি নোটস" },
   "exam.questionsShort": { en: "{count} questions", bn: "{count}টি প্রশ্ন" },
   "exam.mocksShort": { en: "{count} mocks", bn: "{count}টি মক" },
+  "exam.mocksShortOne": { en: "1 mock", bn: "১টি মক" },
   "exam.notesShort": { en: "{count} notes", bn: "{count}টি নোট" },
   "home.tracksEyebrow": { en: "Exam tracks", bn: "পরীক্ষার ট্র্যাক" },
   "home.tracksTitle": { en: "Pick your examination", bn: "আপনার পরীক্ষা বেছে নিন" },

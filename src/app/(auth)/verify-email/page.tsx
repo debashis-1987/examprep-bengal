@@ -8,14 +8,15 @@ import { t } from "@/lib/ui-strings";
 export const metadata = { title: "Verify email" };
 export const dynamic = "force-dynamic";
 
-export default async function VerifyEmailPage({ searchParams }: { searchParams: { token?: string; bad?: string } }) {
-  const lang = getLang();
+export default async function VerifyEmailPage({ searchParams }: { searchParams: Promise<{ token?: string; bad?: string }> }) {
+  const { token: rawToken, bad: rawBad } = await searchParams;
+  const lang = await getLang();
   const L = textLangProps(lang);
   // Old links (and anything still pointing at this page) are handed to the route handler, which
   // consumes the token, marks the address verified and signs the candidate in.
-  const token = typeof searchParams.token === "string" ? searchParams.token : "";
+  const token = typeof rawToken === "string" ? rawToken : "";
   if (token) redirect(`/api/verify-email?token=${encodeURIComponent(token)}`);
-  const bad = searchParams.bad === "1";
+  const bad = rawBad === "1";
 
   return (
     <div className="w-full max-w-md">

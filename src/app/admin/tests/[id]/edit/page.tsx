@@ -7,11 +7,12 @@ import { TestEditForm } from "@/components/admin/test-edit-form";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Edit test · Admin" };
 
-export default async function EditTestPage({ params }: { params: { id: string } }) {
+export default async function EditTestPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   await requireAdminPage();
 
   const test = await prisma.test.findUnique({
-    where: { id: params.id },
+    where: { id: id },
     select: {
       id: true,
       title: true,

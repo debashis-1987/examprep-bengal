@@ -222,6 +222,6 @@ export async function POST(request: Request) {
     }
   });
 
-  revalidateTag("notes");
+  revalidateTag("notes", { expire: 0 });
   return NextResponse.json({ inserted, updated, slugs: prepared.map((p) => p.slug) });
 }

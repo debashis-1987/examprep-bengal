@@ -11,8 +11,8 @@ import { t, tf, splitAt } from "@/lib/ui-strings";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata() {
-  const lang = getLang();
+export async function generateMetadata() {
+  const lang = await getLang();
   return {
     title: t(lang, "meta.mocks.title"),
     description: t(lang, "meta.mocks.description"),
@@ -21,7 +21,7 @@ export function generateMetadata() {
 
 export default async function MocksPage() {
   const user = await getCurrentUser();
-  const lang = getLang();
+  const lang = await getLang();
   const L = textLangProps(lang);
   const cls = (base: string) => cn(L.className, base);
   const [closesBefore, closesAfter] = splitAt(lang, "mocks.closesIn", "time");

@@ -50,7 +50,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
@@ -59,7 +59,7 @@ export default function RootLayout({
   // matches the rendered interface (screen readers, hyphenation, spell-check).
   // Reading the cookie here makes the tree request-rendered, which this app
   // already does for every data-driven page.
-  const lang = getLang();
+  const lang = await getLang();
   return (
     <html lang={lang} className={notoSansBengali.variable}>
       <body>{children}</body>

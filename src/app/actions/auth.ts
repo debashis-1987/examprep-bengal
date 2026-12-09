@@ -10,7 +10,9 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { createSession, destroySession } from "@/lib/auth";
+import { BCRYPT_COST } from "@/lib/credentials";
 import { sendAccountExistsMail, sendVerify } from "./account";
+import { takeThrottleToken, SIGNUP_LIMIT, SIGNUP_WINDOW_MS } from "@/lib/throttle";
 import { LANG_COOKIE, isLang, type Lang } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
 import { isUiKey, t } from "@/lib/ui-strings";
@@ -39,16 +41,16 @@ function firstIssueMessage(errors: z.ZodIssue[], lang: Lang): string {
   return isUiKey(message) ? t(lang, message) : t(lang, "auth.errInvalid");
 }
 
-function clientIp() {
+async function clientIp() {
   // Trust the proxy's X-Real-IP; never the first X-Forwarded-For entry (client-controlled).
-  return clientIpFrom(headers());
+  return clientIpFrom(await headers());
 }
 
 export async function signupAction(
   _prev: AuthState,
   formData: FormData
 ): Promise<AuthState> {
-  const lang = getLang();
+  const lang = await getLang();
   const parsed = signupSchema.safeParse({
     name: formData.get("name"),
     email: formData.get("email"),
@@ -56,10 +58,17 @@ export async function signupAction(
   });
 
   if (!parsed.success) {
-    return { error: firstIssueMessage(parsed.error.errors, lang) };
+    return { error: firstIssueMessage(parsed.error.issues, lang) };
   }
 
   const { name, email, password } = parsed.data;
+
+  // Signup is anonymous and triggers a mail, so it is the easiest thing to flood (and to use for
+  // mail-bombing a stranger's inbox). Five an hour per address, counted in the database.
+  const allowed = await takeThrottleToken(`signup:${await clientIp()}`, SIGNUP_LIMIT, SIGNUP_WINDOW_MS);
+  if (!allowed) {
+    return { error: t(lang, "auth.errThrottled") };
+  }
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
@@ -75,7 +84,7 @@ export async function signupAction(
     return { success: t(lang, "auth.signupCheckInbox") };
   }
 
-  const passwordHash = await bcrypt.hash(password, 10);
+  const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
   const user = await prisma.user.create({
     data: { name, email, passwordHash },
   });
@@ -94,18 +103,18 @@ export async function loginAction(
   _prev: AuthState,
   formData: FormData
 ): Promise<AuthState> {
-  const lang = getLang();
+  const lang = await getLang();
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
   });
 
   if (!parsed.success) {
-    return { error: firstIssueMessage(parsed.error.errors, lang) };
+    return { error: firstIssueMessage(parsed.error.issues, lang) };
   }
 
   const { email, password } = parsed.data;
-  const result = await authenticate(email, password, clientIp());
+  const result = await authenticate(email, password, await clientIp());
 
   if (!result.ok) {
     return {
@@ -130,7 +139,8 @@ export async function setLangAction(formData: FormData) {
   const next = formData.get("lang");
   if (!isLang(next)) return;
 
-  cookies().set(LANG_COOKIE, next, {
+  const jar = await cookies();
+  jar.set(LANG_COOKIE, next, {
     path: "/",
     maxAge: 60 * 60 * 24 * 365,
     sameSite: "lax",

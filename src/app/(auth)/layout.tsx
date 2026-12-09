@@ -5,8 +5,8 @@ import { cn } from "@/lib/utils";
 import { textLangProps } from "@/lib/i18n";
 import { t } from "@/lib/ui-strings";
 
-export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  const lang = getLang();
+export default async function AuthLayout({ children }: { children: React.ReactNode }) {
+  const lang = await getLang();
   const L = textLangProps(lang);
   return (
     <div className="flex min-h-screen flex-col">

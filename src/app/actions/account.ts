@@ -4,6 +4,10 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { BCRYPT_COST } from "@/lib/credentials";
+import { takeThrottleToken, RESET_LIMIT, RESET_WINDOW_MS } from "@/lib/throttle";
+import { clientIp } from "@/lib/client-ip";
+import { headers } from "next/headers";
 import { getCurrentUser } from "@/lib/auth";
 import { getLang } from "@/lib/lang";
 import { isUiKey, t } from "@/lib/ui-strings";
@@ -99,7 +103,7 @@ const langHeading = {
 
 /** Signed-in user asks for the verification mail again. */
 export async function resendVerificationAction(): Promise<MailState> {
-  const lang = getLang();
+  const lang = await getLang();
   const user = await getCurrentUser();
   if (!user) return { error: t(lang, "auth.errInvalidCredentials") };
   const row = await prisma.user.findUnique({ where: { id: user.id }, select: { emailVerifiedAt: true } });
@@ -118,10 +122,19 @@ export async function resendVerificationFormAction(
 
 /** Forgot-password: always answers the same thing, whether or not the address exists. */
 export async function forgotPasswordAction(_prev: MailState, formData: FormData): Promise<MailState> {
-  const lang = getLang();
+  const lang = await getLang();
+
+  // A reset request sends a mail to an address somebody typed. Rate limited per caller so the form
+  // cannot be used to bomb an inbox, and counted in the database so serverless instances agree.
+  const allowed = await takeThrottleToken(
+    `forgot:${clientIp(await headers())}`,
+    RESET_LIMIT,
+    RESET_WINDOW_MS
+  );
+  if (!allowed) return { error: t(lang, "auth.errThrottled") };
   const parsed = emailSchema.safeParse({ email: formData.get("email") });
   if (!parsed.success) {
-    const message = parsed.error.errors[0]?.message;
+    const message = parsed.error.issues[0]?.message;
     return { error: isUiKey(message) ? t(lang, message) : t(lang, "auth.errEmail") };
   }
   const user = await prisma.user.findUnique({
@@ -148,19 +161,19 @@ export async function forgotPasswordAction(_prev: MailState, formData: FormData)
 
 /** Reset with a token: sets the password, proves the address, and ends every existing session. */
 export async function resetPasswordAction(_prev: MailState, formData: FormData): Promise<MailState> {
-  const lang = getLang();
+  const lang = await getLang();
   const parsed = resetSchema.safeParse({
     token: formData.get("token"),
     password: formData.get("password"),
   });
   if (!parsed.success) {
-    const message = parsed.error.errors[0]?.message;
+    const message = parsed.error.issues[0]?.message;
     return { error: isUiKey(message) ? t(lang, message) : t(lang, "auth.errInvalid") };
   }
   const userId = await consumeToken(parsed.data.token, "RESET");
   if (!userId) return { error: t(lang, "auth.errLinkExpired") };
 
-  const passwordHash = await bcrypt.hash(parsed.data.password, 10);
+  const passwordHash = await bcrypt.hash(parsed.data.password, BCRYPT_COST);
   await prisma.$transaction([
     prisma.user.update({
       where: { id: userId },

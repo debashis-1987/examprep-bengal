@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useFormState } from "react-dom";
+import { useEffect, useRef, useState, useActionState } from "react";
 import { createNoteAction, type AdminState } from "@/app/actions/admin";
 
 type Exam = {
@@ -13,7 +12,7 @@ type Exam = {
 const initial: AdminState = {};
 
 export function NoteForm({ exams }: { exams: Exam[] }) {
-  const [state, formAction] = useFormState(createNoteAction, initial);
+  const [state, formAction] = useActionState(createNoteAction, initial);
   const formRef = useRef<HTMLFormElement>(null);
   const [examId, setExamId] = useState(exams[0]?.id ?? "");
 

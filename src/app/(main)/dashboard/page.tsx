@@ -11,8 +11,8 @@ import { getLang } from "@/lib/lang";
 import { textLangProps } from "@/lib/i18n";
 import { t, tf } from "@/lib/ui-strings";
 
-export function generateMetadata() {
-  const lang = getLang();
+export async function generateMetadata() {
+  const lang = await getLang();
   return {
     title: t(lang, "meta.dashboard.title"),
     description: t(lang, "meta.dashboard.description"),
@@ -29,7 +29,7 @@ export default async function DashboardPage() {
   ]);
   const active = attempts.filter((a) => a.status === "IN_PROGRESS");
 
-  const lang = getLang();
+  const lang = await getLang();
   const L = textLangProps(lang);
   const cls = (base: string) => cn(L.className, base);
   // Bengali has no letter case, and wide tracking breaks conjuncts.

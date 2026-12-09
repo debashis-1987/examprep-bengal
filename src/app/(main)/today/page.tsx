@@ -20,7 +20,7 @@ export const metadata = {
 
 export default async function TodayPage() {
   const user = await getCurrentUser();
-  const lang = getLang();
+  const lang = await getLang();
   const L = textLangProps(lang);
   const [quizzes, streak] = await Promise.all([
     getTodayQuizzes(user?.id ?? null),

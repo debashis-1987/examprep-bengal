@@ -18,7 +18,9 @@ export async function createSession(userId: string) {
     data: { tokenHash: hashToken(token), userId, expiresAt },
   });
 
-  cookies().set(SESSION_COOKIE, token, {
+  // Next 16: cookies() is async.
+  const jar = await cookies();
+  jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -28,17 +30,19 @@ export async function createSession(userId: string) {
 }
 
 export async function destroySession() {
-  const token = cookies().get(SESSION_COOKIE)?.value;
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
   if (token) {
     await prisma.session
       .deleteMany({ where: { tokenHash: hashToken(token) } })
       .catch(() => undefined);
   }
-  cookies().delete(SESSION_COOKIE);
+  jar.delete(SESSION_COOKIE);
 }
 
 export async function getCurrentUser() {
-  const token = cookies().get(SESSION_COOKIE)?.value;
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
   const session = await prisma.session.findUnique({

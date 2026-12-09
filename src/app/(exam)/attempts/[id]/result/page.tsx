@@ -12,8 +12,8 @@ import { BookmarkButton } from "@/components/bookmark-button";
 import { ReportQuestionButton } from "@/components/report-question-button";
 import { PrintButton } from "@/components/print-button";
 
-export function generateMetadata() {
-  const lang = getLang();
+export async function generateMetadata() {
+  const lang = await getLang();
   return {
     title: t(lang, "meta.result.title"),
     description: t(lang, "meta.result.description"),
@@ -21,16 +21,17 @@ export function generateMetadata() {
   };
 }
 
-export default async function ResultPage({ params }: { params: { id: string } }) {
+export default async function ResultPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const lang = getLang();
+  const lang = await getLang();
   const L = textLangProps(lang);
   const cls = (base: string) => cn(L.className, base);
-  const attempt = await getAttemptFull(params.id, user.id);
+  const attempt = await getAttemptFull(id, user.id);
   if (!attempt) notFound();
-  if (attempt.status !== "SUBMITTED") redirect(`/attempts/${params.id}`);
+  if (attempt.status !== "SUBMITTED") redirect(`/attempts/${id}`);
 
   const answerMap = new Map(attempt.answers.map((a) => [a.questionId, a]));
   const questionIds = attempt.test.questions.map((tq) => tq.question.id);

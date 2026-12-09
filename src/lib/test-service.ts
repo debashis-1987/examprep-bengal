@@ -1,6 +1,6 @@
 import { prisma } from "./prisma";
 import { scoreAttempt, type SubmittedAnswer } from "./scoring";
-import { checkSaveAnswer, finaliseAttempt, type SaveRejection } from "./attempt-rules";
+import { checkSaveAnswer, type SaveRejection } from "./attempt-rules";
 import { touchStreak } from "./engagement";
 
 export type SaveAnswerInput = {
@@ -100,13 +100,24 @@ export async function submitAttempt(attemptId: string, userId: string): Promise<
   ok: true;
   transitioned: boolean;
 }> {
-  // Read the answers inside the same transaction that finalises the attempt. Reading them first
-  // (as this used to) left a window where a save committed just before the finalise and was then
-  // never counted: the candidate saw their answer on screen and it was not in the score.
   let updated = 0;
   let testId = "";
 
   await prisma.$transaction(async (tx) => {
+    // Claim the transition FIRST. The UPDATE takes a row lock and is conditional on the status, so
+    // exactly one concurrent writer can win; everyone else sees count 0 and does nothing (that is
+    // the idempotency). Under READ COMMITTED a plain SELECT would not lock, and a saveAnswer
+    // transaction could commit in the gap between reading the answers and finalising the attempt —
+    // the candidate's answer would be visible on screen and absent from the score.
+    const claim = await tx.testAttempt.updateMany({
+      where: { id: attemptId, userId, status: "IN_PROGRESS" },
+      data: { status: "SUBMITTED", submittedAt: new Date() },
+    });
+    if (claim.count === 0) return;
+
+    // Everything below runs with the row already locked, so the answers read here are final for
+    // grading purposes: a saveAnswer that started before us has committed (we waited on its lock),
+    // and one that starts after us finds status = SUBMITTED and is rejected.
     const attempt = await tx.testAttempt.findUnique({
       where: { id: attemptId },
       include: {
@@ -119,7 +130,7 @@ export async function submitAttempt(attemptId: string, userId: string): Promise<
       },
     });
 
-    if (!attempt || attempt.userId !== userId || attempt.status === "SUBMITTED") return;
+    if (!attempt) return;
     testId = attempt.testId;
 
     const questions = attempt.test.questions.map((tq) => ({
@@ -139,7 +150,18 @@ export async function submitAttempt(attemptId: string, userId: string): Promise<
       attempt.ruleNegativeMarking ?? attempt.test.negativeMarking
     );
 
-    updated = await finaliseAttempt(tx, attemptId, userId, result);
+    // The status transition is already done; this only writes the score onto the claimed row.
+    await tx.testAttempt.update({
+      where: { id: attemptId },
+      data: {
+        score: result.score,
+        maxScore: result.maxScore,
+        correct: result.correct,
+        wrong: result.wrong,
+        unattempted: result.unattempted,
+      },
+    });
+    updated = 1;
   });
 
   // Streaks count only for the daily quiz and the weekly mock, once per UTC

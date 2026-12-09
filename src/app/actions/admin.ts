@@ -107,7 +107,7 @@ export async function createQuestionAction(
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.errors[0]?.message ?? "Please check all fields." };
+    return { error: parsed.error.issues[0]?.message ?? "Please check all fields." };
   }
 
   const bn = parseBengali(formData);
@@ -136,7 +136,7 @@ export async function createQuestionAction(
 
   await audit("QUESTION_CREATE", "Question", created.id, data.en.stem.slice(0, 120));
   revalidatePath("/admin/questions");
-  revalidateTag("exams");
+  revalidateTag("exams", { expire: 0 });
   return { success: "Question added." };
 }
 
@@ -170,7 +170,7 @@ export async function updateQuestionAction(
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.errors[0]?.message ?? "Please check all fields." };
+    return { error: parsed.error.issues[0]?.message ?? "Please check all fields." };
   }
 
   const bn = parseBengali(formData);
@@ -213,7 +213,7 @@ export async function updateQuestionAction(
   await audit("QUESTION_UPDATE", "Question", id, data.en.stem.slice(0, 120));
   revalidatePath("/admin/questions");
   revalidatePath(`/admin/questions/${id}/edit`);
-  revalidateTag("exams");
+  revalidateTag("exams", { expire: 0 });
   return { success: "Question updated." };
 }
 
@@ -238,7 +238,7 @@ export async function deleteQuestionAction(formData: FormData) {
   }
   await audit(usedInTest > 0 ? "QUESTION_SOFT_DELETE" : "QUESTION_DELETE", "Question", id);
   revalidatePath("/admin/questions");
-  revalidateTag("exams");
+  revalidateTag("exams", { expire: 0 });
 }
 
 export async function restoreQuestionAction(formData: FormData) {
@@ -251,7 +251,7 @@ export async function restoreQuestionAction(formData: FormData) {
     await audit("QUESTION_RESTORE", "Question", id);
   }
   revalidatePath("/admin/questions");
-  revalidateTag("exams");
+  revalidateTag("exams", { expire: 0 });
 }
 
 const noteSchema = z.object({
@@ -279,7 +279,7 @@ export async function createNoteAction(
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.errors[0]?.message ?? "Please check all fields." };
+    return { error: parsed.error.issues[0]?.message ?? "Please check all fields." };
   }
 
   const data = parsed.data;
@@ -307,8 +307,8 @@ export async function createNoteAction(
 
   revalidatePath("/admin/notes");
   revalidatePath("/notes");
-  revalidateTag("notes");
-  revalidateTag("exams");
+  revalidateTag("notes", { expire: 0 });
+  revalidateTag("exams", { expire: 0 });
   return { success: "Note published." };
 }
 
@@ -335,7 +335,7 @@ export async function updateNoteAction(_prev: AdminState, formData: FormData): P
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.errors[0]?.message ?? "Please check all fields." };
+    return { error: parsed.error.issues[0]?.message ?? "Please check all fields." };
   }
 
   const { id, published, ...data } = parsed.data;
@@ -354,8 +354,8 @@ export async function updateNoteAction(_prev: AdminState, formData: FormData): P
 
   revalidatePath("/admin/notes");
   revalidatePath("/notes");
-  revalidateTag("notes");
-  revalidateTag("exams");
+  revalidateTag("notes", { expire: 0 });
+  revalidateTag("exams", { expire: 0 });
   return { success: "Note updated." };
 }
 
@@ -385,7 +385,7 @@ export async function updateTestAction(_prev: AdminState, formData: FormData): P
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.errors[0]?.message ?? "Please check all fields." };
+    return { error: parsed.error.issues[0]?.message ?? "Please check all fields." };
   }
 
   const { id, ...data } = parsed.data;
@@ -397,7 +397,7 @@ export async function updateTestAction(_prev: AdminState, formData: FormData): P
 
   revalidatePath("/admin/tests");
   revalidatePath("/mocks");
-  revalidateTag("exams");
+  revalidateTag("exams", { expire: 0 });
   return { success: "Test updated." };
 }
 
@@ -410,8 +410,8 @@ export async function deleteNoteAction(formData: FormData) {
   }
   revalidatePath("/admin/notes");
   revalidatePath("/notes");
-  revalidateTag("notes");
-  revalidateTag("exams");
+  revalidateTag("notes", { expire: 0 });
+  revalidateTag("exams", { expire: 0 });
 }
 
 const testSchema = z.object({
@@ -439,7 +439,7 @@ export async function createTestAction(
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.errors[0]?.message ?? "Please check all fields." };
+    return { error: parsed.error.issues[0]?.message ?? "Please check all fields." };
   }
 
   const data = parsed.data;
@@ -484,7 +484,7 @@ export async function createTestAction(
   });
 
   revalidatePath("/admin/tests");
-  revalidateTag("exams");
+  revalidateTag("exams", { expire: 0 });
   return { success: `Test created with ${questionIds.length} questions.` };
 }
 
@@ -496,7 +496,7 @@ export async function deleteTestAction(formData: FormData) {
     await audit("TEST_DELETE", "Test", id);
   }
   revalidatePath("/admin/tests");
-  revalidateTag("exams");
+  revalidateTag("exams", { expire: 0 });
 }
 
 export async function toggleTestPublishAction(formData: FormData) {
@@ -508,7 +508,7 @@ export async function toggleTestPublishAction(formData: FormData) {
     await audit(test.published ? "TEST_UNPUBLISH" : "TEST_PUBLISH", "Test", id, test.title);
   }
   revalidatePath("/admin/tests");
-  revalidateTag("exams");
+  revalidateTag("exams", { expire: 0 });
   redirect("/admin/tests");
 }
 
@@ -526,7 +526,7 @@ export async function hideReportedQuestionAction(formData: FormData) {
   }
   await audit("QUESTION_HIDE_FROM_REPORTS", "Question", questionId);
   revalidatePath("/admin/reports");
-  revalidateTag("exams");
+  revalidateTag("exams", { expire: 0 });
   redirect("/admin/reports");
 }
 
@@ -560,7 +560,7 @@ export async function setDigestPublishedAction(formData: FormData) {
   await audit(publish ? "DIGEST_PUBLISH" : "DIGEST_UNPUBLISH", "Note", id);
   revalidatePath("/admin/current-affairs");
   revalidatePath("/current-affairs");
-  revalidateTag("notes");
+  revalidateTag("notes", { expire: 0 });
   redirect("/admin/current-affairs");
 }
 
@@ -574,6 +574,6 @@ export async function deleteDigestAction(formData: FormData) {
   }
   revalidatePath("/admin/current-affairs");
   revalidatePath("/current-affairs");
-  revalidateTag("notes");
+  revalidateTag("notes", { expire: 0 });
   redirect("/admin/current-affairs");
 }

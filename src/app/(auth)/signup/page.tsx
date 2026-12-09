@@ -12,7 +12,7 @@ export default async function SignupPage() {
   const user = await getCurrentUser();
   if (user) redirect("/dashboard");
 
-  const lang = getLang();
+  const lang = await getLang();
   const L = textLangProps(lang);
 
   return (

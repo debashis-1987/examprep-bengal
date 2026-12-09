@@ -3,8 +3,8 @@ import { INFO_PAGES } from "@/data/info-pages";
 import { JsonLd, faqJsonLd } from "@/components/json-ld";
 import { getLang } from "@/lib/lang";
 
-export function generateMetadata() {
-  const lang = getLang();
+export async function generateMetadata() {
+  const lang = await getLang();
   const page = INFO_PAGES.faq;
   return {
     title: lang === "bn" ? page.titleBn : page.title,
@@ -12,8 +12,8 @@ export function generateMetadata() {
   };
 }
 
-export default function Page() {
-  const lang = getLang();
+export default async function Page() {
+  const lang = await getLang();
   const page = INFO_PAGES.faq;
   // The rendered FAQ headings are the questions; each section's first paragraph is the answer.
   const items = page.sections.map((s) => ({

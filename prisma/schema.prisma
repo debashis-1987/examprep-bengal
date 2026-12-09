@@ -402,3 +402,14 @@ model AuditLog {
   @@index([entity, entityId, createdAt])
   @@index([createdAt])
 }
+
+/// Generic action throttle (signup, password reset requests). One row per attempt; the check is a
+/// count over a window, so it works the same on one server or on twenty serverless instances —
+/// unlike an in-process Map.
+model ActionThrottle {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+}

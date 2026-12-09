@@ -20,6 +20,9 @@ import { ensureDailyQuiz, ensureWeeklyMock } from "../src/lib/engagement";
 import { parseSections, resolveSectionSubject, appDayStart, isoWeekInfo } from "../src/lib/engagement-pure";
 import { loginDestination } from "../src/lib/auth-redirect";
 import { actionMail } from "../src/lib/mail";
+import { takeThrottleToken } from "../src/lib/throttle";
+import { GET as healthGET } from "../src/app/api/health/route";
+import { prisma as appPrisma } from "../src/lib/prisma";
 
 const BASE = process.env.VERIFY_BASE_URL ?? "http://localhost:3000";
 const prisma = new PrismaClient();
@@ -895,6 +898,46 @@ async function main() {
       await prisma.testAttempt.deleteMany({ where: { id: { in: [a1.id, a2.id] } } });
       await prisma.userStreak.deleteMany({ where: { userId: student.user.id } });
     }
+  }
+
+  console.log("\n== V. Action throttle is database-backed ==");
+  {
+    const key = `verify:${randomBytes(6).toString("hex")}`;
+    const results = [];
+    for (let i = 0; i < 4; i += 1) results.push(await takeThrottleToken(key, 3, 60_000));
+    check("first three attempts allowed", results.slice(0, 3).every(Boolean), JSON.stringify(results));
+    check("fourth attempt refused", results[3] === false, JSON.stringify(results));
+    const rows = await prisma.actionThrottle.count({ where: { key } });
+    check("refused attempt is not recorded", rows === 3, `${rows} rows`);
+    await prisma.actionThrottle.deleteMany({ where: { key } });
+  }
+
+  console.log("\n== W. /api/health never leaks the driver error ==");
+  {
+    type Rawable = { $queryRaw: unknown };
+    // The route reads the app's singleton, not the private client this script created.
+    const client = appPrisma as unknown as Rawable;
+    const original = client.$queryRaw;
+    client.$queryRaw = () => {
+      throw new Error("connect ECONNREFUSED 10.0.0.5:5432 user=examprep password=hunter2");
+    };
+    try {
+      const res = await healthGET();
+      const text = await res.text();
+      const body = JSON.parse(text) as { status?: string; db?: string; error?: string };
+      check("degraded response is 503", res.status === 503, `${res.status}`);
+      check("error is the generic string", body.error === "database unavailable", text.slice(0, 120));
+      check(
+        "no host, port, user or password in the body",
+        !/ECONNREFUSED|10\.0\.0\.5|5432|examprep|hunter2/.test(text),
+        text.slice(0, 160)
+      );
+    } finally {
+      client.$queryRaw = original;
+    }
+
+    const ok = await healthGET();
+    check("healthy response carries no error field", ok.status === 200 && !("error" in (await ok.json())), `${ok.status}`);
   }
 
   console.log(`\n===== ${pass} passed, ${fail} failed =====`);

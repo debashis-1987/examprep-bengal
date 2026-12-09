@@ -1,7 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { useFormState } from "react-dom";
+import { useRef, useState, useActionState } from "react";
 import { updateQuestionAction, type AdminState } from "@/app/actions/admin";
 import { ImageField } from "@/components/admin/image-field";
 import { cn } from "@/lib/utils";
@@ -44,7 +43,7 @@ export function QuestionEditForm({
   exams: Exam[];
   question: QuestionData;
 }) {
-  const [state, formAction] = useFormState(updateQuestionAction, initial);
+  const [state, formAction] = useActionState(updateQuestionAction, initial);
   const [examId, setExamId] = useState(question.examId);
   const [tab, setTab] = useState<LangTab>("en");
   const formRef = useRef<HTMLFormElement>(null);

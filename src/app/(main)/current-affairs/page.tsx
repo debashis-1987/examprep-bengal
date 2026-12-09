@@ -8,8 +8,8 @@ import { t } from "@/lib/ui-strings";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata() {
-  const lang = getLang();
+export async function generateMetadata() {
+  const lang = await getLang();
   return {
     title: t(lang, "meta.currentAffairs.title"),
     description: t(lang, "meta.currentAffairs.description"),
@@ -23,7 +23,7 @@ export default async function CurrentAffairsPage({
   searchParams: { month?: string };
 }) {
   const month = searchParams.month;
-  const lang = getLang();
+  const lang = await getLang();
   const L = textLangProps(lang);
   const cls = (base: string) => cn(L.className, base);
   const [months, digests] = await Promise.all([getCaMonths(), getCaDigests(month)]);

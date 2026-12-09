@@ -25,7 +25,7 @@ type AuthResult =
 function authorise(request: Request): AuthResult {
   const configured = process.env.IMPORT_TOKEN;
   if (!configured) {
-    return { ok: false, status: 500, error: "IMPORT_TOKEN is not configured on the server" };
+    return { ok: false, status: 503, error: "IMPORT_TOKEN is not configured on the server" };
   }
 
   const header = (request.headers.get("authorization") ?? "").trim();
@@ -59,8 +59,8 @@ export async function POST(request: Request) {
   // Ops hook: content changed by SQL (an exam hidden, a note fixed) needs the data cache
   // dropped, and there is no admin UI for that. Same bearer token as the import.
   if ((body as { revalidate?: unknown } | null)?.revalidate === true) {
-    revalidateTag("exams");
-    revalidateTag("notes");
+    revalidateTag("exams", { expire: 0 });
+    revalidateTag("notes", { expire: 0 });
     return NextResponse.json({ revalidated: ["exams", "notes"] });
   }
 
@@ -434,7 +434,7 @@ export async function POST(request: Request) {
     },
   });
 
-  if (toInsert.length > 0 || digest) revalidateTag("exams");
+  if (toInsert.length > 0 || digest) revalidateTag("exams", { expire: 0 });
 
   return NextResponse.json({
     inserted: toInsert.length,

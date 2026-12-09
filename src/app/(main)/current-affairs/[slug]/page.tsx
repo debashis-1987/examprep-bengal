@@ -42,12 +42,13 @@ function parseHeadlines(json: string): Headline[] {
   }
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }) {
-  const data = await getCaDigestBySlug(params.slug);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const data = await getCaDigestBySlug(slug);
   if (!data) {
     return { title: "Current affairs", robots: { index: false, follow: false } };
   }
-  const lang = getLang();
+  const lang = await getLang();
   // The title follows the row that is actually rendered, not the request.
   const useBn = lang === "bn" && !!data.digest.titleBn;
   const useBnSummary = lang === "bn" && !!data.digest.summaryBn;
@@ -57,13 +58,14 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function CaDigestPage({ params }: { params: { slug: string } }) {
-  const data = await getCaDigestBySlug(params.slug);
+export default async function CaDigestPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const data = await getCaDigestBySlug(slug);
   if (!data) notFound();
 
   const { digest, questions } = data;
   const headlines = parseHeadlines(digest.headlinesJson);
-  const lang = getLang();
+  const lang = await getLang();
   const L = textLangProps(lang);
   const cls = (base: string) => cn(L.className, base);
   // The label follows the row that was actually used, never the request: English stays

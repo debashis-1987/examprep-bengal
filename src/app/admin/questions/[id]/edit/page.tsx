@@ -7,7 +7,8 @@ import { pickText } from "@/lib/i18n";
 
 export const metadata = { title: "Admin · Edit question" };
 
-export default async function EditQuestionPage({ params }: { params: { id: string } }) {
+export default async function EditQuestionPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   await requireAdminPage();
 
   const [exams, question] = await Promise.all([
@@ -22,7 +23,7 @@ export default async function EditQuestionPage({ params }: { params: { id: strin
       },
     }),
     prisma.question.findUnique({
-      where: { id: params.id },
+      where: { id: id },
       include: {
         texts: true,
       },

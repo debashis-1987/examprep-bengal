@@ -6,6 +6,13 @@ import { prisma } from "./prisma";
  * email does not exist or the password is wrong, so responses do not leak
  * account existence.
  */
+/**
+ * bcrypt cost for NEW hashes. 12 (~250 ms on this class of hardware) instead of 10. compare() reads
+ * the cost from the stored hash, so existing cost-10 users keep working and are upgraded only when
+ * they next set a password.
+ */
+export const BCRYPT_COST = 12;
+
 export const INVALID_CREDENTIALS = "Invalid email or password.";
 export const THROTTLED_MESSAGE = "Too many failed attempts. Please try again in 15 minutes.";
 

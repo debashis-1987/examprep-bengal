@@ -12,7 +12,7 @@ export default async function BookmarksPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const lang = getLang();
+  const lang = await getLang();
   const bookmarks = await getBookmarks(user.id);
 
   return (

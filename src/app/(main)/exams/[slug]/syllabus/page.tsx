@@ -7,10 +7,11 @@ import { cn } from "@/lib/utils";
 import { textLangProps } from "@/lib/i18n";
 import { t, tf } from "@/lib/ui-strings";
 
-export async function generateMetadata({ params }: { params: { slug: string } }) {
-  const exam = await getExamBySlug(params.slug);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const exam = await getExamBySlug(slug);
   if (!exam) return { title: "Exams", robots: { index: false, follow: false } };
-  const lang = getLang();
+  const lang = await getLang();
   return {
     title: tf(lang, "syllabus.metaTitle", { exam: exam.shortName }),
     description: tf(lang, "syllabus.metaDescription", { exam: exam.name }),
@@ -18,15 +19,16 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 }
 
 /** Numbers on this page come from the notification only; a null is rendered as "not notified". */
-export default async function SyllabusPage({ params }: { params: { slug: string } }) {
-  const exam = await getExamBySlug(params.slug);
+export default async function SyllabusPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const exam = await getExamBySlug(slug);
   // `redirect`, not `notFound()`: the streamed shell has already sent 200 by this point, so a
   // hidden or typo'd slug would answer 200 with an empty document (a soft 404 engines index).
   if (!exam) redirect("/exams");
   const syllabus = SYLLABUS[exam.slug];
   if (!syllabus) redirect(`/exams/${exam.slug}`);
 
-  const lang = getLang();
+  const lang = await getLang();
   const L = textLangProps(lang);
   const cls = (base: string) => cn(L.className, base);
 

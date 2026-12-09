@@ -2,8 +2,8 @@ import { InfoPage } from "@/components/info-page";
 import { INFO_PAGES } from "@/data/info-pages";
 import { getLang } from "@/lib/lang";
 
-export function generateMetadata() {
-  const lang = getLang();
+export async function generateMetadata() {
+  const lang = await getLang();
   const page = INFO_PAGES.privacy;
   return {
     title: lang === "bn" ? page.titleBn : page.title,

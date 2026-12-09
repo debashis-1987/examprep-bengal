@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { updateNoteAction, type AdminState } from "@/app/actions/admin";
 
 type Note = {
@@ -16,7 +16,7 @@ type Note = {
 const initial: AdminState = {};
 
 export function NoteEditForm({ note }: { note: Note }) {
-  const [state, formAction] = useFormState(updateNoteAction, initial);
+  const [state, formAction] = useActionState(updateNoteAction, initial);
 
   return (
     <form action={formAction} className="card space-y-4 p-5 sm:p-6">

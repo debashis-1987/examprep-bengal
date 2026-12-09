@@ -12,10 +12,10 @@ function escapeXml(value: string) {
     .replace(/'/g, "&apos;");
 }
 
-function siteOrigin() {
+async function siteOrigin() {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "");
   if (configured) return configured;
-  const h = headers();
+  const h = await headers();
   const host = h.get("host") ?? "localhost:3000";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   return `${proto}://${host}`;
@@ -23,7 +23,7 @@ function siteOrigin() {
 
 /** RSS 2.0 feed of current-affairs digests at /current-affairs/rss.xml. */
 export async function GET() {
-  const origin = siteOrigin();
+  const origin = await siteOrigin();
   const rows = await getCaFeedRows();
 
   const items = rows

@@ -9,18 +9,20 @@ import { textLangProps } from "@/lib/i18n";
 import { t } from "@/lib/ui-strings";
 import { PrintButton } from "@/components/print-button";
 
-export async function generateMetadata({ params }: { params: { slug: string } }) {
-  const note = await getNoteBySlug(params.slug);
-  const lang = getLang();
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const note = await getNoteBySlug(slug);
+  const lang = await getLang();
   const title = note ? (lang === "bn" && note.titleBn ? note.titleBn : note.title) : "Note";
   return { title };
 }
 
-export default async function NoteDetailPage({ params }: { params: { slug: string } }) {
-  const note = await getNoteBySlug(params.slug);
+export default async function NoteDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const note = await getNoteBySlug(slug);
   if (!note) notFound();
 
-  const lang = getLang();
+  const lang = await getLang();
   const L = textLangProps(lang);
   // Bengali body only when a real Bengali body exists - falling back to English text must not
   // carry the Bengali font or the bn lang attribute (screen readers and typography both break).

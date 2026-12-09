@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [exams, user] = await Promise.all([getExamCards(), getCurrentUser()]);
-  const lang = getLang();
+  const lang = await getLang();
   const L = textLangProps(lang);
   const totalQuestions = exams.reduce((s, e) => s + e._count.questions, 0);
   const totalTests = exams.reduce((s, e) => s + e._count.tests, 0);
@@ -209,7 +209,7 @@ export default async function HomePage() {
               >
                 <span>{tf(lang, "exam.questionsShort", { count: exam._count.questions })}</span>
                 <span className="h-1 w-1 rounded-full bg-ink-300" />
-                <span>{tf(lang, "exam.mocksShort", { count: exam._count.tests })}</span>
+                <span>{tf(lang, exam._count.tests === 1 ? "exam.mocksShortOne" : "exam.mocksShort", { count: exam._count.tests })}</span>
                 <span className="h-1 w-1 rounded-full bg-ink-300" />
                 <span>{tf(lang, "exam.notesShort", { count: exam._count.notes })}</span>
               </div>
