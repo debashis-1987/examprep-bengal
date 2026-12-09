@@ -153,6 +153,14 @@ src/
 - CI (`.github/workflows/ci.yml`) — install → `prisma generate` → `migrate deploy`
   → seed → build → start → `scripts/verify.ts`, plus an empty-database build guard.
 
+### Two deployments
+
+The same repository runs on a VPS (`chakrabortyenterprise.shop`, Docker + nginx) and on Vercel
+(`examprep.in.net`) against one shared Postgres. Vercel setup, environment variables, the domain
+and the differences (read-only filesystem, no long-running jobs) are in
+[docs/vercel-deploy.md](./docs/vercel-deploy.md).
+
+
 ## Documentation
 
 - [Architecture](./docs/architecture.md) — request flow, route groups, server/client boundary
