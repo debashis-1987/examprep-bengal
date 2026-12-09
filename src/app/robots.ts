@@ -1,5 +1,9 @@
 import type { MetadataRoute } from "next";
 
+// Request-time, not build-time: robots.txt is a static route otherwise, and a Docker build has no
+// SITE_NOINDEX in its environment, so the legacy host kept serving the crawlable file.
+export const dynamic = "force-dynamic";
+
 // Falling back to localhost here put "Host: localhost:3000" in the VPS build's robots.txt, which is
 // what the public site served. The default is the deployment that actually runs without the env var.
 const BASE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://chakrabortyenterprise.shop").replace(/\/+$/, "");
