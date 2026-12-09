@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
+import { putImage, objectStorage } from "@/lib/storage";
 import { getCurrentUser } from "@/lib/auth";
 
 export const runtime = "nodejs";
@@ -88,24 +87,22 @@ export async function POST(request: Request) {
   }
   const ext = EXTENSIONS[sniffed]!;
 
-  // Serverless deployments (Vercel) have a read-only bundle: a write would either fail or vanish
-  // with the instance. Refuse explicitly instead of storing a URL that 404s tomorrow.
-  if (process.env.VERCEL || process.env.UPLOADS_DISABLED === "1") {
+  // A read-only deployment (Vercel) has no writable disk: without object storage configured the
+  // upload would either fail or vanish with the instance, so refuse instead of storing a dead URL.
+  if ((process.env.VERCEL || process.env.UPLOADS_DISABLED === "1") && !objectStorage()) {
     return NextResponse.json(
       {
         error:
           "Image uploads need a writable disk or object storage. This deployment is read-only; " +
-          "add the image to public/questions in the repo, or set BLOB_READ_WRITE_TOKEN.",
+          "set S3_ENDPOINT / S3_BUCKET / S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY, or commit the " +
+          "image to public/questions.",
       },
       { status: 501 }
     );
   }
 
-  const dir = path.join(process.cwd(), "public", "questions");
-  await mkdir(dir, { recursive: true });
-
   const name = `${Date.now()}-${randomBytes(6).toString("hex")}.${ext}`;
-  await writeFile(path.join(dir, name), bytes);
+  await putImage(name, bytes, sniffed);
 
   return NextResponse.json({ url: `/questions/${name}` });
 }

@@ -24,6 +24,7 @@
     "seed": "node scripts/prisma.mjs generate && tsx prisma/seed.ts && tsx scripts/migrate-texts.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1187.0",
     "@prisma/client": "5.19.1",
     "bcryptjs": "2.4.3",
     "next": "14.2.35",
