@@ -174,3 +174,9 @@ and the differences (read-only filesystem, no long-running jobs) are in
 ## Notes
 
 This is an independent practice platform, not affiliated with WBSSC or the Railway Recruitment Boards. Seed questions are illustrative and meant to demonstrate the platform, not to reproduce real papers.
+
+## Deploys
+
+Push to `master` and production updates itself: a watcher on the Hermes box (159.173.144.40)
+checks every 5 minutes, waits for CI to go green, then runs `vercel deploy --prod` from
+`/srv/examprep-bengal`. Manual deploy: `/usr/local/bin/examprep-autodeploy.sh`.
