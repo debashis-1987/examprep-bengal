@@ -20,9 +20,9 @@ export function formatDate(date: Date | string, lang: "en" | "bn" = "en") {
   });
 }
 
-export function formatDateTime(date: Date | string) {
+export function formatDateTime(date: Date | string, lang: "en" | "bn" = "en") {
   const d = typeof date === "string" ? new Date(date) : date;
-  return d.toLocaleString("en-IN", {
+  return d.toLocaleString(lang === "bn" ? "bn-IN" : "en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",

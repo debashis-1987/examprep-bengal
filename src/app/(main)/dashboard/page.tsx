@@ -8,8 +8,13 @@ import { Badge, EmptyState, ProgressBar, Stat } from "@/components/ui";
 import { formatDateTime, percent } from "@/lib/utils";
 import { VerifyBanner } from "@/components/account-forms";
 import { getLang } from "@/lib/lang";
+import { textLangProps } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { t, tf } from "@/lib/ui-strings";
 
-export const metadata = { title: "Dashboard" };
+export async function generateMetadata() {
+  return { title: t(getLang(), "nav.dashboard") };
+}
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
@@ -22,6 +27,8 @@ export default async function DashboardPage() {
   const active = attempts.filter((a) => a.status === "IN_PROGRESS");
 
   const lang = getLang();
+  const L = textLangProps(lang);
+  const longestDays = streak?.longestDays ?? 0;
 
   return (
     <div className="container-page py-10">
@@ -32,51 +39,78 @@ export default async function DashboardPage() {
       )}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-ink-400">Welcome back</p>
-          <h1 className="mt-0.5 text-3xl font-extrabold tracking-tight text-ink-900">
-            {user.name.split(" ")[0]}’s dashboard
+          <p {...L} className={cn(L.className, "text-sm font-medium text-ink-400")}>
+            {t(lang, "dash.welcome")}
+          </p>
+          <h1 {...L} className={cn(L.className, "mt-0.5 text-3xl font-extrabold tracking-tight text-ink-900")}>
+            {tf(lang, "dash.title", { name: user.name.split(" ")[0] })}
           </h1>
         </div>
-        <Link href="/exams" className="btn-primary">
-          Take a mock test
+        <Link href="/exams" {...L} className={cn(L.className, "btn-primary")}>
+          {t(lang, "home.ctaTakeMock")}
         </Link>
       </div>
 
       <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Tests taken" value={stats.totalTests} hint="Submitted attempts" />
-        <Stat label="Average score" value={`${stats.avgScore}%`} hint="Across all mocks" />
-        <Stat label="Best score" value={`${stats.bestScore}%`} hint="Personal best" />
         <Stat
-          label="Streak"
-          value={`${streak?.currentDays ?? 0}d`}
-          hint={`Longest ${streak?.longestDays ?? 0} day${(streak?.longestDays ?? 0) === 1 ? "" : "s"}`}
+          lang={lang}
+          label={t(lang, "dash.statTests")}
+          value={stats.totalTests}
+          hint={t(lang, "dash.statTestsHint")}
+        />
+        <Stat
+          lang={lang}
+          label={t(lang, "dash.statAvg")}
+          value={`${stats.avgScore}%`}
+          hint={t(lang, "dash.statAvgHint")}
+        />
+        <Stat
+          lang={lang}
+          label={t(lang, "dash.statBest")}
+          value={`${stats.bestScore}%`}
+          hint={t(lang, "dash.statBestHint")}
+        />
+        <Stat
+          lang={lang}
+          label={t(lang, "dash.statStreak")}
+          value={tf(lang, "dash.streakValue", { count: streak?.currentDays ?? 0 })}
+          hint={tf(lang, longestDays === 1 ? "dash.statLongestOne" : "dash.statLongest", {
+            count: longestDays,
+          })}
         />
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 px-5 py-4">
-        <p className="text-sm font-semibold text-brand-800">
+        <p {...L} className={cn(L.className, "text-sm font-semibold text-brand-800")}>
           {streak && streak.currentDays > 0
-            ? `${streak.currentDays}-day streak — don’t break it`
-            : "Start a streak today — take the daily quiz"}
+            ? tf(lang, "today.streak", { days: streak.currentDays })
+            : t(lang, "dash.startStreak")}
         </p>
         <div className="flex gap-2">
-          <Link href="/today" className="btn-primary !py-2 text-xs">Today’s quiz</Link>
-          <Link href="/mocks" className="btn-secondary !py-2 text-xs">Weekly mock</Link>
+          <Link href="/today" {...L} className={cn(L.className, "btn-primary !py-2 text-xs")}>
+            {t(lang, "today.title")}
+          </Link>
+          <Link href="/mocks" {...L} className={cn(L.className, "btn-secondary !py-2 text-xs")}>
+            {t(lang, "mocks.weeklyMock")}
+          </Link>
         </div>
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
         <section>
-          <h2 className="mb-4 text-lg font-extrabold tracking-tight text-ink-900">
-            Recent attempts
+          <h2 {...L} className={cn(L.className, "mb-4 text-lg font-extrabold tracking-tight text-ink-900")}>
+            {t(lang, "dash.recentAttempts")}
           </h2>
 
           {attempts.length === 0 ? (
             <EmptyState
-              title="No attempts yet"
-              description="Take your first mock test to see your scores and analytics here."
+              lang={lang}
+              title={t(lang, "dash.noAttempts")}
+              description={t(lang, "dash.noAttemptsBody")}
               action={
-                <Link href="/exams" className="btn-primary">Browse exams</Link>
+                <Link href="/exams" {...L} className={cn(L.className, "btn-primary")}>
+                  {t(lang, "home.ctaBrowseExams")}
+                </Link>
               }
             />
           ) : (
@@ -103,7 +137,7 @@ export default async function DashboardPage() {
                         {attempt.test.title}
                       </p>
                       <p className="mt-0.5 text-xs text-ink-400">
-                        {formatDateTime(attempt.startedAt)}
+                        {formatDateTime(attempt.startedAt, lang)}
                       </p>
                     </div>
                     {isSubmitted ? (
@@ -115,7 +149,7 @@ export default async function DashboardPage() {
                         <ProgressBar value={pct} tone={pct >= 60 ? "emerald" : pct >= 35 ? "amber" : "rose"} />
                       </div>
                     ) : (
-                      <Badge tone="amber">In progress</Badge>
+                      <Badge tone="amber">{t(lang, "dash.inProgress")}</Badge>
                     )}
                     <svg className="shrink-0 text-ink-300" width="18" height="18" viewBox="0 0 24 24" fill="none">
                       <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -128,12 +162,18 @@ export default async function DashboardPage() {
 
           {active.length > 0 ? (
             <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50/70 p-5">
-              <p className="text-sm font-bold text-amber-900">You have an unfinished test</p>
-              <p className="mt-1 text-sm text-amber-800/80">
-                Resume “{active[0].test.title}” and submit it to record your score.
+              <p {...L} className={cn(L.className, "text-sm font-bold text-amber-900")}>
+                {t(lang, "dash.unfinishedTitle")}
               </p>
-              <Link href={`/attempts/${active[0].id}`} className="btn mt-3 bg-amber-600 text-white hover:bg-amber-700">
-                Resume test
+              <p {...L} className={cn(L.className, "mt-1 text-sm text-amber-800/80")}>
+                {tf(lang, "dash.unfinishedBody", { title: active[0].test.title })}
+              </p>
+              <Link
+                href={`/attempts/${active[0].id}`}
+                {...L}
+                className={cn(L.className, "btn mt-3 bg-amber-600 text-white hover:bg-amber-700")}
+              >
+                {t(lang, "dash.resume")}
               </Link>
             </div>
           ) : null}
@@ -141,27 +181,38 @@ export default async function DashboardPage() {
 
         <aside className="space-y-5">
           <div className="card p-6">
-            <h3 className="text-sm font-bold uppercase tracking-wide text-ink-400">
-              Accuracy breakdown
+            <h3
+              {...L}
+              className={cn(
+                L.className,
+                "text-sm font-bold text-ink-400",
+                lang === "bn" ? undefined : "uppercase tracking-wide"
+              )}
+            >
+              {t(lang, "dash.accuracy")}
             </h3>
             <div className="mt-4 space-y-4">
               <div>
                 <div className="mb-1.5 flex items-center justify-between text-sm">
-                  <span className="text-ink-600">Correct answers</span>
+                  <span {...L} className={cn(L.className, "text-ink-600")}>
+                    {t(lang, "dash.correct")}
+                  </span>
                   <span className="font-semibold text-ink-900">{stats.totalCorrect}</span>
                 </div>
                 <ProgressBar value={percent(stats.totalCorrect, stats.totalCorrect + stats.totalWrong)} tone="emerald" />
               </div>
               <div>
                 <div className="mb-1.5 flex items-center justify-between text-sm">
-                  <span className="text-ink-600">Wrong answers</span>
+                  <span {...L} className={cn(L.className, "text-ink-600")}>
+                    {t(lang, "dash.wrong")}
+                  </span>
                   <span className="font-semibold text-ink-900">{stats.totalWrong}</span>
                 </div>
                 <ProgressBar value={percent(stats.totalWrong, stats.totalCorrect + stats.totalWrong)} tone="rose" />
               </div>
             </div>
-            <p className="mt-4 text-xs leading-relaxed text-ink-400">
-              Accuracy across all submitted attempts:{" "}
+            <p {...L} className={cn(L.className, "mt-4 text-xs leading-relaxed text-ink-400")}>
+              {t(lang, "dash.accuracyFootnote")}{" "}
               <span className="font-semibold text-ink-600">
                 {percent(stats.totalCorrect, stats.totalCorrect + stats.totalWrong)}%
               </span>
@@ -169,27 +220,47 @@ export default async function DashboardPage() {
           </div>
 
           <div className="card p-6">
-            <h3 className="text-sm font-bold uppercase tracking-wide text-ink-400">
-              Quick links
+            <h3
+              {...L}
+              className={cn(
+                L.className,
+                "text-sm font-bold text-ink-400",
+                lang === "bn" ? undefined : "uppercase tracking-wide"
+              )}
+            >
+              {t(lang, "dash.quickLinks")}
             </h3>
             <div className="mt-3 grid gap-2">
-              <Link href="/exams" className="rounded-xl px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-ink-50">
-                → Browse exam tracks
+              <Link
+                href="/exams"
+                {...L}
+                className={cn(L.className, "rounded-xl px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-ink-50")}
+              >
+                → {t(lang, "dash.linkExamTracks")}
               </Link>
-              <Link href="/notes" className="rounded-xl px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-ink-50">
-                → Read study notes
+              <Link
+                href="/notes"
+                {...L}
+                className={cn(L.className, "rounded-xl px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-ink-50")}
+              >
+                → {t(lang, "home.ctaReadNotes")}
               </Link>
-              <Link href="/bookmarks" className="rounded-xl px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-ink-50">
-                → Bookmarked questions
+              <Link
+                href="/bookmarks"
+                {...L}
+                className={cn(L.className, "rounded-xl px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-ink-50")}
+              >
+                → {t(lang, "footer.bookmarked")}
               </Link>
             </div>
           </div>
 
           <div className="rounded-2xl border border-brand-100 bg-brand-50/60 p-6">
-            <p className="text-sm font-bold text-brand-800">Tip</p>
-            <p className="mt-1.5 text-sm leading-relaxed text-brand-900/70">
-              Attempt at least one full-length mock each week. Review every wrong
-              answer the same day — that is where the real improvement happens.
+            <p {...L} className={cn(L.className, "text-sm font-bold text-brand-800")}>
+              {t(lang, "dash.tip")}
+            </p>
+            <p {...L} className={cn(L.className, "mt-1.5 text-sm leading-relaxed text-brand-900/70")}>
+              {t(lang, "dash.tipBody")}
             </p>
           </div>
         </aside>

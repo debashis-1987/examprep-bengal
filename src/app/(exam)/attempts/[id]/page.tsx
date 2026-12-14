@@ -2,8 +2,8 @@ import { redirect, notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getAttemptFull } from "@/lib/queries";
 import { getLang } from "@/lib/lang";
-import { pickText } from "@/lib/i18n";
 import { TestRunner } from "@/components/test-runner";
+import { t } from "@/lib/ui-strings";
 
 export const metadata = { title: "Mock test" };
 
@@ -16,22 +16,22 @@ export default async function AttemptPage({ params }: { params: { id: string } }
   if (!attempt) notFound();
   if (attempt.status === "SUBMITTED") redirect(`/attempts/${params.id}/result`);
 
-  const questions = attempt.test.questions.map((tq) => {
-    const text = pickText(tq.question, lang);
-    return {
-      id: tq.question.id,
-      stem: text?.stem ?? "",
-      imageUrl: tq.question.imageUrl,
-      options: {
-        A: text?.optionA ?? "",
-        B: text?.optionB ?? "",
-        C: text?.optionC ?? "",
-        D: text?.optionD ?? "",
-      },
-      subject: tq.question.subject?.name ?? "General",
-    textLang: (text?.lang ?? lang) as "en" | "bn",
-    };
-  });
+  // Both language rows travel with each question so the runner can switch the
+  // question text mid-test without another request.
+  const questions = attempt.test.questions.map((tq) => ({
+    id: tq.question.id,
+    imageUrl: tq.question.imageUrl,
+    subject: tq.question.subject?.name ?? t(lang, "examDetail.general"),
+    texts: tq.question.texts.map((text) => ({
+      lang: text.lang,
+      stem: text.stem,
+      optionA: text.optionA,
+      optionB: text.optionB,
+      optionC: text.optionC,
+      optionD: text.optionD,
+      explanation: text.explanation,
+    })),
+  }));
 
   const initialAnswers = Object.fromEntries(
     attempt.answers.map((a) => [

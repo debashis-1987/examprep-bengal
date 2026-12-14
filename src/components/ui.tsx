@@ -26,20 +26,36 @@ export function Stat({
   label,
   value,
   hint,
+  lang,
 }: {
   label: string;
   value: ReactNode;
   hint?: string;
+  /** When set, the labels are marked with that language (and the Bengali font). */
+  lang?: Lang;
 }) {
+  const L: { lang?: Lang; className?: string } = lang ? textLangProps(lang) : {};
   return (
     <div className="card px-5 py-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-ink-400">
+      <p
+        {...L}
+        className={cn(
+          L.className,
+          "text-xs font-medium text-ink-400",
+          // Bengali has no letter case, and wide tracking breaks conjuncts.
+          lang === "bn" ? undefined : "uppercase tracking-wide"
+        )}
+      >
         {label}
       </p>
       <p className="mt-1 text-2xl font-extrabold tracking-tight text-ink-900">
         {value}
       </p>
-      {hint ? <p className="mt-0.5 text-xs text-ink-400">{hint}</p> : null}
+      {hint ? (
+        <p {...L} className={cn(L.className, "mt-0.5 text-xs text-ink-400")}>
+          {hint}
+        </p>
+      ) : null}
     </div>
   );
 }
